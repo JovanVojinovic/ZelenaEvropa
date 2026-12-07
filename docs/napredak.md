@@ -22,7 +22,7 @@
 
 ## Tim mora dopuniti
 
-- Uporediti 9 ciljeva u `data/ciljevi.csv` sa tekstom Odluke 2022/02/MC-EnC (PDF, Aneks I, dio A; link u unosu „Ciljevi OIE za 2030."). PDF otvoriti u pregledaču, jer sajt odbija automatsko preuzimanje.
+Trenutno ništa.
 
 ---
 
@@ -141,7 +141,7 @@
 - Odluke i zašto:
   - Izvor: Odluka Ministarskog savjeta Energetske zajednice 2022/02/MC-EnC, Aneks I, dio A. Tim je prepisao vrijednosti za Albaniju, BiH, Gruziju, Kosovo i Moldaviju. Vrijednosti za Crnu Goru, Sjevernu Makedoniju, Srbiju i Ukrajinu su iz specifikacije.
   - Provjera 7. 12. 2026: svih 9 vrijednosti se poklapa sa tabelom „2030 Renewable Energy Targets" na https://www.energy-community.org/topics/renewables/agenda.html. Ta stranica pominje Odluku 2022/02/MC-EnC, ali ne vodi na njen tekst, pa su brojevi provjereni prema tabeli na zvaničnoj stranici, a ne direktno prema tekstu Aneksa I.
-  - Drugi izvor (tekst Odluke, PDF): https://caneurope.org/content/uploads/2023/06/Decision_02-2022-MC_CEP_2030targets_15122022.pdf (Aneks I, dio A). Sajt odbija automatsko preuzimanje (HTTP 403), pa brojke još nisu upoređene sa PDF-om (vidi „Tim mora dopuniti").
+  - Drugi izvor (tekst Odluke, PDF): https://caneurope.org/content/uploads/2023/06/Decision_02-2022-MC_CEP_2030targets_15122022.pdf (Aneks I, dio A). Tim je 7. 12. 2026. ručno uporedio brojke sa Aneksom I, dio A u tom PDF-u (sajt odbija automatsko preuzimanje, HTTP 403): svih 9 vrijednosti se poklapa, kao i ukupni cilj Energetske zajednice od 31,0 %. Ukupni cilj nije u `ciljevi.csv`, jer aplikacija poredi države sa njihovim pojedinačnim ciljevima.
   - Dodata kolona `link` (nije u specifikaciji) da se uz cilj u aplikaciji može prikazati link ka izvoru.
   - Zajednički cilj EU (42,5 %, Direktiva (EU) 2023/2413) još nije u tabeli; dodaje se u koraku 3.
 - Ograničenja i poznati problemi: nema.
