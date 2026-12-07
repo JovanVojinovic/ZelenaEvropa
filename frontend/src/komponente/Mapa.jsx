@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react'
-import { GeoJSON, MapContainer } from 'react-leaflet'
+import { useEffect, useMemo, useRef } from 'react'
+import { GeoJSON, MapContainer, Pane } from 'react-leaflet'
 import { formatirajBroj, klasaZa } from '../formati'
 import { cssBoja, useTema } from '../tema'
 
@@ -15,18 +15,29 @@ const DEBLJINA_HOVER = 1.5
 // Zaobljeni spojevi i krajevi linija, da ćoškovi ivice (ostrva, razuđene obale) budu glatki
 const GLATKO = { lineJoin: 'round', lineCap: 'round' }
 
+// Poseban sloj (pane) za ivicu izabrane države: iznad država (overlayPane = 400), ispod tooltipova (650).
+// Ne prima miš (pointer-events: none), pa klik i hover idu državi ispod.
+const PANE_IZABRANE = 'izabranaDrzava'
+const STIL_PANE_IZABRANE = { zIndex: 450, pointerEvents: 'none' }
+
 export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
   // Boje se čitaju iz CSS promjenljivih, pa se mapa ponovo boji pri promjeni teme
   const tema = useTema()
   const boje = {
     susjed: cssBoja('--mapa-susjed'),
     ivica: cssBoja('--mapa-ivica'),
-    // Ivica izabrane države je boje teksta (u tamnoj temi svijetla)
-    izabrana: cssBoja('--text'),
+    // Ivica izabrane države i hover su boje teksta (u tamnoj temi svijetla)
+    istaknuto: cssBoja('--text'),
     bezPodatka: cssBoja('--mapa-bez-podatka'),
     bezPodatkaIvica: cssBoja('--mapa-bez-podatka-ivica'),
     blizu: cssBoja('--mapa-k3'),
   }
+
+  // Sloj država se ne pravi iznova pri izboru države, pa klik uvijek zove posljednju verziju naKlik
+  const naKlikRef = useRef(naKlik)
+  useEffect(() => {
+    naKlikRef.current = naKlik
+  }, [naKlik])
 
   const poIso3 = useMemo(() => {
     const mapa = {}
@@ -34,31 +45,28 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
     return mapa
   }, [podaci])
 
+  // Samo granica izabrane države, za poseban sloj sa ivicom
+  const izabranaGranica = useMemo(
+    () => granice?.features.find((f) => f.properties.iso3 === izabranaDrzava) ?? null,
+    [granice, izabranaDrzava],
+  )
+
   const pokazatelj = podaci?.pokazatelj
   const eu = podaci?.prosjek_eu?.vrijednost
-  // Sloj izabrane države: uvijek se crta iznad susjeda, da mu susjedi ne prekriju granicu
-  const izabraniSloj = useRef(null)
-  const izabranuNaVrh = () => {
-    const sloj = izabraniSloj.current
-    // Samo ako je to i dalje izabrana država i sloj je na mapi (stari sloj se ne smije vratiti)
-    if (sloj?._map && sloj.feature.properties.iso3 === izabranaDrzava) sloj.bringToFront()
-  }
 
+  // Stil država ne zavisi od izabrane države (njena ivica je u posebnom sloju)
   function stil(obiljezje) {
     const iso3 = obiljezje.properties.iso3
     if (!iso3) {
       // Susjedi van naših 40 država: neutralna pozadina bez ivica, bez klika
       return { fillColor: boje.susjed, fillOpacity: 1, color: boje.susjed, weight: 1, interactive: false }
     }
-    const izabrana = iso3 === izabranaDrzava
     const v = poIso3[iso3]
     if (!v || !pokazatelj) {
       // Nema podatka: površina kao kartica, isprekidana ivica (ne miješa se sa sivom "blizu prosjeka")
-      // (izabrana bez podatka dobija punu ivicu kao i ostale izabrane)
       return {
         ...GLATKO,
-        fillColor: boje.bezPodatka, fillOpacity: 1, color: izabrana ? boje.izabrana : boje.bezPodatkaIvica,
-        weight: izabrana ? DEBLJINA_IZABRANE : 1.5, dashArray: izabrana ? null : '4 3',
+        fillColor: boje.bezPodatka, fillOpacity: 1, color: boje.bezPodatkaIvica, weight: 1.5, dashArray: '4 3',
       }
     }
     const klasa = klasaZa(v.vrijednost, eu, pokazatelj.vece_je_bolje)
@@ -66,8 +74,8 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
       ...GLATKO,
       fillColor: klasa ? cssBoja(klasa.boja) : boje.blizu,
       fillOpacity: 1,
-      color: izabrana ? boje.izabrana : boje.ivica,
-      weight: izabrana ? DEBLJINA_IZABRANE : 1,
+      color: boje.ivica,
+      weight: 1,
       dashArray: null,
     }
   }
@@ -80,31 +88,23 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
     const tekst = v
       ? `<strong>${naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)} (${v.godina})<br>rang ${v.rang} od ${podaci.vrijednosti.length}`
       : `<strong>${naziv}</strong><br>nema podatka`
+    // Običan tooltip (nije permanent): Leaflet ga otvara na mouseover i zatvara na mouseout
     sloj.bindTooltip(tekst, { sticky: true, className: 'mapa-tooltip' })
-    const izabrana = iso3 === izabranaDrzava
-    if (izabrana) izabraniSloj.current = sloj
     sloj.on({
-      click: () => naKlik(iso3),
-      // Hover: tanja ivica od izabrane; izabrana se ne mijenja
-      mouseover: () => {
-        if (izabrana) return
-        sloj.setStyle({ weight: DEBLJINA_HOVER, color: boje.izabrana })
-        sloj.bringToFront()
-        // izabrana ostaje iznad, da joj hover susjeda ne prekrije granicu
-        izabranuNaVrh()
-      },
-      // Vraća se stil iz stil() (ne resetStyle), pa izabrana zadržava svoju ivicu
-      mouseout: () => {
-        if (izabrana) return
-        sloj.setStyle(stil(obiljezje))
-        izabranuNaVrh()
-      },
+      click: () => naKlikRef.current(iso3),
+      // Hover samo mijenja stil, bez premještanja putanje u DOM-u (premještanje je kvarilo klik i mouseout)
+      mouseover: () => sloj.setStyle({ weight: DEBLJINA_HOVER, color: boje.istaknuto, dashArray: null }),
+      mouseout: () => sloj.setStyle(stil(obiljezje)),
     })
   }
 
-  // Kad se sloj sa svim državama doda na mapu, izabranu prebaci na vrh
-  // (u onEachFeature još nije na mapi, a države dodate posle nje bi je prekrile)
-  const naDodavanjeSloja = () => izabranuNaVrh()
+  const stilIzabrane = {
+    ...GLATKO,
+    color: boje.istaknuto,
+    weight: DEBLJINA_IZABRANE,
+    fill: false,
+    dashArray: null,
+  }
 
   return (
     <div className="mapa-okvir">
@@ -122,15 +122,25 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
       >
         {granice && (
           <GeoJSON
-            // ključ mijenja sloj kad se promijene podaci, izbor ili tema, da se boje ponovo izračunaju
-            key={`${pokazatelj?.kod ?? 'ucitavanje'}-${izabranaDrzava ?? ''}-${podaci ? 'p' : 'n'}-${tema}`}
+            // ključ mijenja sloj samo kad se promijene podaci ili tema (ne pri izboru države)
+            key={`${pokazatelj?.kod ?? 'ucitavanje'}-${podaci ? 'p' : 'n'}-${tema}`}
             data={granice}
             style={stil}
             onEachFeature={naSvakoObiljezje}
-            eventHandlers={{ add: naDodavanjeSloja }}
             attribution="Granice: Natural Earth"
           />
         )}
+        <Pane name={PANE_IZABRANE} style={STIL_PANE_IZABRANE}>
+          {izabranaGranica && (
+            <GeoJSON
+              // novi sloj pri promjeni države ili teme
+              key={`${izabranaDrzava}-${tema}`}
+              data={izabranaGranica}
+              style={stilIzabrane}
+              interactive={false}
+            />
+          )}
+        </Pane>
       </MapContainer>
       {!podaci && (
         <div className="mapa-ucitavanje" role="status">
