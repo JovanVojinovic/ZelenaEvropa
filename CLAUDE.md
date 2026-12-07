@@ -131,7 +131,9 @@ Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim 
 - Prije većeg dijela ukratko reci plan (3–5 rečenica), pa radi.
 - Posle svakog dijela: pokreni i provjeri da radi (testovi, poziv endpointa, frontend se gradi bez grešaka) i reci timu **kako da provjere u pregledaču**.
 - **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator kviza, izbor države dana u zagonetki.
-- **Commit** posle svakog završenog koraka, kratka poruka na našem jeziku. **Push** na kraju sesije ili kad tim kaže.
+- **Commit** posle svakog završenog koraka, kratka poruka na našem jeziku.
+- **Push samo kad tim kaže**, nakon što tim provjeri izmjene u pregledaču. Ne push-uj sam od sebe, ni na kraju sesije.
+  - Izuzetak: kad tim kaže da prelazi na drugi računar, odmah uradi push (sve commit-ovano), da se rad može nastaviti tamo.
 - **Nikad:** commit `.env`, tokena, lozinki ili baze; brisanje fajlova bez pitanja; izmišljanje podataka; ispisivanje tokena u terminal ili chat.
 - Ako nešto iz specifikacije nije izvodljivo (izvor nema podatke, API ne radi), reci timu, predloži zamjenu i upiši u `napredak.md`.
 - Posle svakog dijela:
