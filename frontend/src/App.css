@@ -318,6 +318,17 @@
 .leaflet-control-attribution a {
   color: var(--accent) !important;
 }
+/* Klik mišem na državu ne smije ostaviti fokus okvir (pravougaonik oko SVG putanje).
+   Za tastaturu (:focus-visible) ostaje diskretno isticanje ivicom u boji akcenta. */
+.leaflet-interactive:focus {
+  outline: none;
+}
+.leaflet-interactive:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+  stroke-dasharray: none;
+}
 .leaflet-tooltip.mapa-tooltip {
   background: var(--tooltip-bg);
   color: var(--tooltip-tekst);

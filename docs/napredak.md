@@ -204,6 +204,12 @@ Trenutno ništa.
 - Ograničenja i poznati problemi:
   - JS paket frontenda je ~610 kB (Vite upozorava na veličinu preko 500 kB); radi normalno, a može se podijeliti kasnije.
   - Leaflet kontrole su prilagođene temi preko CSS-a sa `!important`, jer Leaflet ima svoje stilove.
+  - Pojedinačne države na mapi nisu dostupne tasterom Tab (Leaflet putanjama ne daje `tabindex`); tastaturom se fokusira cijela mapa. Pravilo za `:focus-visible` na državi postoji za slučaj da se to doda. Ni redovi tabele („Prikaži kao tabelu") za sada ne reaguju na tastaturu.
+- Ispravka (8. 12. 2026), izabrana država na mapi:
+  - Klik mišem više ne ostavlja fokus okvir (pravougaonik) oko države: `.leaflet-interactive:focus { outline: none }`; za tastaturu (`:focus-visible`) ivica u boji akcenta.
+  - Ivica izabrane: boja `--text` (u tamnoj temi svijetla), 2,25 px, zaobljeni spojevi i krajevi (`lineJoin`/`lineCap: round`). Hover na drugim državama: 1,5 px, da se razlikuje od izabrane.
+  - Izabrana se crta iznad susjeda (`bringToFront()` kad se sloj doda na mapu i posle svakog hovera), pa joj susjedi ne prekrivaju granicu. Posle hovera se vraća stil iz `stil()` (ne `resetStyle`), pa izabrana ne gubi ivicu.
+  - Provjereno u obje teme za Grčku, Hrvatsku i Norvešku: ivica cijela i glatka, izabrana ostaje na vrhu i posle hovera susjeda, posle klika nema okvira.
 - Za odbranu (2–3 stvari):
   - Kako jedna CSS promjenljiva (npr. `--surface`) omogućava dvije teme bez dupliranja stilova.
   - Zašto se tema postavlja u `index.html`, a ne u React komponenti (bljesak pri učitavanju).
