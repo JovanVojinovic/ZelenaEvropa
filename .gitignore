@@ -1,0 +1,29 @@
+# Tajne i lokalna podešavanja
+.env
+.env.*
+!.env.example
+token.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Baza
+*.db
+*.sqlite
+*.sqlite3
+
+# Sirovi preuzeti podaci
+data/raw/
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

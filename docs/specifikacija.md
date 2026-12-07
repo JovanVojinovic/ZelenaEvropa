@@ -1,0 +1,145 @@
+# Zelena Evropa – specifikacija
+
+Naziv: **Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima uživo**
+
+**Problem:** podaci o emisijama, energiji, zagađenju i vijesti iz oblasti Zelene agende su javni, ali rasuti po izvorima, uglavnom na engleskom i teški za tumačenje. Ljudi ne znaju gdje im je zemlja u odnosu na Evropu, ne prate dešavanja u regionu i ne znaju šta mogu da urade.
+
+**Korisnici:** građani, učenici i studenti, posebno na Zapadnom Balkanu (i starija populacija, kojoj je koristan savjet o vazduhu).
+
+**Zašto korisnik dolazi kod nas, a ne na izvor:** na izvornim sajtovima vidi broj. Kod nas vidi da li je taj broj dobar, u odnosu na koga, da li država stiže svoj cilj, ko je nekad bio tu gdje smo mi sada i šta to znači za njega danas.
+
+Bez panela za nastavnike: korisnik sam čita i radi kvizove.
+
+---
+
+## 1. Funkcionalnosti
+
+### 1.1 Interaktivna mapa Evrope (godišnji režim)
+- Choropleth mapa (~40 evropskih država) prema izabranom pokazatelju: **CO₂ po stanovniku**, **udio OIE**, **komunalni otpad po stanovniku**, **kvalitet vazduha (PM2.5)**; legenda.
+- Klik na državu otvara **panel države**: ključne brojke, poređenje sa prosjekom EU (iznad/ispod, %), rang među državama, grafik trenda kroz godine (država i prosjek EU), status (članica EU / Zapadni Balkan / kandidat / van EU) sa kratkim tekstom o obavezama prema Zelenoj agendi, **najnovije 3 vijesti** o državi, dugme „kviz o ovoj državi" i dio „Put do 2030" (1.11).
+- **Poređenje država:** na grafiku trenda dugme **„dodaj državu za poređenje"**; na istom grafiku se pojavi linija još jedne države (najviše 2–3 uz liniju prosjeka EU). Koristi isti endpoint za pokazatelje jedne države.
+
+### 1.2 Režim „Sada" (podaci uživo)
+Prekidač **Godišnje / Sada** na mapi:
+- udio OIE u trenutnoj proizvodnji struje i ugljenični intenzitet struje po državi (ENTSO-E, po satu);
+- trenutni PM2.5/PM10 u **glavnim gradovima** (Open-Meteo, po satu), jedna tačka po državi;
+- grafici za posljednjih 7 dana.
+
+### 1.3 „Moj dan" (lični pregled)
+Korisnik izabere svoju državu i **jedan grad** (čuva se na nalogu). Dva bloka i jedan red za vijesti:
+- **Blok „Struja"** (uključuje „Tvoja utičnica sada", 1.13):
+  - trenutni ugljenični intenzitet (g CO₂/kWh) i udio OIE u državi;
+  - **zeleni sati** danas i sjutra i grafik po satima sa označenim zelenim satima; računaju se na nivou države iz ENTSO-E prognoze (vjetar + sunce u odnosu na prognozu potrošnje); prikaz **kao procjena**;
+  - padajući meni sa radnjom (pranje veša, punjenje auta…): CO₂ sada, CO₂ u najzelenijem satu i ušteda ako se sačeka.
+- **Blok „Vazduh"** za izabrani grad:
+  - **evropski indeks kvaliteta vazduha** (kategorija od „dobro" do „izuzetno loše") i PM2.5;
+  - **savjet** po kategoriji, posebno za opštu populaciju i za **osjetljive grupe** (starije osobe, djeca, srčani i plućni bolesnici), preveden iz preporuka EEA, uz izvor;
+  - **„najbolji vazduh danas: od–do"** iz prognoze po satima;
+  - oznaka **„procjena modela"** (CAMS, ~11 km; lokalno zagađenje, npr. od grijanja, može biti potcijenjeno).
+- **Izbor grada:** za države Zapadnog Balkana fiksna lista od **4–6 većih gradova** (npr. Crna Gora: Podgorica, Nikšić, Pljevlja, Bijelo Polje, Bar, Herceg Novi); ostale države samo glavni grad. Nema unosa proizvoljnog grada.
+- Na dnu jedan red **„3 nove vijesti za [državu] →"** koji vodi na stranicu vijesti filtriranu za tu državu.
+
+### 1.4 Vijesti
+- Izvori: **RSS feedovi** (bez API ključeva): Balkan Green Energy News, Energetska zajednica, Evropska komisija, EEA, Euractiv; po mogućnosti i neki crnogorski izvor sa RSS-om.
+- Redosljed: **Crna Gora na vrhu**, zatim ostatak Zapadnog Balkana, pa Evropa; unutar grupe po datumu.
+- Automatsko označavanje države **ključnim riječima** (npr. „Montenegro", „Pljevlja" → Crna Gora); uklanjanje duplikata po linku.
+- Prikaz: stranica sa **filterom po državi**, posljednje 3 vijesti u panelu države, link u „Moj dan".
+- Samo **naslov, kratak opis iz RSS-a i link** ka originalu (autorska prava).
+- Filter po oblasti Zelene agende samo ako ostane vremena.
+
+### 1.5 Dnevna zagonetka „Pogodi državu"
+- Svaki dan nova država, ista za sve korisnike (bira se determinisano iz datuma).
+- Nagovještaji iz godišnjih podataka o Zelenoj agendi (udio OIE, CO₂ po stanovniku, udio uglja u struji, region) otkrivaju se jedan po jedan, **od najtežeg ka najlakšem**.
+- Dugme **„Pomoć"**: opšti podatak o državi koji nije iz Zelene agende (broj stanovnika, status u odnosu na EU, na kraju prvo slovo naziva; glavni grad se ne daje). Korišćena pomoć se vidi u rezultatu.
+- Na kraju se država prikaže na mapi, uz rezultat i **niz uzastopnih dana (streak)**.
+- Proširenje (ako ostane vremena): prvi nagovještaj iz živih podataka prethodnog dana.
+
+### 1.6 Lekcije
+5 oblasti Zelene agende: **dekarbonizacija, cirkularna ekonomija, smanjenje zagađenja, biodiverzitet, održiva poljoprivreda**. Ne prekratke. Struktura svake:
+1. šta je to i zašto je bitno;
+2. šta EU i Energetska zajednica propisuju;
+3. gdje su Crna Gora i Zapadni Balkan, sa **živim grafikom iz baze** (npr. Zapadni Balkan naspram prosjeka EU);
+4. „šta ti možeš da uradiš" za tu oblast;
+5. kviz.
+
+### 1.7 Kviz
+- Ručno napisana pitanja i **pitanja generisana iz baze po šablonima** („Koja država ima veći X: A ili B?", „Da li je vrijednost iznad ili ispod prosjeka EU?", „Da li Srbija stiže svoj cilj za 2030?", „Koja država je 2012. imala udio OIE kakav Crna Gora ima danas?").
+- Prikaz rezultata i tačnih odgovora sa objašnjenjem; rezultati se čuvaju na nalogu, uz preporuku šta ponoviti (najslabije oblasti).
+
+### 1.8 „Šta ti možeš da uradiš"
+- Lične akcije poređane po procijenjenoj godišnjoj uštedi CO₂, svaka označena jednom od 5 oblasti (sa izvorom procjene).
+- Poštena napomena: lične akcije su važne, ali najveći dio promjene dolazi od sistemskih mjera (energetika, industrija, propisi).
+
+### 1.9 Korisnički nalozi
+Registracija i prijava; izabrana država i grad; rezultati kvizova; streak zagonetke. Lozinke šifrovane (hash).
+
+### 1.10 Automatsko ažuriranje podataka
+Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dnevno (vidi pravila u `CLAUDE.md`).
+
+### 1.11 „Put do 2030"
+- Za svaku državu: koliko je daleko od **svog** cilja za 2030. i da li će ga stići ako nastavi dosadašnjim tempom.
+- Pokazatelj: **udio OIE u bruto finalnoj potrošnji energije** (Eurostat `nrg_ind_ren`, kod nas `udio_oie_u_bruto_potrosnji`), ista mjera u kojoj su ciljevi definisani.
+- Ciljevi (`data/ciljevi.csv`):
+  - ugovorne strane **Energetske zajednice** imaju pojedinačne ciljeve (Odluka Ministarskog savjeta **2022/02/MC-EnC**, Aneks I, dio A). Provjereno: **Crna Gora 50,0%**, **Sjeverna Makedonija 38,0%**, **Srbija 40,7%**, **Ukrajina 27,0%**. Albanija, BiH, Kosovo, Moldavija, Gruzija: **tim prepisuje iz teksta Odluke**, do tada prazno;
+  - članice EU se porede sa **zajedničkim ciljem EU od 42,5%** (Direktiva (EU) 2023/2413, RED III);
+  - države bez obavezujućeg cilja (npr. Švajcarska, Norveška, UK): „nema cilj u okviru EU/Energetske zajednice".
+- Prikaz u panelu države: trenutna vrijednost i godina, cilj, preostala razlika (p.p.), **potreban tempo** naspram **stvarnog tempa**, **procijenjena godina dostizanja cilja**, grafik (stvarne vrijednosti, trend produžen do 2030, horizontalna linija cilja).
+- Status: **ispunila cilj / na putu / kasni / nazaduje**. Novi režim bojenja mape prema statusu.
+- Sve procjene označene (pretpostavka: tempo ostaje kao posljednjih 10 godina).
+- Proširenje: isti princip za stopu reciklaže (EU cilj 60% do 2030).
+
+### 1.12 „Vremenska mašina"
+- Za izabranu državu i pokazatelj: **koje su države imale današnju vrijednost te države i u kojoj godini** („Crna Gora danas ima udio OIE kakav je Portugal imao 2012.") i **šta je ta država postigla u narednih 5–10 godina**.
+- Grafik: kriva izabrane države i kriva „uzorne" države pomjerena u vremenu tako da se poklope u tački današnje vrijednosti.
+- Radi za godišnje pokazatelje (OIE, CO₂ po stanovniku, udio uglja u struji, otpad, reciklaža); koristi `vece_je_bolje`.
+- Ako je država bolja od svih ili niko nije bio na tom nivou od 2000.: odgovarajuća poruka.
+
+### 1.13 „Tvoja utičnica sada" (dio bloka „Struja")
+- CO₂ izabrane radnje **sada** = potrošnja uređaja (kWh, `data/uredjaji.csv`) × trenutni ugljenični intenzitet (g CO₂/kWh).
+- Isto za **najzeleniji sat danas/sjutra** i razlika („ako sačekaš do 13h, uštedićeš X g CO₂"). Prikaz kao procjena.
+
+---
+
+## 2. Izvori podataka
+
+**Godišnji:**
+- **Our World in Data** (CSV na GitHub-u): `owid-co2-data.csv` (CO₂ po stanovniku, ukupno, GHG po stanovniku), `owid-energy-data.csv` (udio OIE u energiji i struji, udio fosilnih i uglja u struji, ugljenični intenzitet struje).
+- **World Bank API:** stanovništvo (`SP.POP.TOTL`), BDP po stanovniku (`NY.GDP.PCAP.CD`), udio šuma (`AG.LND.FRST.ZS`).
+- **Eurostat API** (SDMX-CSV): otpad po stanovniku (`env_wasmun`), stopa reciklaže komunalnog otpada (`cei_wm011`), udio OIE u bruto potrošnji (`nrg_ind_ren`), izloženost PM2.5 (`sdg_11_50`). Za Zapadni Balkan ima manje podataka (očekivano; ograničenje).
+- **Natural Earth:** granice država (`ne_50m_admin_0_countries.geojson`).
+- Period: od 2000. do danas.
+
+**Nazivi pokazatelja** (dugi format `iso3, godina, pokazatelj, vrijednost, jedinica, izvor`): `co2_po_stanovniku`, `co2_ukupno`, `ghg_po_stanovniku`, `udio_oie_u_energiji`, `udio_oie_u_struji`, `udio_fosilnih_u_struji`, `udio_uglja_u_struji`, `ugljenicni_intenzitet_struje`, `stanovnistvo`, `bdp_po_stanovniku`, `udio_suma`, `otpad_po_stanovniku`, `stopa_reciklaze_komunalnog_otpada`, `udio_oie_u_bruto_potrosnji`, `izlozenost_pm25`.
+
+**Uživo (jednom na sat):**
+- **ENTSO-E Transparency Platform:** proizvodnja struje po izvorima, potrošnja, prognoza vjetra i sunca, prognoza potrošnje. Token u `.env` (`ENTSOE_TOKEN`). XML, EIC kodovi oblasti. Podržava upite za prošle datume (popunjavanje 7 dana).
+- **Open-Meteo Air Quality API:** bez ključa; `pm2_5`, `pm10`, `european_aqi`; stanje i prognoza po satima (~5 dana); CAMS (~11 km). Podržava prošle datume.
+
+**Vijesti (nekoliko puta dnevno):** RSS (vidi 1.4).
+
+**Ručne tabele (`data/`), svaka sa kolonom izvora:**
+- `ciljevi.csv`: `iso3, pokazatelj, ciljna_vrijednost, ciljna_godina, vrsta_cilja (pojedinacni / zajednicki_EU), izvor`.
+- `uredjaji.csv`: `uredjaj, potrosnja_kwh, opis (npr. "jedan ciklus pranja na 40°C"), izvor`.
+- `gradovi.csv`: `iso3, grad, lat, lon, glavni_grad (da/ne)`. Svi glavni gradovi + 4–6 većih gradova po državi Zapadnog Balkana.
+- `aqi_savjeti.csv`: `kategorija (1–6), naziv, savjet_opsta_populacija, savjet_osjetljive_grupe, izvor` (prevedeno iz EEA preporuka).
+- `emisioni_faktori.csv`: `izvor_energije (ENTSO-E tip), g_co2_po_kwh, izvor` (IPCC medijane životnog ciklusa).
+
+**Korisnički unosi:** država i grad, odgovori na kvizovima i zagonetkama, rezultati, streak, korišćena pomoć.
+
+**Tip podataka:** strukturirani (pokazatelji, vremenske serije, ciljevi) i nestrukturirani (tekst vijesti).
+
+---
+
+## 3. Obrada i izračuni
+
+- **Čišćenje:** nedostajuće vrijednosti, jedinice, ujednačavanje kodova država, vrijednosti po stanovniku, trendovi, rang, odstupanje od prosjeka EU.
+- **Ugljenični intenzitet po satu:** Σ(proizvodnja po izvoru × emisioni faktor) / ukupna proizvodnja. Ograničenje: samo proizvodnja u državi, bez uvoza/izvoza.
+- **Udio OIE po satu:** iz proizvodnje po izvorima.
+- **Zeleni sati:** iz prognoze za danas/sjutra (vjetar + sunce u odnosu na prognozu potrošnje); sati sa najvećim udjelom.
+- **Vazduh:** za svaki grad vrijednosti po satu (stanje + prognoza). Kategorija indeksa se povezuje sa `aqi_savjeti.csv`. „Najbolji vazduh danas" = uzastopni sati sa najnižim indeksom u ostatku dana.
+- **Put do 2030:** posljednjih do 10 godina `udio_oie_u_bruto_potrosnji`; linearna regresija daje stvarni tempo (p.p./godišnje). Potreban tempo = (cilj − posljednja vrijednost) / (2030 − posljednja godina). Procjena za 2030 = vrijednost prave u 2030. Procijenjena godina dostizanja = kada prava pređe cilj (samo ako je nagib pozitivan). Status: ispunila / na putu (procjena ≥ cilj) / kasni / nazaduje (nagib < 0). Rezultat se čuva u bazi i preračunava pri svakom ažuriranju godišnjih podataka.
+- **Vremenska mašina:** za državu A i pokazatelj P uzme se posljednja vrijednost V. Za svaku drugu državu B traži se godina kada je B prvi put dostigla nivo V idući u „boljem" smjeru. Bira se država koja je to uradila najskorije ili koja je od tada najviše napredovala; prikazuje se i njena vrijednost 5–10 godina kasnije.
+- **Tvoja utičnica:** g CO₂ = kWh × g CO₂/kWh, sada i u najzelenijem satu; razlika.
+- **Vijesti:** ključne riječi po državi, duplikati po linku, sortiranje Crna Gora → Zapadni Balkan → Evropa. Označavanje nije savršeno (ograničenje).
+- **Kviz i zagonetka** generišu se iz baze po šablonima.
+- **Prosjek EU:** računati iz članica EU (EU27) ili uzeti agregat iz izvora ako postoji; navesti u `napredak.md` šta je izabrano.
