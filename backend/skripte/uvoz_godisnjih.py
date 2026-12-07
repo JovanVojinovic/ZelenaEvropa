@@ -2,20 +2,32 @@
 
 Pokreće se sa računara tima, za lokalnu bazu i za Neon:
     cd backend
-    python skripte\\uvoz_godisnjih.py
+    python skripte\\uvoz_godisnjih.py          # baza iz DATABASE_URL (lokalno SQLite)
+    python skripte\\uvoz_godisnjih.py --neon   # Neon, preko NEON_DATABASE_URL_DIRECT iz .env
 
 Ako jedan izvor ne radi, ostali se ipak uvoze; za izvor koji nije uspio
 stari podaci u bazi ostaju netaknuti.
 """
 import logging
+import os
 import sys
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+if "--neon" in sys.argv:
+    # Direktna (ne pooled) adresa je bolja za uvoz: kreiranje tabela i mnogo upisa u jednoj konekciji.
+    # Mora se postaviti PRIJE uvoza app.db, jer se engine pravi pri uvozu modula.
+    _neon = dotenv_values(Path(__file__).resolve().parents[2] / ".env").get("NEON_DATABASE_URL_DIRECT")
+    if not _neon:
+        sys.exit("U .env nema NEON_DATABASE_URL_DIRECT")
+    os.environ["DATABASE_URL"] = _neon
 
 from sqlalchemy import delete  # noqa: E402
 
-from app.db import SesijaLokalna  # noqa: E402
+from app.db import SesijaLokalna, engine  # noqa: E402
 from app.modeli import GodisnjaVrijednost  # noqa: E402
 from app.preuzimanje import eurostat, owid, worldbank  # noqa: E402
 from app.referentni_podaci import (  # noqa: E402
@@ -38,6 +50,7 @@ def upisi(sesija, tabela) -> int:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    log.info("Ciljna baza: %s", engine.url.get_backend_name())  # samo vrsta baze, bez adrese i lozinke
     napravi_tabele()
     drzave = ucitaj_drzave_iz_csv()
     with SesijaLokalna() as sesija:

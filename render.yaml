@@ -1,0 +1,42 @@
+# Render Blueprint: backend (FastAPI) + frontend (statički sajt).
+# Render čita ovaj fajl pri "New > Blueprint". Tajne (sync: false) se unose ručno u Render-u.
+services:
+  # --- Backend API ---
+  - type: web
+    name: zelena-evropa-api
+    runtime: python
+    plan: free            # za predaju preći na "starter" (besplatni se gasi posle 15 min neaktivnosti)
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL       # Neon POOLED adresa (ona sa "-pooler" u nazivu hosta)
+        sync: false
+      - key: ENTSOE_TOKEN
+        sync: false
+      - key: FRONTEND_URL       # adresa frontenda sa Render-a, npr. https://zelena-evropa.onrender.com
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true     # Render sam generiše nasumičnu vrijednost
+      - key: OSVJEZI_KLJUC
+        generateValue: true
+
+  # --- Frontend (Vite build -> statički fajlovi) ---
+  - type: web
+    name: zelena-evropa
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    routes:
+      # React Router: svaka adresa koja nije fajl vraća index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL       # adresa backenda, npr. https://zelena-evropa-api.onrender.com
+        sync: false

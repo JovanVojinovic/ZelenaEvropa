@@ -18,7 +18,7 @@
 | Automatsko ažuriranje podataka | nije urađeno | |
 | „Put do 2030" | nije urađeno | |
 | „Vremenska mašina" | nije urađeno | |
-| Hosting (demo link) | nije urađeno | |
+| Hosting (demo link) | djelimično | Neon napunjen; `render.yaml` spreman; probni deploy na besplatnom Render planu čeka tim |
 
 ## Tim mora dopuniti
 
@@ -112,3 +112,24 @@
   - Šta je dugi format i zašto je pogodniji od tabele sa kolonom za svaki pokazatelj (novi pokazatelj = novi redovi, ne nova kolona).
   - Kako `vece_je_bolje` utiče na boju, rang i oznaku „bolje/lošije".
   - Zašto se prosjek EU uzima kao agregat iz izvora, a ne kao prosjek 27 brojeva.
+
+## Priprema probnog deploy-a (Render + Neon) – djelimično (2026-12-07)
+- Šta radi: Neon baza je napunjena godišnjim podacima (8.181 + 4.071 + 2.455 redova, isto kao lokalno). Backend i frontend su opisani u `render.yaml`, pa ih Render pravi u jednom koraku („Blueprint"). Lokalno je provjereno da sve rute rade preko Neon pooled adrese.
+- Glavni fajlovi: `render.yaml`, `backend/.python-version`, `backend/app/db.py`, `backend/skripte/uvoz_godisnjih.py` (opcija `--neon`), `.env.example`, README (odjeljak „Hosting").
+- Endpointi: bez novih.
+- Odluke i zašto:
+  - **Dvije Neon adrese:**
+    - pooled (preko PgBouncer-a) za backend na Render-u, jer podnosi mnogo kratkih konekcija;
+    - direktna za uvoz, jer pravi tabele i upisuje mnogo redova u jednoj konekciji.
+  - **Pripremljeni upiti isključeni (`prepare_threshold=None`):** pooled konekcija radi u „transaction" režimu, u kom se pripremljeni upiti mogu pomiješati između klijenata.
+  - **Malo konekcija** (pool 3 + 2): Neon compute je fiksiran na 0,25 CU, a besplatni Render server ima malo memorije.
+  - **Frontend je poseban Render Static Site**, a ne serviran iz FastAPI-ja: besplatan je, ide preko CDN-a i radi i kad backend spava (mapa se tada učitava čim se backend probudi).
+  - **`SECRET_KEY` i `OSVJEZI_KLJUC` generiše Render**, pa ih niko ne mora izmišljati niti prepisivati.
+  - Na frontendu poruka „Server se pokreće..." ako učitavanje traje duže od 4 s.
+- Ograničenja i poznati problemi:
+  - **Besplatni Render plan** gasi backend posle 15 minuta bez posjeta. Prvo sljedeće učitavanje traje do ~1 minut, a APScheduler (korak 5) ne može raditi dok server spava. **Za predaju: plaćeni Starter**, ili spoljni okidač za `POST /api/osvjezi` i ping na `/health`.
+  - Pri svakom pokretanju backend usklađuje tabele `drzave` i `pokazatelji` sa CSV-om (oko 100 malih upita), što malo produžava hladni start.
+- Za odbranu (2–3 stvari):
+  - Razlika između pooled i direktne adrese baze i zašto backend koristi pooled.
+  - Zašto je `VITE_API_URL` „ugrađen" u frontend pri build-u, dok backend promjenljive čita pri pokretanju.
+  - Šta se dešava sa prvim posjetiocem kad besplatni Render server spava i kako to rješava plaćeni plan.

@@ -68,6 +68,32 @@ python skripte\test_entsoe.py       # šta stiže sa ENTSO-E za Crnu Goru, Srbij
 python skripte\pripremi_granice.py  # ponovo pravi frontend/public/granice_evrope.geojson (rijetko treba)
 ```
 
+## Hosting (Render + Neon)
+
+- Baza: **Neon** Postgres. Backend koristi pooled adresu, a uvoz direktnu.
+- Backend i frontend: **Render**, opisani u `render.yaml` (Blueprint, region Frankfurt).
+
+Godišnji podaci u Neon (sa računara tima, `.env` mora imati `NEON_DATABASE_URL_DIRECT`):
+
+```powershell
+cd backend
+python skripte\uvoz_godisnjih.py --neon
+```
+
+Promjenljive na Render-u:
+
+| Servis | Promjenljiva | Vrijednost |
+|---|---|---|
+| `zelena-evropa-api` | `DATABASE_URL` | Neon **pooled** adresa (host sa `-pooler`) |
+| `zelena-evropa-api` | `ENTSOE_TOKEN` | ENTSO-E token |
+| `zelena-evropa-api` | `FRONTEND_URL` | adresa frontenda, npr. `https://zelena-evropa.onrender.com` (bez `/` na kraju) |
+| `zelena-evropa-api` | `SECRET_KEY`, `OSVJEZI_KLJUC` | Render ih sam generiše |
+| `zelena-evropa` | `VITE_API_URL` | adresa backenda, npr. `https://zelena-evropa-api.onrender.com` (bez `/` na kraju) |
+
+`VITE_API_URL` se ugrađuje u frontend pri build-u. Posle svake promjene te vrijednosti frontend treba ponovo deploy-ovati.
+
+Besplatni Render plan gasi backend posle 15 minuta bez posjeta, pa prvo sljedeće učitavanje traje do jednog minuta. Za predaju preći na plaćeni plan (Starter).
+
 ## Struktura
 
 ```

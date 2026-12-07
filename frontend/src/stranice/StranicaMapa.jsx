@@ -17,6 +17,13 @@ export default function StranicaMapa() {
   const setIzabranaDrzava = (iso3) => setParametri(iso3 ? { drzava: iso3 } : {})
   const [prikaziTabelu, setPrikaziTabelu] = useState(false)
   const [greska, setGreska] = useState(null)
+  const [sporo, setSporo] = useState(false)
+
+  // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje
+  useEffect(() => {
+    const tajmer = setTimeout(() => setSporo(true), 4000)
+    return () => clearTimeout(tajmer)
+  }, [])
 
   useEffect(() => {
     preuzmi('/api/pokazatelji')
@@ -58,6 +65,9 @@ export default function StranicaMapa() {
         </div>
 
         {greska && <p className="greska">{greska}</p>}
+        {sporo && !podaciMape && !greska && (
+          <p className="napomena">Server se pokreće, prvo učitavanje može trajati do jednog minuta...</p>
+        )}
 
         <Mapa
           granice={granice}

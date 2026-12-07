@@ -15,9 +15,20 @@ def _sredi_url(url: str) -> str:
 
 
 _url = _sredi_url(DATABASE_URL)
-_dodatno = {"check_same_thread": False} if _url.startswith("sqlite") else {}
 
-engine = create_engine(_url, connect_args=_dodatno, pool_pre_ping=True)
+if _url.startswith("sqlite"):
+    engine = create_engine(_url, connect_args={"check_same_thread": False})
+else:
+    engine = create_engine(
+        _url,
+        # Neon pooled adresa ide preko PgBouncer-a (transaction mode): bez pripremljenih upita
+        connect_args={"prepare_threshold": None},
+        pool_pre_ping=True,  # Neon gasi neaktivne konekcije; provjera prije upotrebe
+        pool_recycle=300,
+        pool_size=3,  # mala baza (0,25 CU) i mali server: malo konekcija je dovoljno
+        max_overflow=2,
+    )
+
 SesijaLokalna = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
