@@ -1,18 +1,37 @@
 """Ulazna tačka backenda (FastAPI)."""
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api import drzave, pokazatelji
 from app.config import FRONTEND_URL
+from app.db import SesijaLokalna
+from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def zivotni_ciklus(app: FastAPI):
+    # Pri pokretanju: tabele i ručne tabele iz data/ (brzo, bez eksternih API-ja)
+    try:
+        napravi_tabele()
+        with SesijaLokalna() as sesija:
+            sinhronizuj_referentne_tabele(sesija)
+    except Exception:
+        log.exception("Priprema baze pri pokretanju nije uspjela")
+    yield
+
 
 app = FastAPI(
     title="Zelena Evropa API",
     description="Interaktivna platforma o Zelenoj agendi sa podacima uživo.",
-    version="0.1.0",
+    version="0.2.0",
+    lifespan=zivotni_ciklus,
 )
 
 app.add_middleware(
@@ -22,6 +41,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(pokazatelji.ruter)
+app.include_router(drzave.ruter)
 
 
 class OdgovorHealth(BaseModel):

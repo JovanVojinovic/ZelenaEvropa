@@ -4,8 +4,8 @@
 |---|---|---|
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
-| Interaktivna mapa (godišnji režim) | nije urađeno | |
-| Panel države i poređenje država | nije urađeno | |
+| Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
+| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države; vijesti, kviz i „Put do 2030" dolaze u kasnijim koracima |
 | Režim „Sada" (podaci uživo) | nije urađeno | |
 | „Moj dan" (Struja, Vazduh, vijesti) | nije urađeno | |
 | „Tvoja utičnica sada" | nije urađeno | |
@@ -73,3 +73,42 @@
   - Šta je EIC kod i zašto ENTSO-E ne koristi ISO kodove država.
   - Kako se iz MW po 15 minuta ili po satu dobija energija u MWh (MW × trajanje u satima).
   - Zašto pumpanje vode nije proizvodnja i šta bi se desilo s udjelom OIE da se pogrešno sabere.
+
+## Mapa i panel države (korak 2) – urađeno (2026-12-07)
+- Šta radi: skripta `uvoz_godisnjih.py` preuzima 15 godišnjih pokazatelja (od 2000.) za 40 država i prosjek EU i upisuje ih u bazu. Na početnoj strani je mapa Evrope obojena prema izabranom pokazatelju (CO₂ po stanovniku, udio OIE, komunalni otpad, PM2.5), sa legendom, oblačićem pri prelasku mišem i tabelom ranga. Klik na državu otvara panel: status u odnosu na EU sa kratkim tekstom o obavezama, ključne brojke (vrijednost, godina, odstupanje od prosjeka EU, bolje/lošije, rang), grafik trenda sa linijom prosjeka EU, izbor pokazatelja za grafik i dugme „dodaj državu za poređenje" (do 2 države). Izabrana država je u adresi (`/?drzava=MNE`).
+- Glavni fajlovi:
+  - podaci: `data/drzave.csv`, `backend/app/pokazatelji.py` (definicije pokazatelja), `backend/app/preuzimanje/owid.py`, `worldbank.py`, `eurostat.py`, `backend/skripte/uvoz_godisnjih.py`, `backend/skripte/pripremi_granice.py`;
+  - backend: `backend/app/modeli.py` (tabele `drzave`, `pokazatelji`, `godisnje_vrijednosti`), `backend/app/referentni_podaci.py`, `backend/app/servisi/poredjenje.py`, `backend/app/api/pokazatelji.py`, `backend/app/api/drzave.py`, `backend/app/api/sheme.py`;
+  - frontend: `frontend/src/stranice/StranicaMapa.jsx`, `frontend/src/komponente/` (`Mapa`, `Legenda`, `PanelDrzave`, `GrafikTrenda`, `TabelaRanga`), `frontend/src/formati.js`, `frontend/src/tekstovi.js`, `frontend/public/granice_evrope.geojson`.
+- Endpointi:
+  - `GET /api/pokazatelji` – spisak pokazatelja (jedinica, izvor, `vece_je_bolje`, `zbirni`, `na_mapi`);
+  - `GET /api/mapa/{pokazatelj}` – posljednja vrijednost i godina po državi, rang, prosjek EU, države bez podatka;
+  - `GET /api/drzave` – 40 država sa statusom;
+  - `GET /api/drzave/{iso3}` – panel države (svi pokazatelji, poređenje sa EU, rang);
+  - `GET /api/drzave/{iso3}/trend/{pokazatelj}` – vrijednosti po godinama; `iso3 = EU27` za prosjek EU.
+- Model baze:
+  - `drzave(iso3 PK, iso2, naziv, eurostat, worldbank, owid, ne_a3, eic, status)`;
+  - `pokazatelji(kod PK, naziv, jedinica, vece_je_bolje, izvor, opis, na_mapi, zbirni, redosljed)`;
+  - `godisnje_vrijednosti(id PK, iso3, godina, pokazatelj, vrijednost, jedinica, izvor)`, jedinstveno (iso3, godina, pokazatelj). Dugi format: jedan red = jedna država, godina i pokazatelj.
+- Odluke i zašto:
+  - **40 država:** EU27, Zapadni Balkan (6), Ukrajina, Moldavija, Gruzija (kandidati i ugovorne strane Energetske zajednice), UK, Norveška, Švajcarska, Island.
+  - **Prosjek EU = agregat EU27 iz samog izvora** (OWID „European Union (27)", World Bank `EUU`, Eurostat `EU27_2020`), ne računamo ga sami. Agregat je ponderisan stanovništvom, a prost prosjek država ne bi bio. Poređenje je sa prosjekom EU za istu godinu kao vrijednost države (ili najbližu raniju).
+  - **Udio OIE na mapi = Eurostat `nrg_ind_ren`** (bruto finalna potrošnja): ista mjera kao ciljevi za 2030. i pokriva Zapadni Balkan. OWID-ov udio OIE u primarnoj energiji nema Albaniju, BiH, Crnu Goru, Srbiju, Kosovo, Moldaviju, Gruziju ni Maltu.
+  - **PM2.5 iz World Bank-a (`EN.ATM.PM25.MC.M3`)** umjesto Eurostat `sdg_11_50`: taj Eurostat skup više nije dostupan („not available for dissemination"), a u katalogu je ostao samo `sdg_11_52` (prerane smrti, ne izloženost). World Bank pokriva sve države osim Kosova, a posljednja godina je 2023.
+  - **Gasovi staklene bašte:** OWID kolona `ghg_excluding_lucf_per_capita` (bez zemljišta i šuma). Kolona sa šumama davala je Crnoj Gori 1,9 t po stanovniku, manje od samog CO₂, jer šume upijaju CO₂, što zbunjuje u poređenju.
+  - **Kosovo u OWID-u** nema `iso_code`, pa se povezuje po nazivu „Kosovo" i dobija kod `OWID_KOS`. U Natural Earth granicama države se povezuju preko `ADM0_A3` (Kosovo = `KOS`).
+  - **Boje mape:** divergentna skala u odnosu na prosjek EU. Plava = bolje, crvena = lošije, siva = blizu prosjeka (±10 %), a pragovi su 10 % i 30 %. Uzima u obzir `vece_je_bolje`, pa je npr. manje CO₂ plavo. Plavo-crvena umjesto zeleno-crvene, jer je zeleno-crvena loša za daltoniste. Bez podatka: bijelo sa isprekidanom ivicom. Susjedi van 40 država su svijetlo sivi, bez ivica.
+  - **Zbirne veličine** (ukupni CO₂, broj stanovnika) se ne porede sa agregatom EU i nemaju rang, jer to nema smisla.
+  - **Rang:** 1 = najbolja država među onima sa podatkom, prema posljednjoj dostupnoj godini svake države.
+  - **Granice:** Natural Earth 1:50m, filtrirane na Evropu, sa koordinatama zaokruženim na 3 decimale (426 KB). Fajl je statički u `frontend/public`, bez baze.
+  - **Uvoz po izvoru u posebnoj transakciji:** ako jedan izvor padne, ostali se uvezu, a stari podaci tog izvora ostaju.
+- Ograničenja i poznati problemi:
+  - Nema podatka: udio OIE (Eurostat) za Švajcarsku, UK i Ukrajinu; otpad i reciklaža za UK, Gruziju, Moldaviju i Ukrajinu; PM2.5 i udio šuma za Kosovo; svi OWID pokazatelji osim udjela OIE u struji za Kosovo.
+  - Države imaju različite posljednje godine (npr. otpad 2023–2024), pa rang poredi vrijednosti iz različitih godina. Godina se uvijek prikazuje uz broj.
+  - PM2.5 iz World Bank-a je procjena modela izloženosti (posljednja godina 2023.), ne mjerenje stanica.
+  - EIC kodovi u `drzave.csv` su provjereni samo za Crnu Goru, Srbiju i Njemačku. Ostale treba provjeriti u koraku 5.
+  - Frontend paket je veći od 500 kB (Leaflet + Chart.js). Za sada radi; kasnije se može podijeliti po stranicama.
+- Za odbranu (2–3 stvari):
+  - Šta je dugi format i zašto je pogodniji od tabele sa kolonom za svaki pokazatelj (novi pokazatelj = novi redovi, ne nova kolona).
+  - Kako `vece_je_bolje` utiče na boju, rang i oznaku „bolje/lošije".
+  - Zašto se prosjek EU uzima kao agregat iz izvora, a ne kao prosjek 27 brojeva.

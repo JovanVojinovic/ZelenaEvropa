@@ -131,7 +131,7 @@ Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim 
 - Posle svakog dijela:
   1. dopiši unos u `docs/napredak.md` (format ispod) i ažuriraj tabelu statusa na vrhu;
   2. timu kratko objasni šta je napravljeno i postavi **2–3 pitanja „da li razumiješ"** (za pripremu odbrane).
-- Nikako ne dodaj Co-Authored-By u commit poruke NIKAKO 
+- Nikako ne dodaj Co-Authored-By u commit poruke ni „Generated with Claude Code“ u commit poruke NIKAKO 
 
 ## Format `docs/napredak.md`
 

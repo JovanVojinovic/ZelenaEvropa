@@ -29,7 +29,15 @@ pip install -r backend\requirements.txt
 cd frontend
 npm install
 cd ..
+
+# 4. Godišnji podaci u bazu (OWID, World Bank, Eurostat; traje ~1 minut)
+cd backend
+python skripte\uvoz_godisnjih.py
+cd ..
 ```
+
+Uvoz godišnjih podataka ponovi kad želiš svježe podatke (izvori se ažuriraju nekoliko puta godišnje).
+Za Neon bazu: u `.env` privremeno upiši Neon `DATABASE_URL` i pokreni istu skriptu.
 
 Ako PowerShell ne dozvoljava aktivaciju (`Activate.ps1 cannot be loaded`), jednom pokreni:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
@@ -56,7 +64,8 @@ python -m pytest
 
 ```powershell
 cd backend
-python skripte\test_entsoe.py   # šta stiže sa ENTSO-E za Crnu Goru, Srbiju i Njemačku
+python skripte\test_entsoe.py       # šta stiže sa ENTSO-E za Crnu Goru, Srbiju i Njemačku
+python skripte\pripremi_granice.py  # ponovo pravi frontend/public/granice_evrope.geojson (rijetko treba)
 ```
 
 ## Struktura
