@@ -13,8 +13,8 @@ Specifikacija: [`docs/specifikacija.md`](docs/specifikacija.md) · Napredak: [`d
 ## Pokretanje prvi put (PowerShell)
 
 ```powershell
-git clone https://github.com/JovanVojinovic/zelena-evropa.git
-cd zelena-evropa
+git clone https://github.com/JovanVojinovic/ZelenaEvropa.git
+cd ZelenaEvropa
 
 # 1. Podešavanja: kopiraj primjer i upiši prave vrijednosti (ENTSOE_TOKEN...)
 Copy-Item .env.example .env
