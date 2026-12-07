@@ -22,7 +22,7 @@
 
 ## Tim mora dopuniti
 
-- Ciljevi OIE za 2030. iz Odluke Ministarskog savjeta Energetske zajednice 2022/02/MC-EnC (Aneks I, dio A) za: Albaniju, BiH, Kosovo, Moldaviju, Gruziju (`data/ciljevi.csv`).
+Trenutno ništa.
 
 ---
 
@@ -133,6 +133,20 @@
   - Razlika između pooled i direktne adrese baze i zašto backend koristi pooled.
   - Zašto je `VITE_API_URL` „ugrađen" u frontend pri build-u, dok backend promjenljive čita pri pokretanju.
   - Šta se dešava sa prvim posjetiocem kad besplatni Render server spava i kako to rješava plaćeni plan.
+
+## Ciljevi OIE za 2030. (`data/ciljevi.csv`) – urađeno (2026-12-07)
+- Šta radi: tabela sa pojedinačnim ciljevima udjela OIE u bruto finalnoj potrošnji energije za 2030. za 9 ugovornih strana Energetske zajednice. Koristiće je „Put do 2030" (korak 3).
+- Glavni fajlovi: `data/ciljevi.csv`. Kolone: `iso3, pokazatelj, ciljna_vrijednost, ciljna_godina, vrsta_cilja, izvor, link`.
+- Vrijednosti (%): Albanija 52,0; BiH 43,6; Gruzija 27,4; Kosovo 32,0; Moldavija 27,0; Crna Gora 50,0; Sjeverna Makedonija 38,0; Srbija 40,7; Ukrajina 27,0.
+- Odluke i zašto:
+  - Izvor: Odluka Ministarskog savjeta Energetske zajednice 2022/02/MC-EnC, Aneks I, dio A. Tim je prepisao vrijednosti za Albaniju, BiH, Gruziju, Kosovo i Moldaviju. Vrijednosti za Crnu Goru, Sjevernu Makedoniju, Srbiju i Ukrajinu su iz specifikacije.
+  - Provjera 7. 12. 2026: svih 9 vrijednosti se poklapa sa tabelom „2030 Renewable Energy Targets" na https://www.energy-community.org/topics/renewables/agenda.html. Ta stranica pominje Odluku 2022/02/MC-EnC, ali ne vodi na njen tekst, pa su brojevi provjereni prema tabeli na zvaničnoj stranici, a ne direktno prema tekstu Aneksa I.
+  - Dodata kolona `link` (nije u specifikaciji) da se uz cilj u aplikaciji može prikazati link ka izvoru.
+  - Zajednički cilj EU (42,5 %, Direktiva (EU) 2023/2413) još nije u tabeli; dodaje se u koraku 3.
+- Ograničenja i poznati problemi: nema.
+- Za odbranu (2–3 stvari):
+  - Zašto države Energetske zajednice imaju pojedinačne ciljeve, a članice EU jedan zajednički.
+  - Zašto se cilj poredi baš sa `udio_oie_u_bruto_potrosnji` (Eurostat `nrg_ind_ren`), a ne sa udjelom OIE u struji.
 
 ## Probni deploy (Render + Neon) – urađeno (2026-12-07)
 - Šta radi: aplikacija je javno dostupna.
