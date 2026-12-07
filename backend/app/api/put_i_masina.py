@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.drzave import nadji_drzavu
 from app.api.pokazatelji import nadji_pokazatelj
 from app.api.sheme import (
-    CiljOdgovor, PokazateljOdgovor, PutDo2030MapaOdgovor, PutDo2030Odgovor, StatusNaMapi, TackaTrenda,
+    CiljOdgovor, PokazateljOdgovor, PoredjenjeEuOdgovor, PutDo2030MapaOdgovor, PutDo2030Odgovor, StatusNaMapi, TackaTrenda,
     UzorOdgovor, VremenskaMasinaOdgovor,
 )
 from app.db import daj_sesiju
@@ -45,13 +45,34 @@ def serije_pokazatelja(sesija: Session, pokazatelj: str) -> dict[str, list[tuple
     return serije
 
 
-def cilj_za_drzavu(ciljevi: dict[str, Cilj], drzava: Drzava) -> Cilj | None:
-    """Pojedinačni cilj države; za članice EU zajednički cilj EU; inače nema cilja."""
-    if drzava.iso3 in ciljevi:
-        return ciljevi[drzava.iso3]
-    if drzava.status == "clanica_eu":
-        return ciljevi.get(EU_KOD)
-    return None
+def cilj_za_drzavu(ciljevi: dict[str, Cilj], iso3: str) -> Cilj | None:
+    """Cilj same države: obavezujući cilj (Energetska zajednica) ili nacionalni doprinos iz NECP-a (članice EU).
+
+    Zajednički cilj EU (42,5 %) se NE dodjeljuje pojedinačnim državama, jer važi za EU kao cjelinu;
+    koristi se samo za poređenje prosjeka EU27 (vidi poredjenje_eu).
+    """
+    if iso3 == EU_KOD:
+        return None
+    return ciljevi.get(iso3)
+
+
+def u_cilj_odgovor(c: Cilj) -> CiljOdgovor:
+    return CiljOdgovor(vrijednost=c.ciljna_vrijednost, godina=c.ciljna_godina, vrsta=c.vrsta_cilja,
+                       izvor=c.izvor, link=c.link)
+
+
+def poredjenje_eu(serije: dict[str, list[tuple[int, float]]], ciljevi: dict[str, Cilj]) -> PoredjenjeEuOdgovor | None:
+    """Prosjek EU27 naspram zajedničkog cilja EU (isti izračun kao za države)."""
+    cilj = ciljevi.get(EU_KOD)
+    put = izracunaj_put(serije.get(EU_KOD, []), cilj.ciljna_vrijednost, cilj.ciljna_godina) if cilj else None
+    if put is None:
+        return None
+    return PoredjenjeEuOdgovor(
+        status=put.status, cilj=u_cilj_odgovor(cilj), posljednja_godina=put.posljednja_godina,
+        posljednja_vrijednost=put.posljednja_vrijednost, stvarni_tempo=put.stvarni_tempo,
+        potreban_tempo=put.potreban_tempo, procjena_cilj_godina=put.procjena_cilj_godina,
+        godina_dostizanja=put.godina_dostizanja,
+    )
 
 
 def ciljevi_za_2030(sesija: Session) -> dict[str, Cilj]:
@@ -65,28 +86,31 @@ def ciljevi_za_2030(sesija: Session) -> dict[str, Cilj]:
     summary="Put do 2030 za jednu državu",
     description="Udio OIE u bruto finalnoj potrošnji energije naspram cilja za 2030: preostala razlika (p.p.), "
                 "potreban i stvarni tempo, procjena za 2030. i procijenjena godina dostizanja cilja. "
-                "Ugovorne strane Energetske zajednice imaju pojedinačne ciljeve (Odluka 2022/02/MC-EnC), "
-                "članice EU se porede sa zajedničkim ciljem EU (Direktiva (EU) 2023/2413). "
-                "Sve procjene pretpostavljaju da se dosadašnji tempo nastavlja.",
+                "Ugovorne strane Energetske zajednice imaju obavezujuće ciljeve (Odluka 2022/02/MC-EnC); "
+                "članice EU imaju indikativni nacionalni doprinos zajedničkom cilju EU iz konačnih NECP planova "
+                "(COM(2025) 274 final, Aneks, Tabela 3). Polje `eu` poredi prosjek EU27 sa zajedničkim ciljem "
+                "EU od 42,5 % (Direktiva (EU) 2023/2413). Sve procjene pretpostavljaju da se dosadašnji tempo nastavlja.",
 )
 def put_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
     drzava = nadji_drzavu(sesija, iso3)
     p = nadji_pokazatelj(sesija, POKAZATELJ_CILJA)
-    tacke = serije_pokazatelja(sesija, POKAZATELJ_CILJA).get(drzava.iso3, [])
-    cilj = cilj_za_drzavu(ciljevi_za_2030(sesija), drzava)
+    serije = serije_pokazatelja(sesija, POKAZATELJ_CILJA)
+    tacke = serije.get(drzava.iso3, [])
+    ciljevi = ciljevi_za_2030(sesija)
+    cilj = cilj_za_drzavu(ciljevi, drzava.iso3)
 
     odgovor = dict(
         iso3=drzava.iso3, naziv=drzava.naziv, pokazatelj=PokazateljOdgovor.model_validate(p, from_attributes=True),
         cilj=None, posljednja_godina=None, posljednja_vrijednost=None, razlika_pp=None, potreban_tempo=None,
         stvarni_tempo=None, procjena_cilj_godina=None, godina_dostizanja=None, godine_tempa=None,
         tacke=[TackaTrenda(godina=g, vrijednost=v) for g, v in tacke], trend=[], pretpostavka=PRETPOSTAVKA,
+        eu=poredjenje_eu(serije, ciljevi),
     )
     if tacke:
         odgovor.update(posljednja_godina=tacke[-1][0], posljednja_vrijednost=tacke[-1][1])
     if cilj is None:
         return PutDo2030Odgovor(status=NEMA_CILJA, **odgovor)
-    odgovor["cilj"] = CiljOdgovor(vrijednost=cilj.ciljna_vrijednost, godina=cilj.ciljna_godina,
-                                  vrsta=cilj.vrsta_cilja, izvor=cilj.izvor, link=cilj.link)
+    odgovor["cilj"] = u_cilj_odgovor(cilj)
 
     put = izracunaj_put(tacke, cilj.ciljna_vrijednost, cilj.ciljna_godina)
     if put is None:
@@ -114,7 +138,7 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
     rezultat = []
     for d in sesija.scalars(select(Drzava).order_by(Drzava.naziv)):
         tacke = serije.get(d.iso3, [])
-        cilj = cilj_za_drzavu(ciljevi, d)
+        cilj = cilj_za_drzavu(ciljevi, d.iso3)
         put = izracunaj_put(tacke, cilj.ciljna_vrijednost, cilj.ciljna_godina) if cilj else None
         status = NEMA_CILJA if cilj is None else (put.status if put else NEMA_PODATKA)
         rezultat.append(StatusNaMapi(
@@ -124,7 +148,7 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
             cilj=cilj.ciljna_vrijednost if cilj else None, vrsta_cilja=cilj.vrsta_cilja if cilj else None,
         ))
     return PutDo2030MapaOdgovor(pokazatelj=PokazateljOdgovor.model_validate(p, from_attributes=True),
-                                drzave=rezultat, pretpostavka=PRETPOSTAVKA)
+                                drzave=rezultat, pretpostavka=PRETPOSTAVKA, eu=poredjenje_eu(serije, ciljevi))
 
 
 @ruter.get(

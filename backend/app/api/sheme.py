@@ -75,9 +75,23 @@ class TrendOdgovor(BaseModel):
 class CiljOdgovor(BaseModel):
     vrijednost: float = Field(description="Ciljna vrijednost (u jedinici pokazatelja)")
     godina: int = Field(description="Ciljna godina")
-    vrsta: str = Field(description="pojedinacni (cilj države) / zajednicki_EU (cilj EU kao cjeline)")
+    vrsta: str = Field(description="pojedinacni (obavezujući cilj, Energetska zajednica) / "
+                                   "nacionalni_doprinos_NECP (indikativni doprinos članice EU zajedničkom cilju) / "
+                                   "zajednicki_EU (obavezujući cilj EU kao cjeline)")
     izvor: str = Field(description="Pravni akt iz kojeg je cilj")
     link: str
+
+
+class PoredjenjeEuOdgovor(BaseModel):
+    """Prosjek EU27 naspram zajedničkog cilja EU (za poređenje)."""
+    status: str
+    cilj: CiljOdgovor
+    posljednja_godina: int | None
+    posljednja_vrijednost: float | None
+    stvarni_tempo: float | None
+    potreban_tempo: float | None
+    procjena_cilj_godina: float | None
+    godina_dostizanja: int | None
 
 
 class PutDo2030Odgovor(BaseModel):
@@ -98,6 +112,7 @@ class PutDo2030Odgovor(BaseModel):
     tacke: list[TackaTrenda] = Field(description="Stvarne vrijednosti")
     trend: list[TackaTrenda] = Field(description="Prava trenda, produžena do ciljne godine (procjena)")
     pretpostavka: str
+    eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
 
 
 class StatusNaMapi(BaseModel):
@@ -114,6 +129,7 @@ class PutDo2030MapaOdgovor(BaseModel):
     pokazatelj: PokazateljOdgovor
     drzave: list[StatusNaMapi]
     pretpostavka: str
+    eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
 
 
 # ---------- Vremenska mašina ----------

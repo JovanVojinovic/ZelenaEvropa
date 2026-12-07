@@ -4,7 +4,7 @@ import { CircleCheck, CircleHelp, ExternalLink, Minus, TrendingDown, TrendingUp,
 import { preuzmi } from '../api'
 import { formatirajBroj, formatirajPp } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
-import { STATUSI_PUTA } from '../tekstovi'
+import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 import { cssBoja, useTema } from '../tema'
 
 const IKONE = {
@@ -76,6 +76,31 @@ function Procjena({ put }) {
   )
 }
 
+// Za poređenje: prosjek EU27 naspram zajedničkog cilja EU (42,5 %)
+function PoredjenjeEu({ eu }) {
+  return (
+    <div className="poredjenje-eu">
+      <div className="put-zaglavlje">
+        <small>Za poređenje: EU kao cjelina</small>
+        <OznakaStatusa status={eu.status} />
+      </div>
+      <p>
+        Prosjek EU27 je <strong>{formatirajBroj(eu.posljednja_vrijednost, '%')}</strong> ({eu.posljednja_godina}.)
+        naspram zajedničkog cilja od <strong>{formatirajBroj(eu.cilj.vrijednost, '%')}</strong>,
+        obavezujućeg za EU kao cjelinu
+        {eu.procjena_cilj_godina !== null && (
+          <>; <span className="oznaka-procjena">procjena</span> {eu.cilj.godina}. oko {formatirajBroj(eu.procjena_cilj_godina, '%')}</>
+        )}.
+      </p>
+      <p className="izvor">
+        <a href={eu.cilj.link} target="_blank" rel="noreferrer">
+          {eu.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+        </a>
+      </p>
+    </div>
+  )
+}
+
 export default function PutDo2030({ iso3 }) {
   const [put, setPut] = useState(null)
   const [greska, setGreska] = useState(false)
@@ -98,6 +123,11 @@ export default function PutDo2030({ iso3 }) {
         <h3>Put do 2030</h3>
         <OznakaStatusa status={put.status} />
       </div>
+      {put.cilj && (
+        <p className="vrsta-cilja">
+          Cilj: <strong>{VRSTE_CILJA[put.cilj.vrsta]?.naziv ?? put.cilj.vrsta}</strong>
+        </p>
+      )}
 
       {put.status === 'nema_cilja' && (
         <p className="sporedno">
@@ -147,9 +177,10 @@ export default function PutDo2030({ iso3 }) {
 
       {put.cilj && (
         <p className="izvor">
-          {put.cilj.vrsta === 'zajednicki_EU'
-            ? 'Zajednički cilj EU (važi za EU kao cjelinu, ne posebno za svaku državu; ovdje služi kao mjerilo): '
-            : 'Cilj države: '}
+          {put.cilj.vrsta === 'nacionalni_doprinos_NECP'
+            ? 'Doprinos iz nacionalnog energetsko-klimatskog plana (NECP); članice EU same određuju doprinose, '
+              + 'a obavezujući je samo zajednički cilj EU. Izvor: '
+            : 'Izvor cilja: '}
           <a href={put.cilj.link} target="_blank" rel="noreferrer">
             {put.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
           </a>
@@ -157,6 +188,8 @@ export default function PutDo2030({ iso3 }) {
           {put.pretpostavka} Podaci: {put.pokazatelj.izvor}.
         </p>
       )}
+
+      {put.eu && <PoredjenjeEu eu={put.eu} />}
     </section>
   )
 }

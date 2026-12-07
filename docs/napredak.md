@@ -232,7 +232,7 @@ Trenutno ništa.
   - backend: `app/servisi/put_do_2030.py`, `app/servisi/vremenska_masina.py` (čisti izračuni), `app/api/put_i_masina.py` (rute), `app/api/sheme.py` (modeli odgovora), `app/modeli.py` (tabela `ciljevi`), `app/referentni_podaci.py` (učitavanje `ciljevi.csv` pri pokretanju);
   - testovi: `testovi/test_put_do_2030.py`, `testovi/test_vremenska_masina.py`;
   - frontend: `komponente/PutDo2030.jsx`, `komponente/VremenskaMasina.jsx`, `komponente/LegendaPuta.jsx`, `komponente/TabelaPuta.jsx`, `bojenjeMape.js` (bojenje mape za oba režima), `grafikStil.js` (zajednička podešavanja grafika); prepravljeni `Mapa.jsx`, `StranicaMapa.jsx`, `PanelDrzave.jsx`, `GrafikTrenda.jsx`;
-  - `data/ciljevi.csv`: dodat zajednički cilj EU (EU27, 42,5 %, `zajednicki_EU`, Direktiva (EU) 2023/2413, link na EUR-Lex).
+  - `data/ciljevi.csv`: dodat zajednički cilj EU (EU27, 42,5 %, `zajednicki_EU`, Direktiva (EU) 2023/2413, link na EUR-Lex); kasnije i nacionalni doprinosi članica EU.
 - Endpointi:
   - `GET /api/drzave/{iso3}/put-do-2030` – Put do 2030 za jednu državu;
   - `GET /api/put-do-2030` – status svih država (za mapu);
@@ -241,7 +241,7 @@ Trenutno ništa.
   - **Stvarni tempo** = nagib linearne regresije (najmanji kvadrati, `numpy.polyfit`) kroz posljednjih do 10 godina; traži se bar 5 godina, inače status „premalo podataka" (Gruzija ima samo 2021–2024). Regresija je otpornija na jednu neobičnu godinu nego razlika prve i posljednje.
   - **Potreban tempo** = (cilj − posljednja vrijednost) / (2030 − posljednja godina). **Procjena za 2030.** = vrijednost prave u 2030. **Godina dostizanja** = prva godina kad prava pređe cilj (samo ako raste; dalje od 2100. se ne prikazuje).
   - Redosljed statusa: ispunila (već na cilju) → premalo podataka → nazaduje (nagib < 0) → na putu (procjena ≥ cilj) → kasni.
-  - Članice EU se porede sa **zajedničkim** ciljem EU od 42,5 %, kako kaže specifikacija; uz to uvijek piše da taj cilj važi za EU kao cjelinu, a ne posebno za svaku državu. Zato mnoge članice imaju status „kasni".
+  - (Zamijenjeno 8. 12. 2026, vidi „Ispravka: nacionalni doprinosi članica EU") Članice EU su se prvo poredile sa zajedničkim ciljem EU od 42,5 %.
   - Države van EU i Energetske zajednice (Norveška, Island, Švajcarska, Ujedinjeno Kraljevstvo): „nema cilja".
   - Rezultati se računaju **pri svakom zahtjevu** iz podataka u bazi (ne čuvaju se u posebnoj tabeli, kako je pisalo u specifikaciji). Izračun za 40 država traje nekoliko milisekundi, a ovako je rezultat uvijek usklađen sa posljednjim uvozom i nema dupliranja podataka. Pravilo „zahtjevi čitaju samo iz baze" je ispoštovano.
   - **Vremenska mašina**: uzor mora da je nivo *prešao* (ranije bio lošiji, pa dostigao), od 2000., prije posljednje godine izabrane države, i da posle toga ima bar 5 godina podataka. Od kandidata se bira onaj koji je u narednih do 10 godina najviše napredovao (kod jednakih, skoriji). Država koja je od početka podataka bila bolja ne računa se, jer se ne zna kad je dostigla nivo.
@@ -262,3 +262,25 @@ Trenutno ništa.
   - Kako linearna regresija daje stvarni tempo, i zašto je potreban tempo nekad mnogo veći (Crna Gora: +2,0 naspram +0,1 p.p./god.).
   - Zašto se članice EU porede sa zajedničkim ciljem i šta to znači za tumačenje statusa „kasni".
   - Kako Vremenska mašina bira uzor i zašto se država koja je uvijek bila bolja ne računa.
+
+## Ispravka: nacionalni doprinosi članica EU u „Putu do 2030" – urađeno (2026-12-08)
+- Šta radi: članice EU se više ne porede sa zajedničkim ciljem EU od 42,5 % (koji važi za EU kao cjelinu), nego sa svojim **nacionalnim doprinosom** iz konačnih NECP planova. Zajednički cilj EU se prikazuje kao **poređenje za prosjek EU27** (u kartici „Put do 2030" i u legendi mape).
+- U aplikaciji se jasno razlikuje vrsta cilja:
+  - Zapadni Balkan, Ukrajina, Moldavija, Gruzija: „obavezujući cilj (Energetska zajednica)";
+  - članice EU: „nacionalni doprinos zajedničkom cilju EU od 42,5 % (indikativno)";
+  - EU27: „zajednički cilj EU (obavezujući za EU kao cjelinu)".
+- Izvor: Evropska komisija, COM(2025) 274 final, Aneks, Tabela 3 „National contributions to the EU's renewable energy target", kolona „Final updated NECPs – Contribution" (https://data.consilium.europa.eu/doc/document/ST-9561-2025-ADD-1/en/pdf, str. 7–8 aneksa).
+  - Svih 27 vrijednosti provjereno direktno u PDF-u (8. 12. 2026) i poklapa se sa vrijednostima koje je dao tim.
+  - Fusnote iz tabele upisane u izvor: Belgija – korišćen nacrt NECP-a; Estonija i Poljska – privremene vrijednosti (konačni NECP nije podnesen, podatke dostavila država); Holandija – 39 % je rezultat formule koji je Holandija potvrdila.
+  - Zbir doprinosa svih članica je 41 %, manje od zajedničkog cilja od 42,5 % (red EU-27 u istoj tabeli).
+- Glavni fajlovi: `data/ciljevi.csv` (27 redova `nacionalni_doprinos_NECP`), `backend/app/api/put_i_masina.py` (`cilj_za_drzavu` više ne dodjeljuje zajednički cilj državama; novo polje `eu` u odgovorima), `backend/app/api/sheme.py` (`PoredjenjeEuOdgovor`), `backend/testovi/test_ciljevi.py`, `frontend/src/tekstovi.js` (`VRSTE_CILJA`), `PutDo2030.jsx`, `LegendaPuta.jsx`, `TabelaPuta.jsx`, `bojenjeMape.js`; u `docs/specifikacija.md` ispravljen opis ciljeva.
+- Endpointi: isti; `GET /api/drzave/{iso3}/put-do-2030` i `GET /api/put-do-2030` imaju novo polje `eu` (prosjek EU27 naspram 42,5 %).
+- Odluke i zašto:
+  - Zajednički cilj od 42,5 % je obavezujući za EU kao cjelinu, ne za svaku državu; nacionalni doprinosi su ono što je svaka država sama planirala, pa je poređenje pravednije. Doprinosi su indikativni (nisu pravno obavezujući), što piše uz svaki cilj.
+  - Statusi i boje na mapi su ostali isti; mijenjaju se samo ciljevi.
+- Rezultat (stvarni podaci, 8. 12. 2026): kasni 27, na putu 4 (Albanija, BiH, Malta, Švedska), nazaduje 3, nema cilja 4, premalo podataka 1, nema podatka 1. Ranije su 5 članica „ispunile" zajednički cilj; sada nijedna nije na svom doprinosu, jer su doprinosi vodećih država visoki (npr. Finska 62 %, Danska 58 %, Estonija 65 %). Prosjek EU27: 26,2 % (2025.) naspram 42,5 % – kasni, procjena za 2030. oko 31 %.
+- Provjera: 31 backend test prolazi (6 novih u `test_ciljevi.py`: svaka članica EU ima doprinos, Energetska zajednica obavezujući cilj, zajednički cilj samo za EU27, izvor i link uz svaki cilj i dužina ≤ 256 znakova, napomene za Belgiju/Estoniju/Poljsku, `cilj_za_drzavu` ne dodjeljuje zajednički cilj); lint i build bez grešaka; kartica provjerena za Njemačku i Crnu Goru u obje teme.
+- Ograničenja: doprinosi Belgije, Estonije i Poljske nisu iz konačnih NECP-a (vidi gore). Na Render-u će se novi redovi upisati u Neon pri sljedećem pokretanju backenda (sinhronizacija ručnih tabela).
+- Za odbranu (2–3 stvari):
+  - Razlika između obavezujućeg cilja (Energetska zajednica), indikativnog nacionalnog doprinosa (NECP) i zajedničkog cilja EU.
+  - Zašto bi poređenje svake članice sa 42,5 % bilo pogrešno (Švedska i Malta imaju vrlo različite polazne tačke).

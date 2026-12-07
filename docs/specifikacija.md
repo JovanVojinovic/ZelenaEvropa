@@ -81,7 +81,7 @@ Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dn
 - Pokazatelj: **udio OIE u bruto finalnoj potrošnji energije** (Eurostat `nrg_ind_ren`, kod nas `udio_oie_u_bruto_potrosnji`), ista mjera u kojoj su ciljevi definisani.
 - Ciljevi (`data/ciljevi.csv`):
   - ugovorne strane **Energetske zajednice** imaju pojedinačne ciljeve (Odluka Ministarskog savjeta **2022/02/MC-EnC**, Aneks I, dio A). Vrijednosti za svih 9 ugovornih strana (Albanija, BiH, Gruzija, Kosovo, Moldavija, Crna Gora, Sjeverna Makedonija, Srbija, Ukrajina) su upisane u `data/ciljevi.csv`, sa izvorom i linkom; provjera je opisana u `docs/napredak.md`;
-  - članice EU se porede sa **zajedničkim ciljem EU od 42,5%** (Direktiva (EU) 2023/2413, RED III);
+  - članice EU se porede sa svojim **nacionalnim doprinosom** zajedničkom cilju EU iz konačnih NECP planova (indikativno; COM(2025) 274 final, Aneks, Tabela 3), u `data/ciljevi.csv` kao `nacionalni_doprinos_NECP`; **zajednički cilj EU od 42,5%** (Direktiva (EU) 2023/2413, RED III) se prikazuje kao poređenje za prosjek EU27;
   - države bez obavezujućeg cilja (npr. Švajcarska, Norveška, UK): „nema cilj u okviru EU/Energetske zajednice".
 - Prikaz u panelu države: trenutna vrijednost i godina, cilj, preostala razlika (p.p.), **potreban tempo** naspram **stvarnog tempa**, **procijenjena godina dostizanja cilja**, grafik (stvarne vrijednosti, trend produžen do 2030, horizontalna linija cilja).
 - Status: **ispunila cilj / na putu / kasni / nazaduje**. Novi režim bojenja mape prema statusu.
@@ -118,7 +118,7 @@ Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dn
 **Vijesti (nekoliko puta dnevno):** RSS (vidi 1.4).
 
 **Ručne tabele (`data/`), svaka sa kolonom izvora:**
-- `ciljevi.csv`: `iso3, pokazatelj, ciljna_vrijednost, ciljna_godina, vrsta_cilja (pojedinacni / zajednicki_EU), izvor, link`.
+- `ciljevi.csv`: `iso3, pokazatelj, ciljna_vrijednost, ciljna_godina, vrsta_cilja (pojedinacni / nacionalni_doprinos_NECP / zajednicki_EU), izvor, link`.
 - `uredjaji.csv`: `uredjaj, potrosnja_kwh, opis (npr. "jedan ciklus pranja na 40°C"), izvor`.
 - `gradovi.csv`: `iso3, grad, lat, lon, glavni_grad (da/ne)`. Svi glavni gradovi + 4–6 većih gradova po državi Zapadnog Balkana.
 - `aqi_savjeti.csv`: `kategorija (1–6), naziv, savjet_opsta_populacija, savjet_osjetljive_grupe, izvor` (prevedeno iz EEA preporuka).

@@ -778,6 +778,27 @@ select {
 :root[data-theme='dark'] .put .podkartica {
   background: var(--surface-2);
 }
+.put .vrsta-cilja {
+  margin-top: -6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.vrsta-cilja strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.poredjenje-eu {
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.poredjenje-eu small {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
 .grafik-mali {
   height: 220px;
 }

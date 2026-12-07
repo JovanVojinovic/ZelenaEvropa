@@ -10,6 +10,22 @@ export const STATUSI_PUTA = {
   nema_podatka: { naziv: 'nema podatka', ton: 'neutralno', boja: null, opis: 'Izvor nema podatak o udjelu OIE za ovu državu.' },
 }
 
+// Vrsta cilja za 2030: puni opis (panel, legenda) i kratki (tooltip, tabela)
+export const VRSTE_CILJA = {
+  pojedinacni: {
+    naziv: 'obavezujući cilj (Energetska zajednica)',
+    kratko: 'obavezujući',
+  },
+  nacionalni_doprinos_NECP: {
+    naziv: 'nacionalni doprinos zajedničkom cilju EU od 42,5 % (indikativno)',
+    kratko: 'doprinos, indikativno',
+  },
+  zajednicki_EU: {
+    naziv: 'zajednički cilj EU (obavezujući za EU kao cjelinu)',
+    kratko: 'zajednički cilj EU',
+  },
+}
+
 // Kratki tekstovi o statusu države u odnosu na EU i obavezama prema Zelenoj agendi
 
 export const STATUSI = {

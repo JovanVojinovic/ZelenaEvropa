@@ -1,5 +1,5 @@
 import { formatirajBroj } from '../formati'
-import { STATUSI_PUTA } from '../tekstovi'
+import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 
 // Redosljed u tabeli: prvo države koje su najbliže cilju po statusu
 const REDOSLJED = ['ispunila', 'na_putu', 'kasni', 'nazaduje', 'premalo_podataka', 'nema_podatka', 'nema_cilja']
@@ -14,7 +14,7 @@ export default function TabelaPuta({ podaci, naKlik }) {
           <th>Država</th>
           <th>Status</th>
           <th className="broj">Udio OIE (%)</th>
-          <th className="broj">Cilj 2030 (%)</th>
+          <th className="broj">Cilj 2030 (%) i vrsta</th>
         </tr>
       </thead>
       <tbody>
@@ -26,7 +26,7 @@ export default function TabelaPuta({ podaci, naKlik }) {
               {d.posljednja_vrijednost !== null ? `${formatirajBroj(d.posljednja_vrijednost)} (${d.posljednja_godina})` : '–'}
             </td>
             <td className="broj">
-              {d.cilj !== null ? `${formatirajBroj(d.cilj)}${d.vrsta_cilja === 'zajednicki_EU' ? ' (EU)' : ''}` : '–'}
+              {d.cilj !== null ? `${formatirajBroj(d.cilj)} (${VRSTE_CILJA[d.vrsta_cilja]?.kratko ?? d.vrsta_cilja})` : '–'}
             </td>
           </tr>
         ))}
