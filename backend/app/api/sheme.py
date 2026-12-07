@@ -68,3 +68,74 @@ class TrendOdgovor(BaseModel):
     naziv: str
     pokazatelj: PokazateljOdgovor
     tacke: list[TackaTrenda]
+
+
+# ---------- Put do 2030 ----------
+
+class CiljOdgovor(BaseModel):
+    vrijednost: float = Field(description="Ciljna vrijednost (u jedinici pokazatelja)")
+    godina: int = Field(description="Ciljna godina")
+    vrsta: str = Field(description="pojedinacni (cilj države) / zajednicki_EU (cilj EU kao cjeline)")
+    izvor: str = Field(description="Pravni akt iz kojeg je cilj")
+    link: str
+
+
+class PutDo2030Odgovor(BaseModel):
+    iso3: str
+    naziv: str
+    pokazatelj: PokazateljOdgovor
+    status: str = Field(description="ispunila / na_putu / kasni / nazaduje / premalo_podataka / "
+                                    "nema_cilja / nema_podatka")
+    cilj: CiljOdgovor | None
+    posljednja_godina: int | None
+    posljednja_vrijednost: float | None
+    razlika_pp: float | None = Field(description="Cilj − posljednja vrijednost, u procentnim poenima")
+    potreban_tempo: float | None = Field(description="Potreban rast u p.p. godišnje do ciljne godine")
+    stvarni_tempo: float | None = Field(description="Nagib linearnog trenda posljednjih do 10 godina (p.p./god.)")
+    procjena_cilj_godina: float | None = Field(description="Procjena za ciljnu godinu ako se tempo nastavi")
+    godina_dostizanja: int | None = Field(description="Procijenjena godina kad trend pređe cilj")
+    godine_tempa: list[int] | None = Field(description="Prva i posljednja godina iz kojih je računat tempo")
+    tacke: list[TackaTrenda] = Field(description="Stvarne vrijednosti")
+    trend: list[TackaTrenda] = Field(description="Prava trenda, produžena do ciljne godine (procjena)")
+    pretpostavka: str
+
+
+class StatusNaMapi(BaseModel):
+    iso3: str
+    naziv: str
+    status: str
+    posljednja_vrijednost: float | None
+    posljednja_godina: int | None
+    cilj: float | None
+    vrsta_cilja: str | None
+
+
+class PutDo2030MapaOdgovor(BaseModel):
+    pokazatelj: PokazateljOdgovor
+    drzave: list[StatusNaMapi]
+    pretpostavka: str
+
+
+# ---------- Vremenska mašina ----------
+
+class UzorOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    godina_nivoa: int = Field(description="Godina kad je uzor bio na današnjem nivou izabrane države")
+    vrijednost_nivoa: float
+    godina_kasnije: int = Field(description="5–10 godina posle godina_nivoa")
+    vrijednost_kasnije: float
+    napredak: float = Field(description="Promjena u boljem smjeru od godina_nivoa do godina_kasnije")
+    tacke: list[TackaTrenda] = Field(description="Cijela serija uzora (za grafik pomjeren u vremenu)")
+
+
+class VremenskaMasinaOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    pokazatelj: PokazateljOdgovor
+    status: str = Field(description="nadjena / najbolja / nema_uzora / nema_podatka / zbirni")
+    godina: int | None
+    vrijednost: float | None
+    uzor: UzorOdgovor | None
+    ostali: list[UzorOdgovor] = Field(description="Još do 3 države koje su bile na tom nivou")
+    tacke: list[TackaTrenda] = Field(description="Serija izabrane države")

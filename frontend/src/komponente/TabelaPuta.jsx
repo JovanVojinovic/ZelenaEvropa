@@ -1,0 +1,36 @@
+import { formatirajBroj } from '../formati'
+import { STATUSI_PUTA } from '../tekstovi'
+
+// Redosljed u tabeli: prvo države koje su najbliže cilju po statusu
+const REDOSLJED = ['ispunila', 'na_putu', 'kasni', 'nazaduje', 'premalo_podataka', 'nema_podatka', 'nema_cilja']
+
+export default function TabelaPuta({ podaci, naKlik }) {
+  const redovi = [...podaci.drzave].sort((a, b) =>
+    REDOSLJED.indexOf(a.status) - REDOSLJED.indexOf(b.status) || a.naziv.localeCompare(b.naziv, 'sr-Latn'))
+  return (
+    <table className="tabela">
+      <thead>
+        <tr>
+          <th>Država</th>
+          <th>Status</th>
+          <th className="broj">Udio OIE (%)</th>
+          <th className="broj">Cilj 2030 (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {redovi.map((d) => (
+          <tr key={d.iso3} onClick={() => naKlik(d.iso3)} className="klikabilno">
+            <td>{d.naziv}</td>
+            <td>{STATUSI_PUTA[d.status]?.naziv ?? d.status}</td>
+            <td className="broj">
+              {d.posljednja_vrijednost !== null ? `${formatirajBroj(d.posljednja_vrijednost)} (${d.posljednja_godina})` : '–'}
+            </td>
+            <td className="broj">
+              {d.cilj !== null ? `${formatirajBroj(d.cilj)}${d.vrsta_cilja === 'zajednicki_EU' ? ' (EU)' : ''}` : '–'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

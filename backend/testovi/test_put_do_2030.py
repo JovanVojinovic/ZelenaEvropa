@@ -1,0 +1,75 @@
+"""Testovi za „Put do 2030" (izmišljeni brojevi, samo za provjeru izračuna)."""
+import pytest
+
+from app.servisi.put_do_2030 import (
+    ISPUNILA, KASNI, NA_PUTU, NAZADUJE, PREMALO_PODATAKA, izracunaj_put, linearni_trend,
+)
+
+
+def prava(od, do, pocetak, korak):
+    return [(g, pocetak + korak * (g - od)) for g in range(od, do + 1)]
+
+
+def test_linearni_trend_tacan_za_pravu():
+    nagib, odsjecak = linearni_trend(prava(2014, 2023, 30.0, 0.5))
+    assert nagib == pytest.approx(0.5)
+    assert nagib * 2023 + odsjecak == pytest.approx(34.5)
+
+
+def test_na_putu_i_godina_dostizanja():
+    # 30 → 34,5 (2014–2023), +0,5 p.p./god.; cilj 38: 2030. → 38,0 → stiže tačno 2030.
+    r = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=38.0)
+    assert r.status == NA_PUTU
+    assert r.stvarni_tempo == pytest.approx(0.5)
+    assert r.razlika_pp == pytest.approx(3.5)
+    assert r.potreban_tempo == pytest.approx(0.5)
+    assert r.procjena_cilj_godina == pytest.approx(38.0)
+    assert r.godina_dostizanja == 2030
+    assert r.godine_tempa == (2014, 2023)
+    assert r.trend[0] == (2014, pytest.approx(30.0)) and r.trend[-1][0] == 2030
+
+
+def test_kasni():
+    r = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=45.0)
+    assert r.status == KASNI
+    assert r.procjena_cilj_godina == pytest.approx(38.0)
+    assert r.potreban_tempo == pytest.approx(1.5)
+    assert r.godina_dostizanja == 2044  # 30 + 0,5·(g − 2014) ≥ 45 → g = 2044
+
+
+def test_nazaduje():
+    r = izracunaj_put(prava(2014, 2023, 40.0, -0.3), cilj=50.0)
+    assert r.status == NAZADUJE
+    assert r.godina_dostizanja is None
+
+
+def test_ispunila_iako_pada():
+    r = izracunaj_put(prava(2014, 2023, 60.0, -0.2), cilj=50.0)
+    assert r.status == ISPUNILA
+    assert r.razlika_pp < 0
+    assert r.potreban_tempo is None
+
+
+def test_premalo_podataka():
+    r = izracunaj_put(prava(2021, 2024, 20.0, 1.0), cilj=27.4)
+    assert r.status == PREMALO_PODATAKA
+    assert r.stvarni_tempo is None and r.trend == []
+    assert r.potreban_tempo == pytest.approx((27.4 - 23.0) / 6, abs=0.01)  # zaokruženo na 2 decimale
+
+
+def test_tempo_samo_iz_posljednjih_10_godina():
+    # Prvih 10 godina brz rast (+2), posljednjih 10 ravno: tempo mora biti 0, ne mješavina
+    tacke = prava(2004, 2013, 10.0, 2.0) + [(g, 28.0) for g in range(2014, 2024)]
+    r = izracunaj_put(tacke, cilj=40.0)
+    assert r.godine_tempa == (2014, 2023)
+    assert r.stvarni_tempo == pytest.approx(0.0, abs=1e-9)
+    assert r.status == KASNI
+
+
+def test_nema_vrijednosti():
+    assert izracunaj_put([], cilj=40.0) is None
+
+
+def test_neporedane_tacke():
+    tacke = list(reversed(prava(2014, 2023, 30.0, 0.5)))
+    assert izracunaj_put(tacke, cilj=38.0).posljednja_godina == 2023

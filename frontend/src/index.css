@@ -45,6 +45,8 @@
   --mapa-k5: #c42f2f;
   --tekst-bolje: #1c5cab;
   --tekst-losije: #b42318;
+  --bolje-soft: #e8f0fa;
+  --losije-soft: #fdecea;
 
   /* Grafik: serije u fiksnom redosljedu (provjerene za daltoniste), prosjek EU neutralno */
   --serija-1: #2a78d6;
@@ -95,6 +97,8 @@
   --mapa-k5: #c42f2f;
   --tekst-bolje: #86b6ef;
   --tekst-losije: #f28b82;
+  --bolje-soft: #14243a;
+  --losije-soft: #3a1c1c;
 
   --serija-1: #3987e5;
   --serija-2: #d95926;

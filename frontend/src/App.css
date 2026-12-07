@@ -211,6 +211,10 @@
   border: 1px solid var(--border);
 }
 .segmenti button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 0;
   background: transparent;
   padding: 8px 16px;
@@ -675,6 +679,152 @@ select {
   font-weight: 600;
   padding: 7px 12px 7px 0;
   border-radius: 999px;
+}
+
+/* ---------- Oznake statusa i ton (bolje / lošije) ---------- */
+.oznaka-bolje {
+  background: var(--bolje-soft);
+  color: var(--tekst-bolje);
+}
+.oznaka-losije {
+  background: var(--losije-soft);
+  color: var(--tekst-losije);
+}
+.oznaka-neutralno {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.tekst-bolje {
+  color: var(--tekst-bolje);
+}
+.tekst-losije {
+  color: var(--tekst-losije);
+}
+.oznaka-procjena {
+  display: inline-block;
+  padding: 1px 8px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px dashed var(--text-muted);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+}
+
+/* ---------- Put do 2030 ---------- */
+.put {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.put p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.put-zaglavlje {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.put-zaglavlje h3 {
+  margin: 0;
+}
+/* Traka napretka: "napuni" se od nule pri prikazu */
+.napredak {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.napredak i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: punjenje 0.7s ease-out both;
+}
+@keyframes punjenje {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.napredak-oznake {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: -4px;
+}
+.napredak-oznake strong {
+  color: var(--text);
+}
+.podkartice-3 {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  margin-top: 0;
+}
+.put .podkartica {
+  background: var(--surface);
+}
+.podkartice-3 b {
+  font-size: 1rem;
+}
+:root[data-theme='dark'] .put .podkartica {
+  background: var(--surface-2);
+}
+.grafik-mali {
+  height: 220px;
+}
+.izvor a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* ---------- Vremenska mašina: istaknuti tamni blok ---------- */
+.vremenska-masina {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.istaknuto {
+  background: var(--istaknuto-bg);
+  color: var(--istaknuto-tekst);
+  border-radius: 16px;
+  padding: 18px;
+}
+.istaknuto p {
+  margin: 6px 0 0;
+  line-height: 1.55;
+}
+.istaknuto b {
+  font-weight: 700;
+}
+.istaknuto-naslov {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.istaknuto-pokazatelj {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.skeleton-na-tamnom {
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.15);
+}
+.mali-tekst {
+  margin: 0;
+  font-size: 0.85rem;
 }
 
 .ostali summary {

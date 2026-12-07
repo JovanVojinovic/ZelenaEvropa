@@ -5,7 +5,7 @@
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
-| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države; vijesti, kviz i „Put do 2030" dolaze u kasnijim koracima |
+| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti i kviz dolaze u kasnijim koracima |
 | Režim „Sada" (podaci uživo) | nije urađeno | |
 | „Moj dan" (Struja, Vazduh, vijesti) | nije urađeno | |
 | „Tvoja utičnica sada" | nije urađeno | |
@@ -16,8 +16,8 @@
 | „Šta ti možeš da uradiš" | nije urađeno | |
 | Korisnički nalozi | nije urađeno | |
 | Automatsko ažuriranje podataka | nije urađeno | |
-| „Put do 2030" | nije urađeno | |
-| „Vremenska mašina" | nije urađeno | |
+| „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; proširenje za reciklažu (EU cilj 60 %) nije urađeno |
+| „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu, panel, grafik i poređenje; ostale stranice „uskoro" |
 | Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
 
@@ -221,3 +221,44 @@ Trenutno ništa.
   - Kako jedna CSS promjenljiva (npr. `--surface`) omogućava dvije teme bez dupliranja stilova.
   - Zašto se tema postavlja u `index.html`, a ne u React komponenti (bljesak pri učitavanju).
   - Zašto se bolje/lošije ne pokazuje samo bojom (daltonizam, pristupačnost).
+
+## „Put do 2030" i „Vremenska mašina" (korak 3) – urađeno (2026-12-08)
+- Šta radi:
+  - **Put do 2030** (u panelu države): udio OIE u bruto finalnoj potrošnji energije naspram cilja za 2030. Prikazuje traku napretka, preostalu razliku (p.p.), potreban i stvarni tempo (p.p./god.), procjenu za 2030. i procijenjenu godinu dostizanja cilja, grafik (stvarne vrijednosti, trend produžen do 2030, linija cilja), oznaku statusa i pravni akt sa linkom.
+  - Statusi: ispunila cilj / na putu / kasni / nazaduje / premalo podataka / nema cilja / nema podatka.
+  - **Mapa** ima novi režim „Put do 2030": boja po statusu (plava = ispunila / na putu, crvena = kasni / nazaduje, siva = nema cilja, isprekidano = premalo podataka ili nema podatka), legenda sa brojem država po statusu i tabela.
+  - **Vremenska mašina** (u panelu, za pokazatelj izabran na grafiku trenda): koja je država već bila na današnjem nivou izabrane države, u kojoj godini, i gdje je bila 5–10 godina kasnije. Prikazuje se kao tamni istaknuti blok, sa grafikom na kojem je uzorna država pomjerena u vremenu tako da se poklopi sa današnjom vrijednošću. Navode se i još do 3 države koje su bile na tom nivou.
+- Glavni fajlovi:
+  - backend: `app/servisi/put_do_2030.py`, `app/servisi/vremenska_masina.py` (čisti izračuni), `app/api/put_i_masina.py` (rute), `app/api/sheme.py` (modeli odgovora), `app/modeli.py` (tabela `ciljevi`), `app/referentni_podaci.py` (učitavanje `ciljevi.csv` pri pokretanju);
+  - testovi: `testovi/test_put_do_2030.py`, `testovi/test_vremenska_masina.py`;
+  - frontend: `komponente/PutDo2030.jsx`, `komponente/VremenskaMasina.jsx`, `komponente/LegendaPuta.jsx`, `komponente/TabelaPuta.jsx`, `bojenjeMape.js` (bojenje mape za oba režima), `grafikStil.js` (zajednička podešavanja grafika); prepravljeni `Mapa.jsx`, `StranicaMapa.jsx`, `PanelDrzave.jsx`, `GrafikTrenda.jsx`;
+  - `data/ciljevi.csv`: dodat zajednički cilj EU (EU27, 42,5 %, `zajednicki_EU`, Direktiva (EU) 2023/2413, link na EUR-Lex).
+- Endpointi:
+  - `GET /api/drzave/{iso3}/put-do-2030` – Put do 2030 za jednu državu;
+  - `GET /api/put-do-2030` – status svih država (za mapu);
+  - `GET /api/drzave/{iso3}/vremenska-masina/{pokazatelj}` – Vremenska mašina.
+- Odluke i zašto:
+  - **Stvarni tempo** = nagib linearne regresije (najmanji kvadrati, `numpy.polyfit`) kroz posljednjih do 10 godina; traži se bar 5 godina, inače status „premalo podataka" (Gruzija ima samo 2021–2024). Regresija je otpornija na jednu neobičnu godinu nego razlika prve i posljednje.
+  - **Potreban tempo** = (cilj − posljednja vrijednost) / (2030 − posljednja godina). **Procjena za 2030.** = vrijednost prave u 2030. **Godina dostizanja** = prva godina kad prava pređe cilj (samo ako raste; dalje od 2100. se ne prikazuje).
+  - Redosljed statusa: ispunila (već na cilju) → premalo podataka → nazaduje (nagib < 0) → na putu (procjena ≥ cilj) → kasni.
+  - Članice EU se porede sa **zajedničkim** ciljem EU od 42,5 %, kako kaže specifikacija; uz to uvijek piše da taj cilj važi za EU kao cjelinu, a ne posebno za svaku državu. Zato mnoge članice imaju status „kasni".
+  - Države van EU i Energetske zajednice (Norveška, Island, Švajcarska, Ujedinjeno Kraljevstvo): „nema cilja".
+  - Rezultati se računaju **pri svakom zahtjevu** iz podataka u bazi (ne čuvaju se u posebnoj tabeli, kako je pisalo u specifikaciji). Izračun za 40 država traje nekoliko milisekundi, a ovako je rezultat uvijek usklađen sa posljednjim uvozom i nema dupliranja podataka. Pravilo „zahtjevi čitaju samo iz baze" je ispoštovano.
+  - **Vremenska mašina**: uzor mora da je nivo *prešao* (ranije bio lošiji, pa dostigao), od 2000., prije posljednje godine izabrane države, i da posle toga ima bar 5 godina podataka. Od kandidata se bira onaj koji je u narednih do 10 godina najviše napredovao (kod jednakih, skoriji). Država koja je od početka podataka bila bolja ne računa se, jer se ne zna kad je dostigla nivo.
+  - Za zbirne veličine (ukupni CO₂, stanovništvo) Vremenska mašina se ne radi (status `zbirni`). Uzori su samo naših 40 država, bez agregata EU27.
+  - Tekst „Na tom nivou je **država** X bila …" je napisan tako da rod glagola uvijek odgovara (Kosovo, Island, Ujedinjeno Kraljevstvo).
+  - Mapa sada dobija pripremljeno bojenje (`bojenjeMape.js`), pa ista komponenta crta i pokazatelje i statuse. Države bez podatka u tooltipu imaju naš naziv (ranije engleski iz granica).
+- Provjera (8. 12. 2026):
+  - 25 backend testova prolazi (16 novih: statusi, potreban/stvarni tempo, godina dostizanja, prozor od 10 godina, premalo podataka; uzor u oba smjera, granica od 5–10 godina, „uvijek bolja", nivo prije 2000., najbolja država).
+  - Testovi su našli grešku u zaokruživanju: prava koja tačno 2030. dostiže cilj davala je 2031. (2030,0000000001 zaokruženo naviše). Ispravljeno zaokruživanjem prije `ceil`.
+  - Endpointi pozvani na stvarnim podacima: 5 država je ispunilo cilj, 4 su na putu, 22 kasne, 3 nazaduju, 1 premalo podataka (Gruzija), 1 nema podatka (Ukrajina), 4 nemaju cilj. Nepoznata država ili pokazatelj daju 404.
+  - Snimci ekrana u obje teme i na 390 px: nema vodoravnog skrolovanja; u konzoli nema grešaka. Pronađena i ispravljena greška: glavna brojka i Vremenska mašina imale su isti React `key` (kod pokazatelja), pa se brojka prikazivala dvaput.
+- Ograničenja i poznati problemi:
+  - Ukrajina nema podatke o udjelu OIE u Eurostat-u (`nrg_ind_ren`), pa za nju „Put do 2030" pokazuje samo cilj.
+  - Linearni trend je pojednostavljenje: ne uzima u obzir planirane elektrane, politike ni promjene metodologije. Zato je svaka procjena označena kao procjena, uz pretpostavku.
+  - Vremenska mašina poredi samo brojeve; uzorna država je imala drugačije uslove (to piše uz rezultat).
+  - Proširenje „isti princip za stopu reciklaže (EU cilj 60 %)" nije urađeno.
+- Za odbranu (2–3 stvari):
+  - Kako linearna regresija daje stvarni tempo, i zašto je potreban tempo nekad mnogo veći (Crna Gora: +2,0 naspram +0,1 p.p./god.).
+  - Zašto se članice EU porede sa zajedničkim ciljem i šta to znači za tumačenje statusa „kasni".
+  - Kako Vremenska mašina bira uzor i zašto se država koja je uvijek bila bolja ne računa.

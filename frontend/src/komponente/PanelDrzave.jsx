@@ -5,6 +5,8 @@ import { useOdbrojavanje } from '../pokret'
 import { decimaleZa, formatirajBroj, formatirajProcenat } from '../formati'
 import { STATUSI } from '../tekstovi'
 import GrafikTrenda from './GrafikTrenda'
+import PutDo2030 from './PutDo2030'
+import VremenskaMasina from './VremenskaMasina'
 
 const NAJVISE_ZA_POREDJENJE = 2
 
@@ -157,7 +159,10 @@ export default function PanelDrzave({ iso3, pokazatelj, naZatvori }) {
       </div>
       {status && <p className="status-tekst">{status.tekst}</p>}
 
-      {izabrani && <GlavnaBrojka key={izabrani.pokazatelj.kod} stavka={izabrani} />}
+      {/* ključevi sa prefiksom: brojka i Vremenska mašina su u istom roditelju i mogu imati isti pokazatelj */}
+      {izabrani && <GlavnaBrojka key={`brojka-${izabrani.pokazatelj.kod}`} stavka={izabrani} />}
+
+      <PutDo2030 iso3={iso3} />
 
       <section>
         <h3>Ključne brojke</h3>
@@ -213,6 +218,10 @@ export default function PanelDrzave({ iso3, pokazatelj, naZatvori }) {
         </div>
         {metaGrafika && <p className="izvor">Izvor: {metaGrafika.izvor}. {metaGrafika.opis}</p>}
       </section>
+
+      {pokazateljGrafika && (
+        <VremenskaMasina key={`masina-${pokazateljGrafika}`} iso3={iso3} pokazatelj={pokazateljGrafika} />
+      )}
 
       <details className="ostali">
         <summary>Ostali pokazatelji</summary>

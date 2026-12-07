@@ -1,3 +1,15 @@
+// Status države na „Putu do 2030": naziv, ton (bolje/lošije/neutralno, za boju oznake),
+// boja na mapi (CSS promjenljiva; null = isprekidano kao „nema podatka") i kratko objašnjenje
+export const STATUSI_PUTA = {
+  ispunila: { naziv: 'ispunila cilj', ton: 'bolje', boja: '--mapa-k1', opis: 'Udio je već na cilju ili iznad njega.' },
+  na_putu: { naziv: 'na putu', ton: 'bolje', boja: '--mapa-k2', opis: 'Ako se tempo nastavi, cilj se dostiže do 2030.' },
+  kasni: { naziv: 'kasni', ton: 'losije', boja: '--mapa-k4', opis: 'Udio raste, ali presporo za cilj do 2030.' },
+  nazaduje: { naziv: 'nazaduje', ton: 'losije', boja: '--mapa-k5', opis: 'Udio u posljednjih 10 godina opada.' },
+  nema_cilja: { naziv: 'nema cilja', ton: 'neutralno', boja: '--mapa-k3', opis: 'Nema obavezujući cilj u okviru EU ili Energetske zajednice.' },
+  premalo_podataka: { naziv: 'premalo podataka', ton: 'neutralno', boja: null, opis: 'Manje od 5 godina podataka, tempo se ne računa.' },
+  nema_podatka: { naziv: 'nema podatka', ton: 'neutralno', boja: null, opis: 'Izvor nema podatak o udjelu OIE za ovu državu.' },
+}
+
 // Kratki tekstovi o statusu države u odnosu na EU i obavezama prema Zelenoj agendi
 
 export const STATUSI = {

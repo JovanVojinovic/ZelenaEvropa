@@ -18,6 +18,13 @@ export function formatirajBroj(vrijednost, jedinica = '', decimale = null) {
   return jedinica ? `${tekst} ${jedinica}` : tekst
 }
 
+// Procentni poeni, npr. "10,2 p.p."; saZnakom dodaje + ispred pozitivnih
+export function formatirajPp(v, saZnakom = false) {
+  if (v === null || v === undefined) return 'nema podatka'
+  const znak = saZnakom && v > 0 ? '+' : ''
+  return `${znak}${v.toLocaleString(LOKAL, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`
+}
+
 export function formatirajProcenat(p) {
   const znak = p > 0 ? '+' : ''
   return `${znak}${p.toLocaleString(LOKAL, { maximumFractionDigits: 1 })} %`

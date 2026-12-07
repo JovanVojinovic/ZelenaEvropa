@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.api import drzave, pokazatelji
+from app.api import drzave, pokazatelji, put_i_masina
 from app.config import FRONTEND_URL
 from app.db import SesijaLokalna
 from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele
@@ -44,6 +44,7 @@ app.add_middleware(
 
 app.include_router(pokazatelji.ruter)
 app.include_router(drzave.ruter)
+app.include_router(put_i_masina.ruter)
 
 
 class OdgovorHealth(BaseModel):

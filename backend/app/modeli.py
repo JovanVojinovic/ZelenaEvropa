@@ -36,6 +36,19 @@ class Pokazatelj(Baza):
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class Cilj(Baza):
+    """Cilj za 2030. iz data/ciljevi.csv. iso3 = 'EU27' za zajednički cilj EU (važi za EU u cjelini)."""
+    __tablename__ = "ciljevi"
+
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)
+    pokazatelj: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ciljna_godina: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ciljna_vrijednost: Mapped[float] = mapped_column(Float)
+    vrsta_cilja: Mapped[str] = mapped_column(String(20))  # pojedinacni / zajednicki_EU
+    izvor: Mapped[str] = mapped_column(String(256))
+    link: Mapped[str] = mapped_column(String(256))
+
+
 class GodisnjaVrijednost(Baza):
     """Godišnji pokazatelj u dugom formatu. iso3 = 'EU27' za prosjek EU."""
     __tablename__ = "godisnje_vrijednosti"
