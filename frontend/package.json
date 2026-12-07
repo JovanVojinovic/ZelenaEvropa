@@ -10,8 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.1",
     "chart.js": "^4.6.3",
     "leaflet": "^1.9.4",
+    "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-chartjs-2": "^6.0.0",
     "react-dom": "^19.3.1",

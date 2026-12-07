@@ -4,7 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Zelena Evropa</title>
+    <script>
+      // Tema se postavlja prije prvog prikaza, da nema bljeska svijetle teme.
+      // Redosljed: izbor korisnika (localStorage), pa podešavanje sistema.
+      (function () {
+        var tema
+        try { tema = localStorage.getItem('tema') } catch (e) {}
+        if (tema !== 'light' && tema !== 'dark') {
+          tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        document.documentElement.dataset.theme = tema
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

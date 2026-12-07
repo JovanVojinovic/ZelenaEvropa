@@ -18,6 +18,7 @@
 | Automatsko ažuriranje podataka | nije urađeno | |
 | „Put do 2030" | nije urađeno | |
 | „Vremenska mašina" | nije urađeno | |
+| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu, panel, grafik i poređenje; ostale stranice „uskoro" |
 | Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
 
 ## Tim mora dopuniti
@@ -173,3 +174,37 @@ Trenutno ništa.
   - Kako izgleda put jednog zahtjeva: pregledač → statički frontend (Render CDN) → backend (Render, Frankfurt) → Neon pooler → baza.
   - Šta znači da CORS dozvoljava samo `FRONTEND_URL` i zašto to nije zaštita od svih napada (štiti korisnike u pregledaču, ne API od skripti).
   - Kako se nova verzija pojavi na hostingu (push na `main` → Render automatski build i deploy).
+
+## Dizajn, tamna tema i animacije – urađeno (2026-12-08)
+- Šta radi: aplikacija ima izgled iz `docs/dizajn.md`.
+  - Gornja traka: ostaje gore, zamućena pozadina, meni kao pilule, dugme za temu (sunce/mjesec) i „Prijava"; na telefonu meni ide iza „hamburger" dugmeta.
+  - Mapa i panel države su u karticama. Panel ima oznaku statusa, veliku brojku za pokazatelj sa mape, podkartice „vs. prosjek EU" i „rang", grafik trenda i poređenje država.
+  - Svijetla i tamna tema. Na prvom otvaranju tema prati sistem, a izbor se pamti u pregledaču.
+  - Animacije: kartice se pojave jedna za drugom, brojka „odbroji" do vrijednosti, panel se blago zamijeni pri promjeni države, država na mapi dobije deblju ivicu pri prelasku mišem. Za učitavanje se prikazuju sive „skeleton" trake.
+  - Moj dan, Vijesti, Zagonetka, Lekcije, Kviz i Prijava imaju prazne stranice sa oznakom „uskoro". Nepostojeća adresa prikazuje „Stranica ne postoji".
+- Glavni fajlovi:
+  - `frontend/src/index.css` (sve boje kao CSS promjenljive, za obje teme), `frontend/src/App.css` (izgled komponenti);
+  - `frontend/index.html` (tema se postavlja prije prvog prikaza);
+  - `frontend/src/tema.js` (promjena i pamćenje teme, čitanje boja za mapu i grafik), `frontend/src/pokret.js` (odbrojavanje, „smanji pokret");
+  - `frontend/src/komponente/GornjaTraka.jsx`, `Podnozje.jsx`, `Pojava.jsx`; `frontend/src/stranice/StranicaUskoro.jsx`;
+  - prepravljeni `StranicaMapa.jsx`, `Mapa.jsx`, `Legenda.jsx`, `PanelDrzave.jsx`, `GrafikTrenda.jsx`;
+  - `CLAUDE.md`: novi dio „Dizajn" (izgled svih stranica prema `docs/dizajn.md`).
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - Boje su samo u `index.css`. Tamna tema je drugi skup vrijednosti istih promjenljivih. Mapa i Chart.js ne mogu koristiti CSS promjenljive direktno, pa ih čitaju iz JS-a (`cssBoja`) i ponovo se nacrtaju pri promjeni teme.
+  - Tema se postavlja malom skriptom u `index.html`, prije nego što se React učita, da nema bljeska svijetle teme. `localStorage` je u `try/catch` (privatni prozor).
+  - Skala mape ostaje divergentna plava–siva–crvena, iste boje u obje teme. Bolje/lošije se uvijek piše i riječju uz ikonicu ✓/✗.
+  - Boje serija na grafiku za tamnu temu su tamnije nijanse istih boja (plava, narandžasta, tirkizna). Provjerene su alatom za daltonizam i kontrast na tamnoj pozadini; svijetle nijanse na tamnoj pozadini nisu prošle provjeru svjetline.
+  - Font: samo Inter (`@fontsource/inter`, bez tuđih servera). Prototip ima i drugi font za naslove (Space Grotesk), ali `dizajn.md` traži jedan font.
+  - Boje akcenta i pozadina su iz `docs/dizajn.md` (prigušena tirkizna), a ne iz prototipa (koji je zeleniji), jer pravilo kaže „ne previše zeleno".
+  - Na ekranu na dodir mapa se ne pomjera jednim prstom (zumiranje dugmadima ili sa dva prsta), da ne „hvata" skrolovanje stranice. Na uskom ekranu mapa počinje manje uvećana, da se vidi cijela Evropa.
+  - Animacije su samo CSS prelazi i `IntersectionObserver`, bez biblioteka. Uz „smanji pokret" u sistemu nema pokreta, a grafik je bez animacije.
+  - Režim „Godišnje / Sada" iz prototipa nije dodat, jer živi podaci još ne postoje (korak 5).
+- Provjera (8. 12. 2026): lint i build bez grešaka, 9 backend testova prolazi. Snimci ekrana u svijetloj i tamnoj temi na 1400 px i 390 px: nema vodoravnog skrolovanja na telefonu, dugme za temu prebacuje temu, hamburger meni se otvara.
+- Ograničenja i poznati problemi:
+  - JS paket frontenda je ~610 kB (Vite upozorava na veličinu preko 500 kB); radi normalno, a može se podijeliti kasnije.
+  - Leaflet kontrole su prilagođene temi preko CSS-a sa `!important`, jer Leaflet ima svoje stilove.
+- Za odbranu (2–3 stvari):
+  - Kako jedna CSS promjenljiva (npr. `--surface`) omogućava dvije teme bez dupliranja stilova.
+  - Zašto se tema postavlja u `index.html`, a ne u React komponenti (bljesak pri učitavanju).
+  - Zašto se bolje/lošije ne pokazuje samo bojom (daltonizam, pristupačnost).

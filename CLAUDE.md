@@ -105,6 +105,12 @@ Ako postoji stari `preuzmi_podatke.py` (iz ranijeg planiranja), iskoristi njegov
 - Savjet o vazduhu je opšta smjernica prema EEA, ne medicinski savjet; to piše uz savjet.
 - Interfejs jednostavan, razumljiv ljudima bez stručnog znanja; radi i na telefonu.
 
+## Dizajn
+
+- Za izgled **svih stranica** (sadašnjih i budućih) poštuje se **`docs/dizajn.md`**: boje kao CSS promjenljive, svijetla i tamna tema, font Inter, ikonice `lucide-react`, diskretne animacije uz `prefers-reduced-motion`, prilagođeno telefonu.
+- `docs/dizajn/prototip.html` je referenca samo za izgled; podaci u njemu su probni i nikad se ne prenose u aplikaciju.
+- Posle svake veće promjene izgleda provjeri stranicu u obje teme i na uskom ekranu.
+
 ## Redosljed rada
 
 0. **Postavljanje:** `git init`, struktura, `.gitignore` (`.env`, `.venv`, `node_modules`, `*.db`, `data/raw/`), `.env.example`, Python okruženje, Vite projekat, `pokreni.py`, skica README-ja, prazan `docs/napredak.md`.

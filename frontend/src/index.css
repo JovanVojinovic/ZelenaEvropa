@@ -1,19 +1,160 @@
-:root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: #1f2a24;
-  background: #f6f8f5;
+/* Boje i osnovna pravila (docs/dizajn.md). Sve boje su ovdje; komponente koriste samo promjenljive. */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f5;
+  --border: #e4e7eb;
+  --text: #111827;
+  --text-muted: #5f6673;
+  --accent: #0f766e;
+  --accent-hover: #0c5f59;
+  --accent-soft: #e6f2f1;
+  --na-akcentu: #ffffff;
+  --danger: #b42318;
+  --warning: #b45309;
+  --success: #15803d;
+
+  --senka: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.06);
+  --senka-hover: 0 2px 4px rgba(16, 24, 40, 0.05), 0 10px 24px rgba(16, 24, 40, 0.09);
+  --traka-pozadina: rgba(246, 247, 249, 0.82);
+  --skeleton: #e9ecef;
+
+  /* Istaknuti blok: tamna kartica sa svijetlim tekstom */
+  --istaknuto-bg: #0f2e2b;
+  --istaknuto-tekst: #e6f2f1;
+
+  /* Tooltip (mapa i grafik) */
+  --tooltip-bg: #111827;
+  --tooltip-tekst: #f9fafb;
+
+  /* Mapa: more, susjedi van naših 40 država, ivice, države bez podatka */
+  --mapa-more: #e8eef4;
+  --mapa-susjed: #f7f8fa;
+  --mapa-ivica: #ffffff;
+  --mapa-izabrana: #111827;
+  --mapa-bez-podatka: #ffffff;
+  --mapa-bez-podatka-ivica: #6b6a66;
+
+  /* Mapa: divergentna skala prema prosjeku EU (plava = bolje, siva = blizu, crvena = lošije) */
+  --mapa-k1: #1c5cab;
+  --mapa-k2: #86b6ef;
+  --mapa-k3: #c5c4be;
+  --mapa-k4: #f0a09d;
+  --mapa-k5: #c42f2f;
+  --tekst-bolje: #1c5cab;
+  --tekst-losije: #b42318;
+
+  /* Grafik: serije u fiksnom redosljedu (provjerene za daltoniste), prosjek EU neutralno */
+  --serija-1: #2a78d6;
+  --serija-2: #eb6834;
+  --serija-3: #1baf7a;
+  --grafik-eu: #6b7280;
+  --grafik-mreza: #eceef1;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #121821;
+  --surface-2: #18202b;
+  --border: #243041;
+  --text: #e6eaf0;
+  --text-muted: #94a3b8;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: #12302e;
+  --na-akcentu: #04201d;
+  --danger: #f28b82;
+  --warning: #fbbf24;
+  --success: #4ade80;
+
+  /* U tamnoj temi umjesto sjenki ivice */
+  --senka: none;
+  --senka-hover: none;
+  --traka-pozadina: rgba(11, 15, 20, 0.8);
+  --skeleton: #1e2733;
+
+  --istaknuto-bg: #0d3b36;
+  --istaknuto-tekst: #e6fffb;
+
+  --tooltip-bg: #e6eaf0;
+  --tooltip-tekst: #0b0f14;
+
+  --mapa-more: #0e151d;
+  --mapa-susjed: #1a2330;
+  --mapa-ivica: #0e151d;
+  --mapa-izabrana: #ffffff;
+  --mapa-bez-podatka: #121821;
+  --mapa-bez-podatka-ivica: #94a3b8;
+
+  --mapa-k1: #1c5cab;
+  --mapa-k2: #86b6ef;
+  --mapa-k3: #c5c4be;
+  --mapa-k4: #f0a09d;
+  --mapa-k5: #c42f2f;
+  --tekst-bolje: #86b6ef;
+  --tekst-losije: #f28b82;
+
+  --serija-1: #3987e5;
+  --serija-2: #d95926;
+  --serija-3: #199e70;
+  --grafik-eu: #94a3b8;
+  --grafik-mreza: #1f2935;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
 body {
   margin: 0;
   min-width: 320px;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease-out, color 0.25s ease-out;
 }
 
-h1 {
-  color: #1d6b3a;
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Bez pokreta ako korisnik tako podesi sistem */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,12 +1,26 @@
 import { useMemo } from 'react'
 import { GeoJSON, MapContainer } from 'react-leaflet'
 import { formatirajBroj, klasaZa } from '../formati'
+import { cssBoja, useTema } from '../tema'
 
-// Susjedi van naših 40 država: svijetla pozadina bez ivica, da se ne miješaju sa sivom "blizu prosjeka"
-const BOJA_SUSJEDA = '#f3f2ee'
-const BOJA_IVICE = '#ffffff'
+// Na ekranu na dodir mapa se ne pomjera jednim prstom, da ne "hvata" skrolovanje stranice
+// (zumiranje dugmadima ili sa dva prsta)
+const NA_DODIR = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+// Na uskom ekranu mapa počinje manje uvećana, da se vidi cijela Evropa
+const USKI_EKRAN = typeof window !== 'undefined' && window.innerWidth < 640
 
 export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
+  // Boje se čitaju iz CSS promjenljivih, pa se mapa ponovo boji pri promjeni teme
+  const tema = useTema()
+  const boje = {
+    susjed: cssBoja('--mapa-susjed'),
+    ivica: cssBoja('--mapa-ivica'),
+    izabrana: cssBoja('--mapa-izabrana'),
+    bezPodatka: cssBoja('--mapa-bez-podatka'),
+    bezPodatkaIvica: cssBoja('--mapa-bez-podatka-ivica'),
+    blizu: cssBoja('--mapa-k3'),
+  }
+
   const poIso3 = useMemo(() => {
     const mapa = {}
     podaci?.vrijednosti.forEach((v) => { mapa[v.iso3] = v })
@@ -19,23 +33,25 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
   function stil(obiljezje) {
     const iso3 = obiljezje.properties.iso3
     if (!iso3) {
-      return { fillColor: BOJA_SUSJEDA, fillOpacity: 1, color: BOJA_SUSJEDA, weight: 1, interactive: false }
+      // Susjedi van naših 40 država: neutralna pozadina bez ivica, bez klika
+      return { fillColor: boje.susjed, fillOpacity: 1, color: boje.susjed, weight: 1, interactive: false }
     }
     const izabrana = iso3 === izabranaDrzava
     const v = poIso3[iso3]
     if (!v || !pokazatelj) {
-      // Nema podatka: bijelo sa isprekidanom ivicom (ne miješa se sa sivom "blizu prosjeka")
+      // Nema podatka: površina kao kartica, isprekidana ivica (ne miješa se sa sivom "blizu prosjeka")
       return {
-        fillColor: '#ffffff', fillOpacity: 1, color: izabrana ? '#111' : '#6b6a66',
+        fillColor: boje.bezPodatka, fillOpacity: 1, color: izabrana ? boje.izabrana : boje.bezPodatkaIvica,
         weight: izabrana ? 3 : 1.5, dashArray: '4 3',
       }
     }
     const klasa = klasaZa(v.vrijednost, eu, pokazatelj.vece_je_bolje)
     return {
-      fillColor: klasa ? klasa.boja : '#c5c4be',
+      fillColor: klasa ? cssBoja(klasa.boja) : boje.blizu,
       fillOpacity: 1,
-      color: izabrana ? '#111' : BOJA_IVICE,
+      color: izabrana ? boje.izabrana : boje.ivica,
       weight: izabrana ? 3 : 1,
+      dashArray: null,
     }
   }
 
@@ -47,25 +63,37 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
     const tekst = v
       ? `<strong>${naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)} (${v.godina})<br>rang ${v.rang} od ${podaci.vrijednosti.length}`
       : `<strong>${naziv}</strong><br>nema podatka`
-    sloj.bindTooltip(tekst, { sticky: true })
-    sloj.on({ click: () => naKlik(iso3) })
+    sloj.bindTooltip(tekst, { sticky: true, className: 'mapa-tooltip' })
+    sloj.on({
+      click: () => naKlik(iso3),
+      // Pri prelasku mišem država dobije deblju ivicu
+      mouseover: () => {
+        if (iso3 === izabranaDrzava) return
+        sloj.setStyle({ weight: 2.5, color: boje.izabrana })
+        sloj.bringToFront()
+      },
+      mouseout: () => sloj.setStyle(stil(obiljezje)),
+    })
   }
 
   return (
     <div className="mapa-okvir">
       <MapContainer
-        center={[53, 14]}
-        zoom={4}
-        minZoom={3}
+        center={USKI_EKRAN ? [54, 15] : [53, 14]}
+        zoom={USKI_EKRAN ? 3 : 4}
+        zoomSnap={0.5}
+        minZoom={2.5}
         maxZoom={7}
         scrollWheelZoom={false}
+        dragging={!NA_DODIR}
+        touchZoom
         className="mapa"
-        attributionControl={true}
+        attributionControl
       >
         {granice && (
           <GeoJSON
-            // ključ mijenja sloj kad se promijene podaci ili izbor, da se boje ponovo izračunaju
-            key={`${pokazatelj?.kod ?? 'ucitavanje'}-${izabranaDrzava ?? ''}-${podaci ? 'p' : 'n'}`}
+            // ključ mijenja sloj kad se promijene podaci, izbor ili tema, da se boje ponovo izračunaju
+            key={`${pokazatelj?.kod ?? 'ucitavanje'}-${izabranaDrzava ?? ''}-${podaci ? 'p' : 'n'}-${tema}`}
             data={granice}
             style={stil}
             onEachFeature={naSvakoObiljezje}
@@ -73,7 +101,12 @@ export default function Mapa({ granice, podaci, izabranaDrzava, naKlik }) {
           />
         )}
       </MapContainer>
-      {!podaci && <div className="mapa-ucitavanje">Učitavam podatke...</div>}
+      {!podaci && (
+        <div className="mapa-ucitavanje" role="status">
+          <span className="skeleton skeleton-mapa" aria-hidden="true" />
+          <span>Učitavam podatke…</span>
+        </div>
+      )}
     </div>
   )
 }

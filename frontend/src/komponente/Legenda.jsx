@@ -9,13 +9,13 @@ export default function Legenda({ podaci }) {
   return (
     <div className="legenda">
       <p className="legenda-naslov">
-        <strong>{pokazatelj.naziv}</strong> ({pokazatelj.jedinica}) ·{' '}
-        {pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'}
+        <strong>{pokazatelj.naziv}</strong>
+        <span className="sporedno"> · {pokazatelj.jedinica} · {pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'}</span>
       </p>
       <ul>
         {KLASE.map((k) => (
           <li key={k.kljuc}>
-            <span className="kvadrat" style={{ background: k.boja }} />
+            <span className="kvadrat" style={{ background: `var(${k.boja})` }} />
             {k.naziv}
           </li>
         ))}
@@ -25,7 +25,7 @@ export default function Legenda({ podaci }) {
         </li>
       </ul>
       <p className="izvor">
-        {eu && <>Prosjek EU (EU27): {formatirajBroj(eu.vrijednost, pokazatelj.jedinica)} ({eu.godina}). </>}
+        {eu && <>Prosjek EU (EU27): <strong>{formatirajBroj(eu.vrijednost, pokazatelj.jedinica)}</strong> ({eu.godina}). </>}
         Za svaku državu posljednja dostupna godina
         {najstarija === najnovija ? ` (${najnovija})` : ` (${najstarija}–${najnovija})`}.
         <br />
