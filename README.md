@@ -4,6 +4,13 @@ Interaktivna platforma o Zelenoj agendi sa podacima uživo (timski projekat, pre
 
 Specifikacija: [`docs/specifikacija.md`](docs/specifikacija.md) · Napredak: [`docs/napredak.md`](docs/napredak.md)
 
+## Demo (probni deploy)
+
+- Aplikacija: https://zelena-evropa.onrender.com
+- Backend API: https://zelena-evropa-api.onrender.com (provjera: `/health`, dokumentacija: `/docs`)
+
+Besplatni Render plan: ako niko nije otvarao stranicu 15 minuta, prvo učitavanje traje do jednog minuta.
+
 ## Šta treba instalirati (Windows)
 
 - [Python 3.11+](https://www.python.org/downloads/) (pri instalaciji štikliraj „Add Python to PATH")
@@ -69,6 +76,8 @@ python skripte\pripremi_granice.py  # ponovo pravi frontend/public/granice_evrop
 ```
 
 ## Hosting (Render + Neon)
+
+Probni deploy radi od 7. 12. 2026: frontend https://zelena-evropa.onrender.com, backend https://zelena-evropa-api.onrender.com (Render, Frankfurt, besplatni plan). Oba servisa se automatski ponovo deploy-uju posle svakog push-a na `main`.
 
 - Baza: **Neon** Postgres. Backend koristi pooled adresu, a uvoz direktnu.
 - Backend i frontend: **Render**, opisani u `render.yaml` (Blueprint, region Frankfurt).

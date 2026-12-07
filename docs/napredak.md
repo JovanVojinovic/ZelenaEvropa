@@ -18,7 +18,7 @@
 | Automatsko ažuriranje podataka | nije urađeno | |
 | „Put do 2030" | nije urađeno | |
 | „Vremenska mašina" | nije urađeno | |
-| Hosting (demo link) | djelimično | Neon napunjen; `render.yaml` spreman; probni deploy na besplatnom Render planu čeka tim |
+| Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
 
 ## Tim mora dopuniti
 
@@ -133,3 +133,28 @@
   - Razlika između pooled i direktne adrese baze i zašto backend koristi pooled.
   - Zašto je `VITE_API_URL` „ugrađen" u frontend pri build-u, dok backend promjenljive čita pri pokretanju.
   - Šta se dešava sa prvim posjetiocem kad besplatni Render server spava i kako to rješava plaćeni plan.
+
+## Probni deploy (Render + Neon) – urađeno (2026-12-07)
+- Šta radi: aplikacija je javno dostupna.
+  - Frontend: https://zelena-evropa.onrender.com (Render Static Site)
+  - Backend: https://zelena-evropa-api.onrender.com (Render Web Service, Frankfurt, besplatni plan)
+  - Baza: Neon Postgres (0,25 CU)
+  - Oba servisa se ponovo deploy-uju posle svakog push-a na `main`.
+- Glavni fajlovi: `render.yaml`, README (odjeljci „Demo" i „Hosting").
+- Endpointi: provjereni svi na hostingu (7. 12. 2026):
+  - `/health`, `/docs`, `/openapi.json`, `/api/pokazatelji`, `/api/drzave`: 200;
+  - `/api/mapa/{pokazatelj}`: 200 za svih 15 pokazatelja;
+  - `/api/drzave/{iso3}`: 200 za svih 40 država; `/api/drzave/{iso3}/trend/{pokazatelj}` (i `EU27`): 200;
+  - nepostojeća država ili pokazatelj: 404 (ne 500);
+  - vrijeme odgovora ~0,3–0,5 s dok server ne spava; vrijednost za Crnu Goru (CO₂ 4,11 t) ista kao lokalno.
+- Odluke i zašto:
+  - **CORS** propušta samo adresu frontenda (`FRONTEND_URL`). Provjereno: zahtjev sa drugog sajta ne dobija CORS dozvolu, a preflight (OPTIONS) sa frontenda prolazi.
+  - **Frontend:** adresa backenda je ugrađena u JS paket, bez kose crte na kraju i bez `localhost`. Adrese kao `/?drzava=MNE` i nepostojeće stranice vraćaju `index.html`, pa React Router radi. Granice (`granice_evrope.geojson`) se učitavaju.
+  - Pregledom u headless Chrome-u: mapa obojena, panel Crne Gore i grafik isti kao lokalno.
+- Ograničenja i poznati problemi:
+  - Besplatni plan: posle 15 minuta bez posjeta backend se gasi i prvo učitavanje traje do ~1 minut (frontend tada prikazuje poruku). Živi podaci i APScheduler (korak 5) traže server koji stalno radi, pa za predaju treba preći na Starter.
+  - Render `granice_evrope.geojson` šalje kao `binary/octet-stream`; aplikaciji to ne smeta (`fetch().json()` čita sadržaj).
+- Za odbranu (2–3 stvari):
+  - Kako izgleda put jednog zahtjeva: pregledač → statički frontend (Render CDN) → backend (Render, Frankfurt) → Neon pooler → baza.
+  - Šta znači da CORS dozvoljava samo `FRONTEND_URL` i zašto to nije zaštita od svih napada (štiti korisnike u pregledaču, ne API od skripti).
+  - Kako se nova verzija pojavi na hostingu (push na `main` → Render automatski build i deploy).
