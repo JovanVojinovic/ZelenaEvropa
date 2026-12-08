@@ -6,7 +6,7 @@
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
-| Režim „Sada" (podaci uživo) | djelimično | backend i endpointi urađeni (korak 5, dio A); prikaz na mapi je dio B |
+| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint `/api/moj-dan` urađen (dio A); stranica je dio C; vijesti u koraku 6 |
 | „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
 | Vijesti (RSS) | nije urađeno | |
@@ -18,7 +18,7 @@
 | Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi`; vijesti u koraku 6; godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
-| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu, panel, grafik i poređenje; ostale stranice „uskoro" |
+| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje; ostale stranice „uskoro" |
 | Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
 
 ## Tim mora dopuniti
@@ -438,3 +438,35 @@
   - **Zašto je u Crnoj Gori struja čistija uveče nego noću?** Lignit (TE Pljevlja, ~200 MW) radi stalno, a akumulacione hidroelektrane (Piva, Perućica) se uključuju u vršnim satima, kad je potrošnja i cijena najveća (popodne i uveče). Noću je potrošnja mala, pa hidro stoji (čuva vodu), i skoro sva proizvodnja je iz lignita.
   - Zašto zeleni sati po intenzitetu, a ne po udjelu vjetra i sunca (hidro i nuklearna su takođe čisti; udio vjetra i sunca ne govori ništa o tome da li radi ugalj).
   - Šta je prekidač i zašto ne šaljemo 117 upita kad servis ne radi.
+
+## Režim „Sada" na mapi (korak 5, dio B) – urađeno (2026-12-08)
+- Šta radi:
+  - Iznad mape je prekidač **Godišnje / Sada** (isti stil kao izbor pokazatelja). Izbor se pamti u adresi (`?rezim=sada`), pa se link može poslati.
+  - U režimu „Sada" tri pokazatelja: **OIE u struji** (udio obnovljivih u proizvodnji), **Intenzitet struje** (g CO₂/kWh) i **Vazduh**. Struja se boji istom logikom kao godišnji podaci (mnogo bolje – bolje – blizu prosjeka – lošije – mnogo lošije u odnosu na prosjek EU); država bez podataka je siva sa „nema podatka".
+  - **Vazduh:** države su neutralno sive, a na glavnom gradu je kružić u boji kategorije evropskog indeksa kvaliteta vazduha (EEA: dobar, prihvatljiv, umjeren, loš, veoma loš, izuzetno loš). Tooltip: grad, kategorija, indeks i PM2.5.
+  - **Panel države u režimu „Sada":** velika brojka, poređenje sa prosjekom EU, udio OIE, proizvodnja po izvorima (trake, obnovljivi označeni „OIE"), grafik po satu za posljednjih 7 dana, izvor i vrijeme preuzimanja; dole „Ostalo uživo" (vrijednosti druga dva pokazatelja, klik prebacuje pokazatelj). Za vazduh: indeks, kategorija, PM2.5, PM10 i oznaka **„Procjena"** (model CAMS, ~11 km, ne mjerenje stanice).
+  - **Država koja kasni** (npr. Crna Gora, Albanija): nije greška nego informacija „Posljednji potpuni podaci: **juče u 23:00**. ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem." Na mapi je obojena po posljednjim potpunim podacima, a tooltip to kaže.
+  - **Vremena:** u panelu i tooltipu po lokalnom vremenu države; u opisu ispod mape (prosjek EU za cijelu Evropu) po srednjoevropskom vremenu, što je tamo i napisano.
+  - Ispod mape: prosjek EU (broj članica, ponderisan proizvodnjom), izvor, vrijeme ažuriranja i „Prikaži kao tabelu" (rang država za struju, odnosno tabela gradova za vazduh).
+  - Stranica ponovo učitava žive podatke iz backenda svakih 10 minuta (backend ih čita iz baze, ne zove ENTSO-E).
+  - **Popravljen skrol stranice zbog podnožja:** stranica sa mapom sada tačno popunjava ekran (mapa se rasteže između zaglavlja i zbijenog podnožja); provjereno: visina stranice = visina prozora.
+  - U podnožju su dodati izvori ENTSO-E i Open-Meteo / CAMS.
+- Glavni fajlovi: `frontend/src/stranice/StranicaMapa.jsx`, `frontend/src/komponente/PanelSada.jsx`, `GrafikSata.jsx`, `TabelaSada.jsx`, `Legenda.jsx` (`LegendaSada`, `OpisSada`), `Mapa.jsx` (kružići), `frontend/src/bojenjeMape.js` (`bojenjeSada`, `bojenjeVazduha`), `frontend/src/formati.js` (vremena po zoni: `satMinut`, `kadaJe`, `nazivDana`, `oznakaDana`), `frontend/src/tekstovi.js`, `index.css` (boje `--aqi-1…6`), `App.css`.
+- Endpointi: koristi postojeće `GET /api/sada/mapa`, `GET /api/sada/drzava/{iso3}` (bez izmjena backenda).
+- Odluke i zašto:
+  - Za vazduh se ne boji cijela država, nego samo kružić na glavnom gradu: vrijednost iz modela važi za jednu tačku (~11 km), a ne za cijelu državu. Bojenje cijele države bi navodilo na pogrešan zaključak.
+  - Boje kategorija vazduha su zvanične boje EEA (iste u obje teme, da se poklapaju sa evropskim indeksom); kružić ima tamnu ivicu da se svijetle boje (tirkizna, žuta) vide na svijetloj podlozi.
+  - Pokazatelj koji se prvi prikaže u režimu „Sada" je intenzitet struje, jer je to glavna brojka „koliko je struja čista sada".
+  - Država koja kasni je obojena po posljednjim potpunim podacima (uz napomenu), umjesto da bude siva: podatak postoji, samo je stariji. Prosjek EU se i dalje računa samo od država koje imaju podatak za taj sat.
+  - Indeks vazduha se prikazuje kao cijeli broj (decimale modela nemaju smisla za čitaoca).
+  - Na osi grafika su samo dani („sri 2."), a u tooltipu puno vrijeme; na uskom ekranu Chart.js sam preskače oznake koje se ne stanu. Skraćenice dana su napisane ručno, jer pregledač za naš jezik daje ekavsko „sre".
+  - Skrol stranice je popravljen rasporedom (flex) umjesto računanja visine u pikselima: radi bez obzira na visinu podnožja.
+- Provjera u pregledaču (Chrome, 8. 12. 2026): svijetla i tamna tema; sva tri pokazatelja; Crna Gora i Albanija (kasne), Danska (nema podataka o struji, vazduh ima), Kosovo u godišnjem režimu; uski ekran 375 px (prozor pregledača se nije mogao suziti, pa je stranica provjerena u okviru te širine): nema bočnog skrola, dugmad se prelamaju, panel ide ispod mape; konzola bez grešaka.
+- Ograničenja i poznati problemi:
+  - Vazduh je samo za glavni grad (procjena modela), ne za cijelu državu; izbor grada dolazi u „Moj dan" (dio C).
+  - ENTSO-E od ~14:05 UTC i dalje ne odgovara (HTTP 599). Prekidač je pri osvježavanju u 14:34 UTC otkazao 106 od 117 upita posle 11 grešaka (trajanje 63 s umjesto nekoliko minuta); mapa prikazuje posljednje preuzete podatke i vrijeme ažuriranja. Mjerenje sa 5 niti tek kad ENTSO-E proradi.
+  - JS paket frontenda je ~650 kB (upozorenje Vite-a); podjela po stranicama je u koraku 9.
+- Za odbranu (2–3 stvari):
+  - Zašto je vazduh prikazan kružićem na glavnom gradu, a struja bojom cijele države?
+  - Zašto je Crna Gora obojena iako kasni, i zašto ipak ne ulazi u prosjek EU za posljednji sat?
+  - Odakle frontend dobija podatke kad korisnik otvori režim „Sada" (baza ili ENTSO-E) i koliko često se oni mijenjaju?

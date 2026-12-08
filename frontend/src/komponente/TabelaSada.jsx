@@ -1,0 +1,50 @@
+import { formatirajBroj, kadaJe } from '../formati'
+
+// Tabela kao zamjena za boje na mapi u režimu „Sada" (struja: rang po vrijednosti; vazduh: po indeksu)
+export default function TabelaSada({ podaci, naKlik }) {
+  const { pokazatelj, vrijednosti, tacke, bez_podatka: bezPodatka } = podaci
+  if (pokazatelj.kod === 'vazduh') {
+    const redovi = tacke.filter((t) => t.vazduh?.european_aqi != null)
+      .sort((a, b) => a.vazduh.european_aqi - b.vazduh.european_aqi)
+    return (
+      <table className="tabela">
+        <thead>
+          <tr><th>Država</th><th>Glavni grad</th><th className="broj">Indeks (EAQI)</th><th>Kategorija</th><th className="broj">PM2.5 (µg/m³)</th></tr>
+        </thead>
+        <tbody>
+          {redovi.map((t) => (
+            <tr key={t.iso3} onClick={() => naKlik(t.iso3)} className="klikabilno">
+              <td>{t.drzava}</td><td>{t.grad}</td>
+              <td className="broj">{formatirajBroj(Math.round(t.vazduh.european_aqi))}</td>
+              <td>{t.vazduh.naziv_kategorije}</td>
+              <td className="broj">{formatirajBroj(t.vazduh.pm2_5)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  const redovi = [...vrijednosti].sort((a, b) => (pokazatelj.vece_je_bolje ? b.vrijednost - a.vrijednost : a.vrijednost - b.vrijednost))
+  return (
+    <table className="tabela">
+      <thead>
+        <tr><th>Rang</th><th>Država</th><th className="broj">{pokazatelj.naziv} ({pokazatelj.jedinica})</th><th>Posljednji potpuni sat (lokalno)</th></tr>
+      </thead>
+      <tbody>
+        {redovi.map((v, i) => (
+          <tr key={v.iso3} onClick={() => naKlik(v.iso3)} className="klikabilno">
+            <td>{i + 1}</td>
+            <td>{v.naziv}</td>
+            <td className="broj">{formatirajBroj(v.vrijednost)}</td>
+            <td>{kadaJe(v.vrijeme, v.vremenska_zona)}{v.kasni ? ' (kasni)' : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+      {bezPodatka.length > 0 && (
+        <tfoot>
+          <tr><td colSpan={4}>Nema podatka: {bezPodatka.join(', ')}</td></tr>
+        </tfoot>
+      )}
+    </table>
+  )
+}

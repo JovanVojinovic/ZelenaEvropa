@@ -8,7 +8,7 @@ export default function Podnozje() {
           <div>Projekat iz predmeta Savremene tehnologije (UDG)</div>
         </div>
         <div className="podnozje-izvori">
-          Izvori podataka: Our World in Data · Eurostat · Svjetska banka · Natural Earth (granice država).
+          Izvori podataka: Our World in Data · Eurostat · Svjetska banka · ENTSO-E (struja uživo) · Open-Meteo / CAMS (vazduh) · Natural Earth (granice država).
         </div>
       </div>
     </footer>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
-import { GeoJSON, MapContainer, Pane } from 'react-leaflet'
+import { CircleMarker, GeoJSON, MapContainer, Pane, Tooltip } from 'react-leaflet'
 import { Maximize2 } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { cssBoja, useTema } from '../tema'
@@ -30,6 +30,10 @@ const PANE_HOVER = 'hoverDrzava'
 const PANE_IZABRANE = 'izabranaDrzava'
 const STIL_PANE_HOVER = { zIndex: 440, pointerEvents: 'none' }
 const STIL_PANE_IZABRANE = { zIndex: 450, pointerEvents: 'none' }
+// Kružići (vazduh u glavnim gradovima): iznad država i ivica, primaju klik
+const PANE_TACAKA = 'tackeVazduha'
+const STIL_PANE_TACAKA = { zIndex: 460 }
+const POLUPRECNIK_TACKE = NA_DODIR ? 9 : 7
 
 function uOkviru(b) {
   return L.latLngBounds(
@@ -38,7 +42,8 @@ function uOkviru(b) {
   )
 }
 
-// bojenje: { kljuc, drzave: { iso3: { boja: ime CSS promjenljive ili null, tooltip: HTML } } }
+// bojenje: { kljuc, drzave: { iso3: { boja: ime CSS promjenljive ili null, tooltip: HTML } },
+//            tacke (nije obavezno): [{ iso3, lat, lon, boja, tooltip }] }
 // (pravi ga bojenjeMape.js); null dok se podaci učitavaju. children: legenda iznad mape.
 export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, children }) {
   // Boje se čitaju iz CSS promjenljivih, pa se mapa ponovo boji pri promjeni teme
@@ -50,6 +55,7 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, childre
     izabrana: cssBoja(IZABRANA.boja),
     bezPodatka: cssBoja('--mapa-bez-podatka'),
     bezPodatkaIvica: cssBoja('--mapa-bez-podatka-ivica'),
+    tackaIvica: cssBoja('--mapa-tacka-ivica'),
   }
   const [mapa, setMapa] = useState(null)
   const hoverSloj = useRef(null)
@@ -64,6 +70,17 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, childre
     () => granice?.features.find((f) => f.properties.iso3 === izabranaDrzava) ?? null,
     [granice, izabranaDrzava],
   )
+
+  // Klik na kružić: izaberi državu i preleti do nje (isto kao klik na državu)
+  function izaberiPoTacki(iso3) {
+    naKlikRef.current(iso3)
+    const obiljezje = granice?.features.find((f) => f.properties.iso3 === iso3)
+    if (!mapa || !obiljezje) return
+    const okvir = uOkviru(L.geoJSON(obiljezje).getBounds())
+    const opcije = { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }
+    if (bezPokreta()) mapa.fitBounds(okvir, { ...opcije, animate: false })
+    else mapa.flyToBounds(okvir, { ...opcije, duration: TRAJANJE_LETA })
+  }
 
   function cijelaEvropa() {
     if (!mapa) return
@@ -175,6 +192,29 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, childre
             />
           )}
         </Pane>
+        {bojenje?.tacke && (
+          <Pane name={PANE_TACAKA} style={STIL_PANE_TACAKA}>
+            {bojenje.tacke.map((t) => (
+              <CircleMarker
+                key={`${t.iso3}-${tema}-${t.boja}`}
+                center={[t.lat, t.lon]}
+                radius={POLUPRECNIK_TACKE}
+                pathOptions={{
+                  fillColor: t.boja ? cssBoja(t.boja) : boje.bezPodatka,
+                  fillOpacity: 1,
+                  color: t.boja ? boje.tackaIvica : boje.bezPodatkaIvica,
+                  weight: 1.5,
+                  dashArray: t.boja ? null : '3 2',
+                }}
+                eventHandlers={{ click: () => izaberiPoTacki(t.iso3) }}
+              >
+                <Tooltip sticky className="mapa-tooltip">
+                  <span dangerouslySetInnerHTML={{ __html: t.tooltip }} />
+                </Tooltip>
+              </CircleMarker>
+            ))}
+          </Pane>
+        )}
       </MapContainer>
 
       <button type="button" className="dugme-mapa cijela-evropa" onClick={cijelaEvropa}>

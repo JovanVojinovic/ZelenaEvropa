@@ -36,6 +36,17 @@
   --mapa-ivica: #ffffff;
   --mapa-bez-podatka: #ffffff;
   --mapa-bez-podatka-ivica: #6b6a66;
+  /* Režim „Sada", vazduh: države bez bojenja (boja nosi samo kružić glavnog grada) */
+  --mapa-neutralno: #ccd3dc;
+  --mapa-tacka-ivica: #111827;
+
+  /* Vazduh: boje kategorija evropskog indeksa kvaliteta vazduha (EEA, airindex.eea.europa.eu), iste u obje teme */
+  --aqi-1: #50f0e6;
+  --aqi-2: #50ccaa;
+  --aqi-3: #f0e641;
+  --aqi-4: #ff5050;
+  --aqi-5: #960032;
+  --aqi-6: #7d2181;
 
   /* Mapa: divergentna skala prema prosjeku EU (plava = bolje, siva = blizu, crvena = lošije) */
   --mapa-k1: #1c5cab;
@@ -93,6 +104,16 @@
   --mapa-ivica: #0e151d;
   --mapa-bez-podatka: #121821;
   --mapa-bez-podatka-ivica: #94a3b8;
+  --mapa-neutralno: #243041;
+  --mapa-tacka-ivica: #0b0f14;
+
+  /* Vazduh: boje kategorija evropskog indeksa kvaliteta vazduha (EEA, airindex.eea.europa.eu), iste u obje teme */
+  --aqi-1: #50f0e6;
+  --aqi-2: #50ccaa;
+  --aqi-3: #f0e641;
+  --aqi-4: #ff5050;
+  --aqi-5: #960032;
+  --aqi-6: #7d2181;
 
   --mapa-k1: #1c5cab;
   --mapa-k2: #86b6ef;

@@ -57,3 +57,72 @@ export function klasaZa(vrijednost, prosjekEu, veceJeBolje) {
   if (p >= -30) return KLASE[3]
   return KLASE[4]
 }
+
+// ---------- Vrijeme: u bazi i API-ju sve je u UTC; prikazuje se po lokalnom vremenu države ----------
+
+// Srednjoevropsko vrijeme: za ono što nije vezano za jednu državu (prosjek EU, vrijeme ažuriranja na mapi)
+export const ZONA_EU = 'Europe/Brussels'
+const SAT_MS = 3600 * 1000
+
+function dijeloviVremena(datum, zona) {
+  const dijelovi = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(datum)
+  return Object.fromEntries(dijelovi.map((d) => [d.type, d.value]))
+}
+
+function kljucDana(datum, zona) {
+  const d = dijeloviVremena(datum, zona)
+  return `${d.year}-${d.month}-${d.day}`
+}
+
+// "13:00" po lokalnom vremenu zone
+export function satMinut(iso, zona) {
+  const d = dijeloviVremena(new Date(iso), zona)
+  return `${d.hour}:${d.minute}`
+}
+
+// Lokalni sat u danu (0–23)
+export function satUDanu(iso, zona) {
+  return Number(dijeloviVremena(new Date(iso), zona).hour)
+}
+
+// "13:00–14:00" za sat koji počinje u `iso`
+export function intervalSata(iso, zona) {
+  return `${satMinut(iso, zona)}–${satMinut(new Date(new Date(iso).getTime() + SAT_MS), zona)}`
+}
+
+// "danas", "juče", "sjutra" ili "7. 12."
+export function nazivDana(iso, zona) {
+  const t = new Date(iso)
+  const dan = kljucDana(t, zona)
+  const sada = Date.now()
+  if (dan === kljucDana(new Date(sada), zona)) return 'danas'
+  if (dan === kljucDana(new Date(sada - 24 * SAT_MS), zona)) return 'juče'
+  if (dan === kljucDana(new Date(sada + 24 * SAT_MS), zona)) return 'sjutra'
+  const d = dijeloviVremena(t, zona)
+  return `${Number(d.day)}. ${Number(d.month)}.`
+}
+
+// "danas u 13:00", "juče u 23:00", "7. 12. u 23:00"
+export function kadaJe(iso, zona) {
+  return `${nazivDana(iso, zona)} u ${satMinut(iso, zona)}`
+}
+
+// Skraćeni nazivi dana (ijekavica; Intl za sr-Latn daje ekavsko „sre")
+const DANI = { Mon: 'pon', Tue: 'uto', Wed: 'sri', Thu: 'čet', Fri: 'pet', Sat: 'sub', Sun: 'ned' }
+
+function danUSedmici(iso, zona) {
+  return DANI[new Intl.DateTimeFormat('en-US', { timeZone: zona, weekday: 'short' }).format(new Date(iso))]
+}
+
+// Oznaka dana za tooltip grafika: "pon 8. 12."
+export function oznakaDana(iso, zona) {
+  const d = dijeloviVremena(new Date(iso), zona)
+  return `${danUSedmici(iso, zona)} ${Number(d.day)}. ${Number(d.month)}.`
+}
+
+// Kratka oznaka dana za osu grafika: "pon 8."
+export function kratkaOznakaDana(iso, zona) {
+  return `${danUSedmici(iso, zona)} ${Number(dijeloviVremena(new Date(iso), zona).day)}.`
+}

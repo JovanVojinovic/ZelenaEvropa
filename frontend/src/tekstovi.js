@@ -75,3 +75,20 @@ export const STATUSI = {
       'dio pravila EU o životnoj sredini.',
   },
 }
+
+// ---------- Režim „Sada" (podaci uživo) ----------
+export const GODISNJE = 'godisnje'
+export const SADA = 'sada'
+
+// Pokazatelji u režimu „Sada" (kodovi kao u /api/sada/mapa?pokazatelj=)
+export const POKAZATELJI_SADA = [
+  { kod: 'oie', naziv: 'OIE u struji' },
+  { kod: 'intenzitet', naziv: 'Intenzitet struje' },
+  { kod: 'vazduh', naziv: 'Vazduh' },
+]
+
+// Kategorije evropskog indeksa kvaliteta vazduha (EEA); boje su u index.css (--aqi-1 … --aqi-6)
+export const BOJE_AQI = {
+  1: '--aqi-1', 2: '--aqi-2', 3: '--aqi-3', 4: '--aqi-4', 5: '--aqi-5', 6: '--aqi-6',
+}
+export const NAPOMENA_KASNJENJA_KRATKO = 'ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem.'

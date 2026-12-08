@@ -270,14 +270,46 @@
   font-size: 1.6rem;
   font-weight: 700;
 }
+/* Prekidač Godišnje/Sada i izbor pokazatelja jedan do drugog */
+.izbori-mape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Stranica sa mapom popunjava tačno visinu ekrana (traka + zaglavlje + mapa + zbijeno podnožje),
+   pa se stranica ne skroluje zbog podnožja */
+.aplikacija[data-sirina='siroko'] .sadrzaj {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 16px;
+}
+.stranica-mapa {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.aplikacija[data-sirina='siroko'] .podnozje {
+  font-size: 0.78rem;
+}
+.aplikacija[data-sirina='siroko'] .podnozje-unutra {
+  max-width: var(--sirina);
+  padding: 10px var(--bocni);
+  align-items: baseline;
+}
+.aplikacija[data-sirina='siroko'] .podnozje-naziv {
+  font-size: 0.88rem;
+}
 
 /* ---------- Raspored: mapa ~2/3, panel ~1/3 (380–460 px), iste visine, popunjavaju ekran ---------- */
 .mapa-raspored {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(380px, 33.333%, 460px);
   gap: 16px;
-  /* visina ekrana ispod gornje trake i reda sa dugmadima; najmanje 560 px */
-  height: max(560px, calc(100vh - var(--visina-trake) - 104px - 16px));
+  /* popunjava ekran ispod gornje trake i reda sa dugmadima, a iznad podnožja (vidi .stranica-mapa); najmanje 560 px */
+  flex: 1 0 0;
+  min-height: 560px;
 }
 .mapa-raspored > * {
   min-height: 0;
@@ -460,6 +492,116 @@
 }
 .leaflet-tooltip.mapa-tooltip::before {
   display: none;
+}
+
+/* ---------- Režim „Sada" ---------- */
+.kruzic {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+  border: 1.5px solid var(--mapa-tacka-ivica);
+}
+.kruzic.bez-podatka {
+  background: var(--mapa-bez-podatka);
+  border: 1.5px dashed var(--mapa-bez-podatka-ivica);
+}
+.leaflet-tooltip.mapa-tooltip .tooltip-sporedno {
+  opacity: 0.8;
+  font-size: 0.8rem;
+}
+/* Država kasni: informacija, ne greška */
+.napomena-info {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.napomena-info svg {
+  flex: none;
+  margin-top: 2px;
+}
+.napomena-info strong {
+  color: var(--text);
+}
+/* Proizvodnja po izvorima: trake */
+.miks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+.miks-vrh {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.miks-traka {
+  margin-top: 3px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.miks-traka span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-muted);
+  animation: punjenje-trake 0.4s ease-out both;
+  transform-origin: left;
+}
+.miks-traka span.obnovljiv {
+  background: var(--accent);
+}
+@keyframes punjenje-trake {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.oznaka-oie {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.vazduh-red {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.oznaka-aqi {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.oznaka-aqi .kruzic {
+  background: var(--boja-aqi);
+}
+.nema-podataka-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nema-podataka-blok p {
+  margin: 0;
+}
+.grafik.grafik-sata {
+  height: 200px;
 }
 
 /* ---------- Kvadrati legende, izvor ---------- */
@@ -1137,7 +1279,8 @@ select {
 @media (max-width: 900px) {
   .mapa-raspored {
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
+    flex: none;
+    min-height: 0;
   }
   .mapa-raspored > * {
     height: auto;
