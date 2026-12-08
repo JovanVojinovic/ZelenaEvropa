@@ -152,3 +152,59 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
         redovi.append(dict(link=link, naslov=naslov[:500], naslov_kljuc=kljuc, opis=opis[:NAJVISE_OPISA],
                            izvor=izvor, jezik=jezik, objavljeno=objavljeno, preuzeto=sada))
     return redovi
+
+
+# ---------- Označavanje po državi ----------
+
+class Oznacivac:
+    """Pronalazi države koje vijest pominje, po ključnim riječima iz data/vijesti_kljucne_rijeci.csv.
+
+    Za svaku državu: iz teksta se prvo obrišu njeni izuzeci (npr. „Georgia Power" za Gruziju), pa se traži
+    bilo koji njen pojam. Jedna vijest može pominjati više država.
+    """
+
+    def __init__(self, kljucne_rijeci: list[tuple[str, str, str]]):
+        pojmovi: dict[str, list[str]] = {}
+        izuzeci: dict[str, list[str]] = {}
+        for iso3, izraz, vrsta in kljucne_rijeci:
+            (izuzeci if vrsta == "izuzetak" else pojmovi).setdefault(iso3, []).append(izraz)
+        self._drzave = [(iso3, spoji_obrasce(lista), spoji_obrasce(izuzeci.get(iso3, [])))
+                        for iso3, lista in pojmovi.items()]
+
+    def oznaci(self, tekst: str) -> set[str]:
+        tekst = _priprema_teksta(tekst)
+        nadjene = set()
+        for iso3, pojmovi, izuzeci in self._drzave:
+            t = izuzeci.sub(" ", tekst) if izuzeci else tekst
+            if pojmovi.search(t):
+                nadjene.add(iso3)
+        return nadjene
+
+
+def drzave_vijesti(oznacivac: Oznacivac, naslov: str, opis: str, drzava_izvora: str | None) -> set[str]:
+    """Države vijesti; vijest sa izvora iz određene države (npr. crnogorski portal) bez ijedne pogođene
+    države pripisuje se toj državi."""
+    drzave = oznacivac.oznaci(f"{naslov}\n{opis}")
+    if not drzave and drzava_izvora:
+        drzave = {drzava_izvora}
+    return drzave
+
+
+# ---------- Redosljed ----------
+
+CRNA_GORA = "MNE"
+GRUPE = ("crna_gora", "zapadni_balkan", "evropa")
+
+
+def grupa_vijesti(drzave: set[str] | list[str], zapadni_balkan: set[str]) -> str:
+    """Crna Gora na vrhu, zatim ostatak Zapadnog Balkana, pa ostala Evropa (i vijesti bez države)."""
+    if CRNA_GORA in drzave:
+        return "crna_gora"
+    if any(d in zapadni_balkan for d in drzave):
+        return "zapadni_balkan"
+    return "evropa"
+
+
+def sortiraj(vijesti: list, grupa_od, objavljeno_od) -> list:
+    """Po grupi (Crna Gora -> Zapadni Balkan -> Evropa), unutar grupe od najnovije."""
+    return sorted(vijesti, key=lambda v: (GRUPE.index(grupa_od(v)), -objavljeno_od(v).timestamp()))

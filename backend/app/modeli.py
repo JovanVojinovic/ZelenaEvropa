@@ -226,3 +226,27 @@ class Vijest(Baza):
     jezik: Mapped[str] = mapped_column(String(8))
     objavljeno: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
     preuzeto: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VijestKljucnaRijec(Baza):
+    """Ključna riječ za označavanje vijesti po državi (data/vijesti_kljucne_rijeci.csv).
+
+    vrsta = pojam: izraz koji označava državu; izuzetak: fraza koja se prije pretrage briše iz teksta, samo za
+    tu državu (npr. „Georgia Power" za Gruziju).
+    """
+    __tablename__ = "vijesti_kljucne_rijeci"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    iso3: Mapped[str] = mapped_column(String(8))
+    izraz: Mapped[str] = mapped_column(String(100))
+    vrsta: Mapped[str] = mapped_column(String(10))  # pojam / izuzetak
+
+
+class VijestDrzava(Baza):
+    """Koju državu vijest pominje (jedna vijest može imati više država). Računa se iznova pri svakom
+    osvježavanju vijesti, pa izmjena ključnih riječi važi i za stare vijesti."""
+    __tablename__ = "vijesti_drzave"
+    __table_args__ = (Index("ix_vijesti_drzave_iso3", "iso3"),)
+
+    vijest_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)

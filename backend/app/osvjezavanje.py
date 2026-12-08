@@ -23,7 +23,10 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.db import SesijaLokalna
-from app.modeli import Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest, VijestTema
+from app.modeli import (
+    Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest, VijestDrzava,
+    VijestKljucnaRijec, VijestTema,
+)
 from app.preuzimanje import energinet, entsoe, neso, openmeteo, rss
 from app.servisi import vijesti as sv
 from app.servisi.struja import PREFIKS_MIKSA, POTROSNJA, VRSTE_PROGNOZE, u_satne_prosjeke
@@ -398,6 +401,21 @@ def osvjezi_vazduh() -> str:
 
 # ---------- Vijesti (RSS) ----------
 
+def oznaci_vijesti(sesija: Session) -> int:
+    """Iznova označava SVE vijesti u bazi po državi (ključne riječi iz baze). Tako izmjena ključnih riječi
+    važi i za ranije preuzete vijesti. Vraća broj veza vijest–država."""
+    oznacivac = sv.Oznacivac(sesija.execute(
+        select(VijestKljucnaRijec.iso3, VijestKljucnaRijec.izraz, VijestKljucnaRijec.vrsta)).all())
+    drzava_izvora = dict(sesija.execute(select(RssIzvor.naziv, RssIzvor.drzava_izvora)).all())
+    veze = [dict(vijest_id=vid, iso3=iso3)
+            for vid, naslov, opis, izvor in sesija.execute(select(Vijest.id, Vijest.naslov, Vijest.opis, Vijest.izvor))
+            for iso3 in sorted(sv.drzave_vijesti(oznacivac, naslov, opis, drzava_izvora.get(izvor)))]
+    sesija.execute(delete(VijestDrzava))
+    if veze:
+        sesija.execute(insert(VijestDrzava), veze)
+    return len(veze)
+
+
 def osvjezi_vijesti() -> str:
     """Preuzima sve RSS izvore iz baze (paralelno), upisuje nove vijesti i briše starije od 60 dana.
 
@@ -438,6 +456,7 @@ def osvjezi_vijesti() -> str:
                 novih[naziv] = len(redovi)
             if uspjelih:
                 s.execute(delete(Vijest).where(Vijest.objavljeno < sada - timedelta(days=sv.CUVAJ_DANA)))
+            oznaci_vijesti(s)
             s.commit()
             ukupno = s.scalar(select(func.count()).select_from(Vijest))
 

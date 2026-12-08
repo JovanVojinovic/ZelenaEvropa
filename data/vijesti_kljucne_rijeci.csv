@@ -1,0 +1,346 @@
+iso3,izraz,vrsta
+MNE,Montenegro,pojam
+MNE,Montenegrin*,pojam
+MNE,Crn* Gor*,pojam
+MNE,crnogorsk*,pojam
+MNE,Crnogor*,pojam
+MNE,Podgoric*,pojam
+MNE,Nikšić*,pojam
+MNE,Niksic,pojam
+MNE,Pljevlj*,pojam
+MNE,Bijel* Polj*,pojam
+MNE,Herceg Nov*,pojam
+MNE,Kotor*,pojam
+MNE,Budv*,pojam
+MNE,Ulcinj*,pojam
+MNE,Cetinj*,pojam
+MNE,Beran*,pojam
+MNE,Lovćen*,pojam
+MNE,Durmitor*,pojam
+MNE,Skadarsk* jezer*,pojam
+MNE,Lake Skadar,pojam
+MNE,EPCG,pojam
+MNE,CGES,pojam
+MNE,CEDIS,pojam
+MNE,Možur*,pojam
+MNE,Krnov*,pojam
+MNE,Perućic*,pojam
+MNE,Komarnic*,pojam
+SRB,Serbia,pojam
+SRB,Serbian*,pojam
+SRB,Srbij*,pojam
+SRB,srbijansk*,pojam
+SRB,Beograd*,pojam
+SRB,Belgrade,pojam
+SRB,Nov* Sad*,pojam
+SRB,Niš,pojam
+SRB,Nišu,pojam
+SRB,Kragujev*,pojam
+SRB,Kostolac,pojam
+SRB,Kostolc*,pojam
+SRB,Obrenovac,pojam
+SRB,Obrenovc*,pojam
+SRB,Kolubar*,pojam
+SRB,Pančev*,pojam
+SRB,Smederev*,pojam
+SRB,Zrenjanin*,pojam
+SRB,Jadar,pojam
+SRB,EPS,pojam
+BIH,Bosnia*,pojam
+BIH,Bosnian*,pojam
+BIH,Herzegovina,pojam
+BIH,Bosn*,pojam
+BIH,bosansk*,pojam
+BIH,Hercegovin*,pojam
+BIH,BiH,pojam
+BIH,BIH,pojam
+BIH,EPBiH,pojam
+BIH,ERS,pojam
+BIH,Sarajev*,pojam
+BIH,Banj* Luk*,pojam
+BIH,Banja Luka,pojam
+BIH,Tuzl*,pojam
+BIH,Mostar*,pojam
+BIH,Zenic*,pojam
+BIH,Bihać*,pojam
+BIH,Republik* Srpsk*,pojam
+BIH,Ugljevik*,pojam
+BIH,Gack*,pojam
+ALB,Albania,pojam
+ALB,Albanian*,pojam
+ALB,Albanij*,pojam
+ALB,albansk*,pojam
+ALB,Tirana,pojam
+ALB,Tirani,pojam
+ALB,Tirane,pojam
+ALB,Durrës,pojam
+ALB,Durres,pojam
+ALB,Drač*,pojam
+ALB,Vlor*,pojam
+ALB,Elbasan*,pojam
+ALB,KESH,pojam
+MKD,North Macedonia*,pojam
+MKD,Macedonia*,pojam
+MKD,Makedonij*,pojam
+MKD,makedonsk*,pojam
+MKD,Skopj*,pojam
+MKD,Bitol*,pojam
+MKD,Ohrid*,pojam
+MKD,Central Macedonia,izuzetak
+MKD,Western Macedonia,izuzetak
+MKD,West Macedonia,izuzetak
+MKD,Eastern Macedonia,izuzetak
+MKD,Centraln* Makedonij*,izuzetak
+MKD,Zapadn* Makedonij*,izuzetak
+MKD,Istočn* Makedonij*,izuzetak
+XKX,Kosov*,pojam
+XKX,kosovsk*,pojam
+XKX,Prištin*,pojam
+XKX,Pristina,pojam
+XKX,Prishtin*,pojam
+XKX,KEK,pojam
+XKX,KOSTT,pojam
+UKR,Ukraine,pojam
+UKR,Ukrainian*,pojam
+UKR,Ukrajin*,pojam
+UKR,ukrajinsk*,pojam
+UKR,Kyiv,pojam
+UKR,Kiev,pojam
+UKR,Kijev*,pojam
+UKR,Ukrenergo,pojam
+UKR,Naftogaz,pojam
+UKR,Zaporizhzhia,pojam
+UKR,Zaporožj*,pojam
+UKR,Odesa,pojam
+UKR,Odessa,pojam
+UKR,Kharkiv,pojam
+UKR,Harkov*,pojam
+UKR,Lviv,pojam
+MDA,Moldova,pojam
+MDA,Moldovan*,pojam
+MDA,Moldavij*,pojam
+MDA,moldavsk*,pojam
+MDA,Chișinău,pojam
+MDA,Chisinau,pojam
+MDA,Kišinjev*,pojam
+MDA,Transnistria*,pojam
+MDA,Pridnjestrov*,pojam
+MDA,Moldovagaz,pojam
+MDA,Moldelectrica,pojam
+GEO,Georgia,pojam
+GEO,Georgian*,pojam
+GEO,Gruzij*,pojam
+GEO,gruzijsk*,pojam
+GEO,Tbilis*,pojam
+GEO,Batumi,pojam
+GEO,Georgia Power,izuzetak
+GEO,Georgia Tech,izuzetak
+GEO,Georgia Southern,izuzetak
+GEO,"Atlanta, Georgia",izuzetak
+GEO,"Savannah, Georgia",izuzetak
+GEO,US state of Georgia,izuzetak
+GEO,U.S. state of Georgia,izuzetak
+GEO,Georgia governor,izuzetak
+GEO,Governor of Georgia,izuzetak
+GEO,Georgia's governor,izuzetak
+GEO,Georgia Public Service Commission,izuzetak
+GEO,Georgia's Public Service Commission,izuzetak
+GEO,Georgia PSC,izuzetak
+GEO,Georgia senator*,izuzetak
+GEO,"Georgia, USA",izuzetak
+GEO,"Georgia, U.S.",izuzetak
+GEO,"Georgia, US",izuzetak
+GEO,South Georgia,izuzetak
+GBR,United Kingdom,pojam
+GBR,UK,pojam
+GBR,Britain,pojam
+GBR,British,pojam
+GBR,England,pojam
+GBR,Scotland,pojam
+GBR,Scottish,pojam
+GBR,Wales,pojam
+GBR,Welsh,pojam
+GBR,Northern Ireland,pojam
+GBR,London*,pojam
+GBR,Britanij*,pojam
+GBR,britansk*,pojam
+GBR,Ujedinjen* Kraljevstv*,pojam
+GBR,Englesk*,pojam
+GBR,Škotsk*,pojam
+GBR,Vels*,pojam
+GBR,Sjevern* Irsk*,pojam
+GBR,Severn* Irsk*,pojam
+GBR,New England,izuzetak
+GBR,New South Wales,izuzetak
+IRL,Ireland,pojam
+IRL,Irish,pojam
+IRL,irsk*,pojam
+IRL,Dublin*,pojam
+IRL,Northern Ireland,izuzetak
+IRL,Northern Irish,izuzetak
+IRL,Sjevern* Irsk*,izuzetak
+IRL,Severn* Irsk*,izuzetak
+DEU,Germany,pojam
+DEU,German,pojam
+DEU,Germans,pojam
+DEU,njemačk*,pojam
+DEU,nemačk*,pojam
+DEU,Berlin*,pojam
+FRA,France,pojam
+FRA,French,pojam
+FRA,francusk*,pojam
+FRA,Pariz*,pojam
+ITA,Italy,pojam
+ITA,Italian*,pojam
+ITA,Italij*,pojam
+ITA,italijansk*,pojam
+ESP,Spain,pojam
+ESP,Spanish,pojam
+ESP,Španij*,pojam
+ESP,španijsk*,pojam
+ESP,špansk*,pojam
+PRT,Portugal*,pojam
+PRT,Portugues*,pojam
+PRT,portugalsk*,pojam
+PRT,Lisbon*,pojam
+PRT,Lisabon*,pojam
+NLD,Netherlands,pojam
+NLD,Dutch,pojam
+NLD,Holland,pojam
+NLD,Holandij*,pojam
+NLD,holandsk*,pojam
+NLD,Nizozemsk*,pojam
+NLD,Amsterdam*,pojam
+NLD,Rotterdam*,pojam
+BEL,Belgium,pojam
+BEL,Belgian*,pojam
+BEL,Belgij*,pojam
+BEL,belgijsk*,pojam
+LUX,Luxembourg*,pojam
+LUX,Luksemburg*,pojam
+LUX,luksemburšk*,pojam
+AUT,Austria,pojam
+AUT,Austrian*,pojam
+AUT,Austrij*,pojam
+AUT,austrijsk*,pojam
+CHE,Switzerland,pojam
+CHE,Swiss,pojam
+CHE,švajcarsk*,pojam
+CHE,švicarsk*,pojam
+CHE,Švajcar*,pojam
+CZE,Czech*,pojam
+CZE,češk*,pojam
+CZE,Prague,pojam
+CZE,Pragu,pojam
+POL,Poland,pojam
+POL,Polish,pojam
+POL,Poljska,pojam
+POL,Poljske,pojam
+POL,Poljskoj,pojam
+POL,Poljsku,pojam
+POL,Poljskom,pojam
+POL,Warsaw,pojam
+POL,Varšav*,pojam
+HUN,Hungary,pojam
+HUN,Hungarian*,pojam
+HUN,mađarsk*,pojam
+HUN,madjarsk*,pojam
+HUN,Mađar*,pojam
+HUN,Budapest,pojam
+HUN,Budimpešt*,pojam
+HUN,Paks,pojam
+SVK,Slovakia,pojam
+SVK,Slovak*,pojam
+SVK,slovačk*,pojam
+SVK,Bratislava,pojam
+SVK,Bratislavi,pojam
+SVK,Mochovce,pojam
+SVN,Slovenia,pojam
+SVN,Slovenian*,pojam
+SVN,Slovene,pojam
+SVN,Slovenij*,pojam
+SVN,slovenačk*,pojam
+SVN,Ljubljan*,pojam
+SVN,Krško,pojam
+SVN,Šoštanj*,pojam
+HRV,Croat*,pojam
+HRV,hrvatsk*,pojam
+HRV,Zagreb*,pojam
+HRV,HEP,pojam
+HRV,Končar*,pojam
+HRV,Krk,pojam
+HRV,Krku,pojam
+BGR,Bulgaria,pojam
+BGR,Bulgarian*,pojam
+BGR,bugarsk*,pojam
+BGR,Bugar*,pojam
+BGR,Kozloduy,pojam
+BGR,Kozloduj,pojam
+ROU,Romania,pojam
+ROU,Romanian*,pojam
+ROU,Rumun*,pojam
+ROU,rumunsk*,pojam
+ROU,Bucharest,pojam
+ROU,Bukurešt*,pojam
+GRC,Greece,pojam
+GRC,Greek,pojam
+GRC,grčk*,pojam
+GRC,Athens,pojam
+GRC,Atin*,pojam
+GRC,Thessaloniki,pojam
+GRC,Solun*,pojam
+GRC,Western Macedonia,pojam
+GRC,Kozani,pojam
+GRC,Ptolemai*,pojam
+CYP,Cyprus,pojam
+CYP,Cypriot*,pojam
+CYP,Kipar,pojam
+CYP,Kipr*,pojam
+CYP,kiparsk*,pojam
+CYP,Nicosia,pojam
+MLT,Malta,pojam
+MLT,Maltese,pojam
+MLT,Malti,pojam
+MLT,Maltu,pojam
+MLT,Malte,pojam
+MLT,maltešk*,pojam
+MLT,Valletta,pojam
+EST,Estonia*,pojam
+EST,Estonij*,pojam
+EST,estonsk*,pojam
+EST,Tallinn*,pojam
+EST,Eesti,pojam
+LVA,Latvia*,pojam
+LVA,Letonij*,pojam
+LVA,letonsk*,pojam
+LVA,Latvij*,pojam
+LVA,Riga,pojam
+LTU,Lithuania*,pojam
+LTU,Litvanij*,pojam
+LTU,litvansk*,pojam
+LTU,Vilnius,pojam
+FIN,Finland,pojam
+FIN,Finnish,pojam
+FIN,finsk*,pojam
+FIN,Helsinki,pojam
+SWE,Sweden,pojam
+SWE,Swedish,pojam
+SWE,švedsk*,pojam
+SWE,Stockholm*,pojam
+SWE,Štokholm*,pojam
+DNK,Denmark,pojam
+DNK,Danish,pojam
+DNK,dansk*,pojam
+DNK,Copenhagen,pojam
+DNK,Kopenhag*,pojam
+DNK,Energinet,pojam
+DNK,Copenhagen Offshore Partners,izuzetak
+DNK,Copenhagen Infrastructure Partners,izuzetak
+NOR,Norway,pojam
+NOR,Norwegian*,pojam
+NOR,norvešk*,pojam
+NOR,Oslo,pojam
+ISL,Iceland*,pojam
+ISL,islandsk*,pojam
+ISL,Reykjavik*,pojam
+ISL,Rejkjavik*,pojam

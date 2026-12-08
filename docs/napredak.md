@@ -9,7 +9,7 @@
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
-| Vijesti (RSS) | djelimično | korak 1 urađen: 9 RSS izvora, preuzimanje na 3 h, duplikati, filter tema za opšte portale; označavanje po državi i prikaz slijede |
+| Vijesti (RSS) | djelimično | koraci 1–2 urađeni: 9 RSS izvora, preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi); prikaz slijedi |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
@@ -687,3 +687,18 @@
   - Objave Agencije za zaštitu životne sredine čiji je naslov samo datum (pravna obavještenja o procjeni uticaja) se preskaču. Vijest bez datuma dobija vrijeme preuzimanja; datum iz budućnosti se svodi na sada.
   - Klijent se predstavlja pošteno („ZelenaEvropa/1.0 (studentski projekat; RSS citac)"), bez lažnog predstavljanja kao pregledač; zato se ne koriste feedovi koji takve zahtjeve odbijaju.
 - Ograničenja: Vijesti.me u feedu ponekad skraćuje naslove („…"); feed opšteg portala daje samo posljednjih 30 vijesti, pa između dva preuzimanja (3 h) neka vijest može promaći; filter tema radi po ključnim riječima i nije savršen.
+
+### Korak 2: označavanje po državi
+- Šta radi: svaka vijest dobija države koje pominje u naslovu ili opisu (jedna vijest može imati više država), po ključnim riječima iz `data/vijesti_kljucne_rijeci.csv`. Vijest sa crnogorskog izvora (kolona `drzava_izvora` u `rss_izvori.csv`) bez ijedne pogođene države pripisuje se Crnoj Gori. `GET /api/vijesti?drzava=MNE` vraća vijesti te države od najnovije; bez `drzava` redosljed je Crna Gora → ostatak Zapadnog Balkana → ostala Evropa (i vijesti bez države), unutar grupe od najnovije.
+- Prvi rezultat (lokalno, 76 vijesti): Crna Gora 26, Srbija 5, Njemačka 0; grupe za „sve": Crna Gora 26, Zapadni Balkan 2, Evropa 48.
+- Glavni fajlovi: `data/vijesti_kljucne_rijeci.csv`, `backend/app/servisi/vijesti.py` (`Oznacivac`, `drzave_vijesti`, `grupa_vijesti`, `sortiraj`), `backend/app/osvjezavanje.py` (`oznaci_vijesti`), `backend/app/api/vijesti.py`, `backend/app/modeli.py` (`VijestKljucnaRijec`, `VijestDrzava`), `backend/testovi/test_vijesti_oznacavanje.py`.
+- Endpointi: `GET /api/vijesti?drzava=ISO3` (404 za nepoznatu državu); u svakoj vijesti `drzave` i `grupa`.
+- Odluke:
+  - CSV ima kolonu `vrsta`: `pojam` (pogodak za državu) ili `izuzetak` (fraza koja se prije pretrage briše iz teksta, samo za tu državu). Izuzeci: „Georgia Power", „Atlanta, Georgia", „US state of Georgia" i slično za Gruziju; „Northern Ireland" za Irsku; „Copenhagen Offshore Partners" (investitor koji radi svuda) za Dansku; „Western/Central Macedonia" (grčke regije) za Sjevernu Makedoniju.
+  - Za sve države: ime na engleskom i našem jeziku (padeži preko `*`, i ekavski oblici: „nemačk*"), pridjev. Gradovi i firme samo za Zapadni Balkan, Ukrajinu, Moldaviju i Gruziju, plus nekoliko jasnih energetskih pojmova (npr. Kozloduy, Paks, Krško). Glavni gradovi članica EU se uglavnom ne koriste jer znače nešto drugo: „Brussels" = institucije EU, „Paris" = Pariski sporazum, „Vienna" = sjedište Energetske zajednice.
+  - Riječi sa dva značenja se izbjegavaju ili pišu velikim slovom (traže se tačno): „Malta" (≠ malta), „Bar" se ne koristi (≠ bar), „Island" na našem se ne koristi (≠ engleski „island"), „slovensk*" se ne koristi (= slovenski narodi), za Poljsku samo oblici imena države („Poljska, Poljske, …"), jer je „Poljski" na početku rečenice i pridjev od „polje".
+  - Označavanje se radi **iznova za sve vijesti** pri svakom osvježavanju (nekoliko stotina do nekoliko hiljada vijesti, brzo), pa izmjena ključnih riječi važi i za ranije preuzete vijesti. Ključne riječi se u bazu upisuju pri pokretanju.
+  - Kad je izabrana država, vijesti idu samo po datumu (sve su o toj državi); redosljed po grupama važi za „sve države".
+  - Označavanje po oblasti Zelene agende se ne radi (moguće proširenje).
+- Ograničenja: označavanje gleda da li se država **pominje**, ne o čemu je vijest (npr. „wars in Iran and Ukraine" u opisu vijesti o Grčkoj označi i Ukrajinu; „IMO u Londonu" označi Ujedinjeno Kraljevstvo); vlastito ime napisano SVIM VELIKIM SLOVIMA ili riječ na početku rečenice može promaći ili se pogrešno prepoznati; feed sa skraćenim naslovom daje manje teksta za pretragu.
+- Testovi: `test_vijesti_oznacavanje.py` (14 primjera prepoznavanja, 14 lažnih pogodaka: Georgia Power, Atlanta, US state of Georgia, Australia, Copenhagen Offshore Partners, Northern Ireland, Brussels, Paris Agreement, Western Macedonia, malta, island, slovenski, poljski radovi; crnogorski izvor bez države; redosljed grupa; ponovno označavanje u bazi) i `test_vijesti_obrada.py`. Ukupno 265 testova prolazi.
