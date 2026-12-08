@@ -762,6 +762,32 @@
   flex: none;
   margin-top: 2px;
 }
+.savjet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.savjet-red {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.savjet-red svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.savjet .mali-tekst {
+  margin-top: 4px;
+}
+.savjet .izvor {
+  margin: 0;
+}
 @media (max-width: 900px) {
   .moj-dan-mreza {
     grid-template-columns: minmax(0, 1fr);

@@ -7,7 +7,7 @@
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
-| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada, blok „Struja" i „Tvoja utičnica" urađeni; vijesti u koraku 6 |
+| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada, blokovi „Struja", „Tvoja utičnica" i „Vazduh" urađeni; vijesti u koraku 6 |
 | „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
@@ -475,7 +475,7 @@
 - Dokle se stiglo:
   - [x] Korak 1: lokalna podešavanja (`lokalno.js`), izbor države i grada, „Obriši moje podatke"
   - [x] Korak 2: blok „Struja" i „Tvoja utičnica"
-  - [ ] Korak 3: blok „Vazduh"
+  - [x] Korak 3: blok „Vazduh"
   - [ ] Korak 4: završna provjera u pregledaču
 - Šta radi (korak 1):
   - Stranica `/moj-dan` (više nije „uskoro"): izbor države (samo države sa gradom na listi, abecedno) i grada (samo gradovi te države iz `/api/gradovi`; glavni grad prvi). Podrazumijevano Crna Gora / Podgorica; pri promjeni države bira se njen glavni grad.
@@ -501,5 +501,13 @@
   - Kad je tekući sat zeleni i razlika do najzelenijeg je ispod 5 %, piše „Sada je zeleni sat: dobro vrijeme za uključivanje; čekanjem se ne bi mnogo uštedjelo", a ne „Danas nema velike razlike između sati", jer bi to bilo u suprotnosti sa istaknutim „Najprljavija: … (oko duplo više)" odmah pored. „Danas nema velike razlike…" ostaje kad tekući sat nije zelen.
   - Tekući sat se određuje iz odgovora servera (prvi sat koji nije prošao), ne iz sata na uređaju korisnika.
   - Prosjek EU u utičnici je plava traka (neutralno), da ne izgleda kao „loše".
+- Šta radi (korak 3):
+  - **Blok „Vazduh"** za izabrani grad: evropski indeks kvaliteta vazduha za tekući sat (cijeli broj), kategorija sa zvaničnom bojom EEA, PM2.5 i PM10; oznaka „procjena" i tekst „Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, može biti potcijenjeno."
+  - Savjet EEA posebno za opštu populaciju i za osjetljive grupe, sa objašnjenjem ko su osjetljive grupe (po EEA) i izvorom „Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. Opšta smjernica, ne medicinski savjet." sa linkom ka EEA (link se čita iz izvora u `data/aqi_savjeti.csv`).
+  - „Najbolji vazduh danas: 16–17 h (indeks oko 29)" i grafik indeksa po satu za danas (stubići u boji kategorije, prošli sati blijeđi, tekući sa ivicom, tooltip sa kategorijom i PM2.5); legenda kategorija; izvor i vrijeme preuzimanja.
+- Glavni fajlovi (korak 3): `frontend/src/komponente/MojDanVazduh.jsx` (`BlokVazduh`), `GrafikDana.jsx` (isti grafik kao za struju), `App.css`.
+- Odluke (korak 3):
+  - Grafik vazduha prikazuje samo današnji dan (kao i „najbolji vazduh danas"); prognoza za sjutra postoji u API-ju, ali bi grafik od 48 sati u uskoj kartici bio nečitljiv.
+  - Prošli i tekući sat se određuju po vremenu iz podataka (`sada.vrijeme`), ne po satu na uređaju.
 - Otvoreno pitanje za tim (korak 2): procjena za Srbiju danas preko dana precjenjuje ~25 % (npr. 9 h: procjena 495, izmjereno 361 g/kWh), jer je hidroelektrana danas više nego prosječno u prethodnih 7 dana. Zato je velika brojka (izmjereno 392 g/kWh u 11 h) vidljivo niža od „sada" u utičnici (procjena 499 g/kWh). Moguće rješenje: procjenu pomnožiti faktorom izmjereno/procijenjeno iz posljednjih izmjerenih sati (ne mijenja koji su sati zeleni ni odnos, samo grame). Čeka odluku tima.
 - Popravka usput: test prekidača (`test_kad_entsoe_ne_odgovara_preostali_upiti_se_otkazuju`) je povremeno padao (12 upita umjesto najviše 11): greške su se brojale u glavnoj niti, pa su slobodne niti stizale da pošalju nove upite. Brojanje je premješteno u same niti (pod bravom), pa se prekidač uključi odmah posle 6. greške; test prolazi 25/25 puta sa strožom granicom (najviše 10 upita).
