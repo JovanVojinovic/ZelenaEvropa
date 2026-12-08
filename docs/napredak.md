@@ -612,3 +612,16 @@
   - Zašto intenzitet za Veliku Britaniju računamo sami, a ne uzimamo NESO-ov broj? (uporedivost: isti IPCC faktori i bez uvoza kao za ostale države)
   - Kako se dvije polovine sata svode na jedan sat i zašto se sat sa samo jednom polovinom preskače?
   - Zašto za Veliku Britaniju nema usklađivanja procjene?
+
+## Popravka: prazna mapa na drugom računaru (putanja lokalne baze) – urađeno (2026-12-08)
+- Šta je bilo: na laptopu (novi klon) mapa nije prikazivala godišnje podatke, iako je uvoz upisao 14.707 redova i backend vraćao 200. Odgovori su bili prazni (`vrijednosti: []`, sve države „bez podatka"). Uzrok: u `.env` je `DATABASE_URL=sqlite:///./zelena_evropa.db`, a to je **relativna** putanja, pa zavisi od foldera iz kog se program pokrene. Uvoz je pokrenut iz korijena repozitorijuma i upisao je podatke u `zelena_evropa.db`, a `pokreni.py` podiže backend iz `backend\`, pa je backend koristio drugu bazu, `backend\zelena_evropa.db`, u kojoj nije bilo godišnjih podataka.
+- Šta radi sada: `config.py` relativnu SQLite putanju uvijek veže za korijen repozitorijuma, pa backend, uvoz i skripte koriste istu bazu iz koje god fascikle se pokrenu. Apsolutne putanje i Postgres (Neon) ostaju neizmijenjeni.
+- Glavni fajlovi: `backend/app/config.py` (`_sqlite_od_korijena`), `backend/testovi/test_config.py`.
+- Endpointi: bez izmjena.
+- Provjera „petlje" na frontendu: Chrome bez ekrana, `http://localhost:5173/?drzava=BIH`, 60 sekundi. Svih 15 zahtjeva poslato je u prvoj sekundi i svi su vratili 200, a posle toga nije bilo nijednog. U konzoli nema grešaka. Petlje nema. Duplirani zahtjevi (npr. `/api/drzave/BIH` dvaput) dolaze od React `StrictMode`-a, koji u razvojnom režimu namjerno pokreće efekte dvaput; u verziji za hosting toga nema. Svaki klik na pokazatelj šalje nove zahtjeve za trend i „Vremensku mašinu", pa se dok se klika po praznoj mapi u logu skupi mnogo zahtjeva za istu državu.
+- Ograničenja i poznati problemi: na laptopu je ostao stari fajl `backend\zelena_evropa.db`, koji aplikacija više ne koristi (ne briše se bez pitanja tima). Živi podaci za proteklih 7 dana dopunjavaju se u novu bazu sami pri pokretanju.
+- Testovi: `test_config.py` (relativna putanja ide u korijen; apsolutna, `:memory:` i Postgres ostaju isti). Ukupno 202 testa prolaze.
+- Za odbranu (2–3 stvari):
+  - Zašto relativna putanja u `DATABASE_URL` zavisi od foldera iz kog se pokreće program (trenutni radni direktorijum)?
+  - Zašto je backend vraćao 200 iako podataka nije bilo (prazna lista je ispravan odgovor, a ne greška)?
+  - Zašto React u razvojnom režimu šalje isti zahtjev dvaput (`StrictMode`) i zašto to nije petlja?
