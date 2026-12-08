@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
 import { Line } from 'react-chartjs-2'
-import { CircleCheck, CircleHelp, Clock, ExternalLink, Minus, Target, TrendingDown, TrendingUp } from 'lucide-react'
-import { preuzmi } from '../api'
+import {
+  ChevronRight, CircleCheck, CircleHelp, Clock, ExternalLink, Minus, Target, TrendingDown, TrendingUp,
+} from 'lucide-react'
 import { formatirajBroj, formatirajPp } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
 import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
@@ -103,15 +103,25 @@ function PoredjenjeEu({ eu }) {
   )
 }
 
-export default function PutDo2030({ iso3 }) {
-  const [put, setPut] = useState(null)
-  const [greska, setGreska] = useState(false)
+// Jedan red ispod brojke „Obnovljivi izvori": traka do cilja + oznaka statusa; klik prebacuje na „Put do 2030"
+export function PutRed({ put, naKlik }) {
+  if (!put) return <span className="skeleton skeleton-red" style={{ width: '100%' }} />
+  const imaBrojke = put.cilj && put.posljednja_vrijednost !== null
+  const napredak = imaBrojke ? Math.max(0, Math.min(100, (put.posljednja_vrijednost / put.cilj.vrijednost) * 100)) : 0
+  return (
+    <button type="button" className="put-red" onClick={naKlik}>
+      <span className="put-red-vrh">
+        <span>Put do 2030{put.cilj ? <> · cilj <strong>{formatirajBroj(put.cilj.vrijednost, '%')}</strong></> : ''}</span>
+        <OznakaStatusa status={put.status} />
+      </span>
+      {imaBrojke && <span className="napredak"><i style={{ width: `${napredak}%` }} /></span>}
+      <span className="put-red-dalje">Detalji <ChevronRight size={14} strokeWidth={2} aria-hidden="true" /></span>
+    </button>
+  )
+}
 
-  // Komponenta se ponovo montira za svaku državu (panel ima key), pa se podaci učitavaju jednom
-  useEffect(() => {
-    preuzmi(`/api/drzave/${iso3}/put-do-2030`).then(setPut).catch(() => setGreska(true))
-  }, [iso3])
-
+// Detalji „Puta do 2030" (podatke učitava panel, jer ih koristi i red ispod brojke i pilula)
+export default function PutDo2030({ put, greska }) {
   if (greska) return <section className="podkartica-velika"><p className="poruka-greska">Podaci za „Put do 2030" trenutno nisu dostupni.</p></section>
   if (!put) return <section className="podkartica-velika" aria-busy="true"><span className="skeleton skeleton-grafik" /></section>
 

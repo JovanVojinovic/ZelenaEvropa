@@ -100,8 +100,7 @@ export default function VremenskaMasina({ iso3, pokazatelj }) {
           )}
           <p className="izvor">
             Ilustracija, ne predviđanje: druga država je imala drugačije uslove. Uzor je država koja je od nivoa
-            današnje vrijednosti najviše napredovala u narednih 5–10 godina. Pokazatelj se bira iznad, na grafiku
-            trenda. Izvor: {vm.pokazatelj.izvor}.
+            današnje vrijednosti najviše napredovala u narednih 5–10 godina. Pokazatelj se bira iznad mape. Izvor: {vm.pokazatelj.izvor}.
           </p>
         </>
       )}

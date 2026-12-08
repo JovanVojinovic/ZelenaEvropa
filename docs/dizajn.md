@@ -12,7 +12,7 @@ Uredno, moderno, prozračno. Ozbiljna informativna platforma, ne „eko" plakat.
 - Naslovi sekcija: mali natpis velikim slovima iznad (npr. „INTERAKTIVNA MAPA", „MOJ DAN"), ispod veliki naslov.
 - Kartice sa zaobljenim uglovima, tankom ivicom i mekom sjenkom; unutrašnje „podkartice" sa blažom pozadinom (npr. „vs. prosjek EU", „rang").
 - Segmentni prekidači kao pilule (Godišnje / Sada, filteri vijesti).
-- Mapa lijevo, panel države desno; ispod „Moj dan" kao tri kartice u redu (Struja, Tvoja utičnica, Vazduh).
+- Mapa lijevo, panel države desno (detalji u „Mapa i panel države"); ispod „Moj dan" kao tri kartice u redu (Struja, Tvoja utičnica, Vazduh).
 - Oznake (badge) kao male pilule: status („kasni", „ispunila cilj"), kategorija vazduha, region.
 - Istaknuti blok (npr. „Vremenska mašina") kao tamna kartica sa svijetlim tekstom.
 - Podnožje sa izvorima podataka.
@@ -48,8 +48,28 @@ Pravila:
 
 - Zaobljenja: kartice 16 px, dugmad i polja 12 px, pilule i oznake potpuno zaobljene.
 - Razmaci po skali 4/8/12/16/24/32/48 px; dosta praznog prostora između sekcija.
-- Maksimalna širina sadržaja ~1200 px, centrirano.
+- Širina sadržaja, centrirano: stranica sa mapom je široka, **do ~1600 px**, sa malim bočnim razmakom (16 px); stranice za čitanje (Lekcije, Vijesti) ostaju uže, **~1200 px**, a tekst lekcija **~760 px**.
 - Sjenke meke i slabe u svijetloj temi; u tamnoj umjesto sjenki ivice.
+
+## Mapa i panel države
+
+Raspored:
+- Mapa ~2/3 širine, panel ~1/3 (najmanje ~380, najviše ~460 px). Visina mape popunjava ekran ispod gornje trake i reda sa dugmadima pokazatelja (`calc(100vh − traka − red sa dugmadima)`, najmanje ~560 px). Naslov stranice i dugmad pokazatelja su u jednom redu.
+
+Panel prikazuje samo izabrani pokazatelj:
+- Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost panela; naziv države sa zatvaranjem (X) i dugme „Kviz o ovoj državi" su uvijek vidljivi.
+- Vodoravni izbor iznad mape (CO₂ po stanovniku, Obnovljivi izvori, Otpad, PM2.5, Put do 2030) je **jedini izbor** i određuje i boje mape i sadržaj panela. U panelu nema posebnih kartica ni padajućeg menija za pokazatelj.
+- Sadržaj panela: oznaka regiona, naziv države, opis statusa prema EU skraćen na 1–2 rečenice sa „više", velika brojka sa godinom, „vs. prosjek EU" i „rang", grafik trenda tog pokazatelja (sa „dodaj državu za poređenje") i Vremenska mašina za taj pokazatelj.
+  - Za „Obnovljivi izvori" ispod brojke ide jedan red sa statusom „Put do 2030" (traka + oznaka); klik prebacuje izbor na „Put do 2030".
+  - Za „Put do 2030" panel prikazuje detalje i grafik cilja.
+- Na dnu panela mali red „Ostali pokazatelji": kompaktne pilule sa vrijednošću i ✓/✗; klik prebacuje izbor iznad mape. Bez dugačke liste svih pokazatelja.
+
+Mapa:
+- Legenda je mala zaobljena kartica u donjem lijevom uglu mape, poluprozirna i čitljiva u obje teme. Rečenica o prosjeku EU i izvoru ide sitno ispod mape.
+- Na dugmadima pokazatelja kratki nazivi („CO₂ po stanovniku", „Obnovljivi izvori", „Otpad", „PM2.5", „Put do 2030"); puni naziv u legendi i panelu.
+- Hover: granica države pod mišem jasno podebljana (~2,5–3 px, boja `--text`), crtana kao poseban neinteraktivni sloj u pane-u sa `pointer-events: none`, **bez `bringToFront()`** (premještanje putanja u DOM-u kvari klik i zatvaranje tooltipa). Izabrana država ima drugačiju ivicu od hover-a (deblja, u boji akcenta).
+- Klik na državu: mapa animirano klizi do države (`flyToBounds` sa razmakom, ~0,6 s), sa ograničenim zumom da se vide i susjedi (male države kao Crna Gora ne popunjavaju mapu). Dugme „Cijela Evropa" na mapi i zatvaranje panela vraćaju početni pogled. Uz `prefers-reduced-motion` bez animacije. Učitavanje sa `?drzava=` ne zumira.
+- Najviše jedan otvoren tooltip; klikovi moraju raditi i posle hovera.
 
 ## Tipografija
 
@@ -64,7 +84,8 @@ Pravila:
 - Trake napretka („Put do 2030", utičnica) i stubići (zeleni sati) se „napune" od nule.
 - Grafici koriste ugrađene animacije Chart.js-a.
 - Panel države: pri promjeni države sadržaj se blago zamijeni (fade), bez skakanja rasporeda.
-- Hover: kartica se blago podigne, a dugme ili stavka menija promijeni pozadinu. Država na mapi se pri prelasku istakne (deblja ivica).
+- Hover: kartica se blago podigne, a dugme ili stavka menija promijeni pozadinu. Država na mapi se pri prelasku istakne (deblja ivica u posebnom sloju, vidi „Mapa i panel države").
+- Klik na državu: mapa klizi do nje (~0,6 s).
 - Učitavanje: „skeleton" sive trake umjesto praznog prostora ili okretnog kruga.
 - Trajanje 150–400 ms, `ease-out`. Bez animacija koje se stalno ponavljaju.
 - Poštovati `prefers-reduced-motion`: tada bez pokreta, samo trenutne promjene.
@@ -76,7 +97,7 @@ Jedan set linijskih ikonica (`lucide-react`), iste debljine svuda. Bez emodžija
 
 ## Telefon
 
-- Ispod ~900 px: panel države ide ispod mape; kartice „Moj dan" jedna ispod druge.
+- Ispod ~900 px: panel države ide ispod mape, bez unutrašnjeg skrola (skroluje se stranica); legenda ide ispod mape umjesto preko nje; kartice „Moj dan" jedna ispod druge.
 - Ispod ~640 px: meni u „hamburger" dugme; naslovi manji; dugmad dovoljno velika za prst.
 - Mapa ne smije „hvatati" skrolovanje stranice na telefonu (zumiranje samo dugmadima ili sa dva prsta).
 

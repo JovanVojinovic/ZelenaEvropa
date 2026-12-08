@@ -1,37 +1,58 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import L from 'leaflet'
 import { GeoJSON, MapContainer, Pane } from 'react-leaflet'
+import { Maximize2 } from 'lucide-react'
+import { bezPokreta } from '../pokret'
 import { cssBoja, useTema } from '../tema'
 
 // Na ekranu na dodir mapa se ne pomjera jednim prstom, da ne "hvata" skrolovanje stranice
 // (zumiranje dugmadima ili sa dva prsta)
 const NA_DODIR = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
-// Na uskom ekranu mapa počinje manje uvećana, da se vidi cijela Evropa
-const USKI_EKRAN = typeof window !== 'undefined' && window.innerWidth < 640
 
-// Ivice: izabrana država deblja od države preko koje je miš, da se razlikuju
-const DEBLJINA_IZABRANE = 2.25
-const DEBLJINA_HOVER = 1.5
+// Početni pogled: cijela Evropa sa Islandom i Kiprom (mapa se sama prilagodi veličini okvira)
+const EVROPA = L.latLngBounds([[34, -25], [71.5, 42]])
+// Okvir za zum na državu: dijelovi van Evrope (npr. Svalbard, prekomorski dijelovi) se ne računaju
+const OKVIR_ZUMA = { juz: 33, zapad: -26, sjever: 72, istok: 46 }
+// Zum na državu: najviše ovoliko, da se vide i susjedi (male države ne popune mapu)
+const NAJVECI_ZUM_DRZAVE = 5
+const RAZMAK_ZUMA = [56, 56]
+const TRAJANJE_LETA = 0.6
+
+// Ivice: hover tanji od izabrane; izabrana u boji akcenta, da se razlikuju
+const HOVER = { weight: 2.75, boja: '--text' }
+const IZABRANA = { weight: 3.25, boja: '--accent' }
 // Zaobljeni spojevi i krajevi linija, da ćoškovi ivice (ostrva, razuđene obale) budu glatki
 const GLATKO = { lineJoin: 'round', lineCap: 'round' }
 
-// Poseban sloj (pane) za ivicu izabrane države: iznad država (overlayPane = 400), ispod tooltipova (650).
-// Ne prima miš (pointer-events: none), pa klik i hover idu državi ispod.
+// Posebni slojevi (pane) iznad država (overlayPane = 400), ispod tooltipova (650); ne primaju miš,
+// pa klik i hover idu državi ispod. Ivice se crtaju tu, bez premještanja putanja država (bringToFront).
+const PANE_HOVER = 'hoverDrzava'
 const PANE_IZABRANE = 'izabranaDrzava'
+const STIL_PANE_HOVER = { zIndex: 440, pointerEvents: 'none' }
 const STIL_PANE_IZABRANE = { zIndex: 450, pointerEvents: 'none' }
 
+function uOkviru(b) {
+  return L.latLngBounds(
+    [Math.max(b.getSouth(), OKVIR_ZUMA.juz), Math.max(b.getWest(), OKVIR_ZUMA.zapad)],
+    [Math.min(b.getNorth(), OKVIR_ZUMA.sjever), Math.min(b.getEast(), OKVIR_ZUMA.istok)],
+  )
+}
+
 // bojenje: { kljuc, drzave: { iso3: { boja: ime CSS promjenljive ili null, tooltip: HTML } } }
-// (pravi ga bojenjeMape.js); null dok se podaci učitavaju
-export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik }) {
+// (pravi ga bojenjeMape.js); null dok se podaci učitavaju. children: legenda iznad mape.
+export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, children }) {
   // Boje se čitaju iz CSS promjenljivih, pa se mapa ponovo boji pri promjeni teme
   const tema = useTema()
   const boje = {
     susjed: cssBoja('--mapa-susjed'),
     ivica: cssBoja('--mapa-ivica'),
-    // Ivica izabrane države i hover su boje teksta (u tamnoj temi svijetla)
-    istaknuto: cssBoja('--text'),
+    hover: cssBoja(HOVER.boja),
+    izabrana: cssBoja(IZABRANA.boja),
     bezPodatka: cssBoja('--mapa-bez-podatka'),
     bezPodatkaIvica: cssBoja('--mapa-bez-podatka-ivica'),
   }
+  const [mapa, setMapa] = useState(null)
+  const hoverSloj = useRef(null)
 
   // Sloj država se ne pravi iznova pri izboru države, pa klik uvijek zove posljednju verziju naKlik
   const naKlikRef = useRef(naKlik)
@@ -39,13 +60,36 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik }) {
     naKlikRef.current = naKlik
   }, [naKlik])
 
-  // Samo granica izabrane države, za poseban sloj sa ivicom
   const izabranaGranica = useMemo(
     () => granice?.features.find((f) => f.properties.iso3 === izabranaDrzava) ?? null,
     [granice, izabranaDrzava],
   )
 
-  // Stil država ne zavisi od izabrane države (njena ivica je u posebnom sloju)
+  function cijelaEvropa() {
+    if (!mapa) return
+    if (bezPokreta()) mapa.fitBounds(EVROPA, { animate: false })
+    else mapa.flyToBounds(EVROPA, { duration: TRAJANJE_LETA })
+  }
+
+  // Zatvaranje panela (država više nije izabrana) vraća početni pogled
+  const prethodna = useRef(izabranaDrzava)
+  useEffect(() => {
+    if (prethodna.current && !izabranaDrzava && mapa) {
+      if (bezPokreta()) mapa.fitBounds(EVROPA, { animate: false })
+      else mapa.flyToBounds(EVROPA, { duration: TRAJANJE_LETA })
+    }
+    prethodna.current = izabranaDrzava
+  }, [izabranaDrzava, mapa])
+
+  function skloniHover() {
+    if (hoverSloj.current) {
+      hoverSloj.current.remove()
+      hoverSloj.current = null
+    }
+  }
+  // Novi sloj država (druga tema ili podaci): ukloni stari hover
+  useEffect(() => skloniHover, [bojenje, tema])
+
   function stil(obiljezje) {
     const iso3 = obiljezje.properties.iso3
     if (!iso3) {
@@ -71,27 +115,36 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik }) {
     // Običan tooltip (nije permanent): Leaflet ga otvara na mouseover i zatvara na mouseout
     sloj.bindTooltip(tekst, { sticky: true, className: 'mapa-tooltip' })
     sloj.on({
-      click: () => naKlikRef.current(iso3),
-      // Hover samo mijenja stil, bez premještanja putanje u DOM-u (premještanje je kvarilo klik i mouseout)
-      mouseover: () => sloj.setStyle({ weight: DEBLJINA_HOVER, color: boje.istaknuto, dashArray: null }),
-      mouseout: () => sloj.setStyle(stil(obiljezje)),
+      click: () => {
+        naKlikRef.current(iso3)
+        // Mapa klizi do države (samo na klik; učitavanje sa ?drzava= ne zumira)
+        const okvir = uOkviru(sloj.getBounds())
+        const opcije = { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }
+        if (bezPokreta()) sloj._map?.fitBounds(okvir, { ...opcije, animate: false })
+        else sloj._map?.flyToBounds(okvir, { ...opcije, duration: TRAJANJE_LETA })
+      },
+      // Hover: ivica u posebnom neinteraktivnom sloju; putanje država se ne diraju
+      mouseover: () => {
+        skloniHover()
+        if (!sloj._map) return
+        hoverSloj.current = L.geoJSON(obiljezje, {
+          pane: PANE_HOVER, interactive: false,
+          style: { ...GLATKO, color: boje.hover, weight: HOVER.weight, fill: false },
+        }).addTo(sloj._map)
+      },
+      mouseout: () => skloniHover(),
     })
   }
 
-  const stilIzabrane = {
-    ...GLATKO,
-    color: boje.istaknuto,
-    weight: DEBLJINA_IZABRANE,
-    fill: false,
-    dashArray: null,
-  }
+  const stilIzabrane = { ...GLATKO, color: boje.izabrana, weight: IZABRANA.weight, fill: false, dashArray: null }
 
   return (
     <div className="mapa-okvir">
       <MapContainer
-        center={USKI_EKRAN ? [54, 15] : [53, 14]}
-        zoom={USKI_EKRAN ? 3 : 4}
-        zoomSnap={0.5}
+        ref={setMapa}
+        bounds={EVROPA}
+        boundsOptions={{ padding: [8, 8] }}
+        zoomSnap={0.25}
         minZoom={2.5}
         maxZoom={7}
         scrollWheelZoom={false}
@@ -100,6 +153,7 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik }) {
         className="mapa"
         attributionControl
       >
+        <Pane name={PANE_HOVER} style={STIL_PANE_HOVER} />
         {granice && (
           <GeoJSON
             // ključ mijenja sloj samo kad se promijeni bojenje ili tema (ne pri izboru države)
@@ -122,6 +176,12 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik }) {
           )}
         </Pane>
       </MapContainer>
+
+      <button type="button" className="dugme-mapa cijela-evropa" onClick={cijelaEvropa}>
+        <Maximize2 size={15} strokeWidth={2} aria-hidden="true" /> Cijela Evropa
+      </button>
+      {children}
+
       {!bojenje && (
         <div className="mapa-ucitavanje" role="status">
           <span className="skeleton skeleton-mapa" aria-hidden="true" />

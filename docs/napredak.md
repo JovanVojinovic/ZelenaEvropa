@@ -297,3 +297,31 @@ Trenutno ništa.
 - Provjera: 35 backend testova prolazi (4 nova: granica 3 p.p., „blizu" tačno na granici (procjena 38,0, cilj 41,0), „kasni" malo preko (cilj 41,2), redosljed statusa); lint i build bez grešaka; mapa i kartica provjereni u obje teme.
 - Ograničenja: granica od 3 p.p. je izbor tima (nije iz propisa); piše u legendi.
 - Za odbranu: zašto je korisno razlikovati „blizu cilja" od „kasni" i zašto je granica konstanta na jednom mjestu.
+
+## Novi raspored mape i panela – urađeno (2026-12-08)
+- Šta radi (pravila upisana i u `docs/dizajn.md`, odjeljak „Mapa i panel države"):
+  - Stranica sa mapom je široka (do ~1600 px, bočni razmak 16 px); ostale stranice ostaju ~1200 px (tekst lekcija ~760 px, kad budu napravljene). Naslov i dugmad pokazatelja su u jednom redu.
+  - Mapa ~2/3, panel ~1/3 (380–460 px); obje su iste visine i popunjavaju ekran ispod reda sa dugmadima (najmanje 560 px).
+  - Izbor iznad mape (kratki nazivi: CO₂ po stanovniku, Obnovljivi izvori, Otpad, PM2.5, Put do 2030) je jedini izbor: određuje boje mape i sadržaj panela. Iz panela su uklonjeni padajući meni za grafik i duga lista svih pokazatelja.
+  - Panel: oznaka regiona, naziv, skraćen opis statusa sa „više", velika brojka sa godinom, „vs. prosjek EU" i rang, grafik trenda (sa poređenjem država), Vremenska mašina; za Obnovljive izvore red „Put do 2030" (traka + oznaka, klik prebacuje na „Put do 2030"); za „Put do 2030" detalji i grafik cilja; na dnu pilule „Ostali pokazatelji" (vrijednost i ✓/✗, klik mijenja izbor). Naziv sa X i dugme „Kviz o ovoj državi" (vodi na stranicu „uskoro") uvijek su vidljivi; skroluje se samo sredina panela.
+  - Mapa: legenda kao mala poluprozirna kartica u donjem lijevom uglu; rečenica o prosjeku EU i izvoru sitno ispod mape, uz „Prikaži kao tabelu" (tabela se otvara ispod mape).
+  - Hover: ivica države pod mišem (2,75 px, `--text`) u posebnom neinteraktivnom sloju (pane `hoverDrzava`, `pointer-events: none`), bez `bringToFront()`. Izabrana država: 3,25 px u boji akcenta (pane `izabranaDrzava`).
+  - Klik na državu: mapa klizi do nje (`flyToBounds`, razmak 56 px, najveći zum 5, 0,6 s); dijelovi države van Evrope (npr. Svalbard) ne računaju se u okvir. Dugme „Cijela Evropa" i zatvaranje panela vraćaju početni pogled. Uz `prefers-reduced-motion` bez animacije; učitavanje sa `?drzava=` ne zumira.
+  - Telefon (< 900 px): mapa pa panel ispod, bez unutrašnjeg skrola; legenda ispod mape.
+- Glavni fajlovi: `frontend/src/komponente/Mapa.jsx`, `PanelDrzave.jsx`, `Legenda.jsx`, `LegendaPuta.jsx`, `PutDo2030.jsx` (podatke sada učitava panel; novi `PutRed`), `stranice/StranicaMapa.jsx`, `App.jsx` (širina po stranici), `tekstovi.js` (`KRATKI_NAZIVI`, `PUT_DO_2030`, kratki opisi statusa), `App.css`; `docs/dizajn.md`.
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - Hover i izabrana ivica su posebni slojevi u svojim pane-ovima, jer premještanje putanja u DOM-u (`bringToFront`) kvari `mouseout` i klik u Chrome-u (vidi ispravku 2 gore).
+  - Trend u panelu pamti kod pokazatelja, da se pri promjeni izbora ne prikažu stare serije sa jedinicom novog pokazatelja.
+  - Na telefonu legenda nije preko mape, jer bi pokrila veliki dio male mape.
+- Provjera (8. 12. 2026), Chrome sa prozorom, stvarni događaji miša, obje teme, na 1920×1080, 1366×768 i 390×844:
+  - prelazak mišem preko cijele mape (do 3264 pomjeranja): najviše 1 tooltip i 1 hover-ivica;
+  - hover pa klik na 6 država jedna za drugom (Grčka, Norveška, Crna Gora, Njemačka, Španija, Poljska): ispravna adresa, naslov panela, ivica u boji akcenta, mapa preletjela do države; Crna Gora posle zuma zauzima 4–6 % širine mape na 1920 (13 % na 390), pa se vide susjedi; „Cijela Evropa" posle svakog klika vraća početni pogled;
+  - hover preko 10 država: najviše 1 tooltip; posle izlaska miša 0 tooltipa i 0 hover-ivica;
+  - zatvaranje panela vraća početni pogled;
+  - panel i mapa iste visine (896 px na 1920×1080, 584 px na 1366×768); lint i build bez grešaka.
+- Ograničenja i poznati problemi:
+  - Na 1366×768 u panel stane brojka i početak grafika; ostatak (Vremenska mašina, pilule) se skroluje unutar panela.
+  - Stranica se i dalje skroluje ~130 px zbog podnožja ispod mape (ne zbog panela).
+  - Dugme „Kviz o ovoj državi" vodi na stranicu „uskoro" dok kviz ne bude napravljen.
+- Za odbranu: zašto se ivice crtaju u posebnim pane-ovima; kako `flyToBounds` sa `maxZoom` sprečava da mala država popuni mapu; kako jedan izbor iznad mape upravlja i mapom i panelom.

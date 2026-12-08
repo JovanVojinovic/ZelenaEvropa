@@ -1,3 +1,16 @@
+// Poseban izbor iznad mape: status prema cilju OIE za 2030. (nije pokazatelj iz baze)
+export const PUT_DO_2030 = 'put_do_2030'
+export const POKAZATELJ_PUTA = 'udio_oie_u_bruto_potrosnji'
+
+// Kratki nazivi za dugmad iznad mape i pilule u panelu (puni naziv ide u legendu i panel)
+export const KRATKI_NAZIVI = {
+  co2_po_stanovniku: 'CO₂ po stanovniku',
+  udio_oie_u_bruto_potrosnji: 'Obnovljivi izvori',
+  otpad_po_stanovniku: 'Otpad',
+  izlozenost_pm25: 'PM2.5',
+  [PUT_DO_2030]: 'Put do 2030',
+}
+
 // Status države na „Putu do 2030": naziv, ton (bolje/lošije/neutralno, za boju oznake),
 // boja na mapi (CSS promjenljiva; null = isprekidano kao „nema podatka") i kratko objašnjenje
 export const STATUSI_PUTA = {
@@ -32,6 +45,7 @@ export const VRSTE_CILJA = {
 export const STATUSI = {
   clanica_eu: {
     naziv: 'Članica EU',
+    kratko: 'Obavezuju je Evropski zeleni dogovor i propisi EU o klimi i energiji.',
     tekst:
       'Obavezuju je Evropski zeleni dogovor i propisi EU, uključujući cilj klimatske neutralnosti ' +
       'do 2050. (Evropski zakon o klimi, Uredba (EU) 2021/1119) i zajednički cilj od 42,5 % ' +
@@ -39,6 +53,7 @@ export const STATUSI = {
   },
   zapadni_balkan: {
     naziv: 'Zapadni Balkan',
+    kratko: 'Kandidat ili potencijalni kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
     tekst:
       'Kandidat ili potencijalni kandidat za članstvo u EU. Potpisnica Sofijske deklaracije o ' +
       'Zelenoj agendi za Zapadni Balkan (2020.) i ugovorna strana Energetske zajednice, preko koje ' +
@@ -46,12 +61,14 @@ export const STATUSI = {
   },
   kandidat: {
     naziv: 'Kandidat za članstvo u EU',
+    kratko: 'Kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
     tekst:
       'Ugovorna strana Energetske zajednice: postepeno preuzima pravila EU o energiji i klimi ' +
       'i ima sopstveni cilj obnovljivih izvora za 2030.',
   },
   van_eu: {
     naziv: 'Van EU',
+    kratko: 'Nije članica EU i nema obavezujući cilj u okviru EU ili Energetske zajednice.',
     tekst:
       'Nije članica EU i nema obavezujući cilj u okviru EU ili Energetske zajednice; ima sopstvene ' +
       'nacionalne klimatske ciljeve. Norveška i Island kroz Evropski ekonomski prostor primjenjuju ' +

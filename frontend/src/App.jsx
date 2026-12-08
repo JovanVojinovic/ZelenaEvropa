@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import GornjaTraka from './komponente/GornjaTraka'
 import Podnozje from './komponente/Podnozje'
 import StranicaMapa from './stranice/StranicaMapa'
@@ -16,8 +16,10 @@ const USKORO = [
 ]
 
 export default function App() {
+  // Stranica sa mapom je široka (~1600 px); stranice za čitanje ostaju uže (~1200 px), vidi docs/dizajn.md
+  const { pathname } = useLocation()
   return (
-    <div className="aplikacija">
+    <div className="aplikacija" data-sirina={pathname === '/' ? 'siroko' : 'obicno'}>
       <GornjaTraka />
       <main className="sadrzaj">
         <Routes>

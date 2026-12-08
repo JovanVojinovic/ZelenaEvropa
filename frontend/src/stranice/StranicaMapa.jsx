@@ -3,20 +3,18 @@ import { useSearchParams } from 'react-router-dom'
 import { MousePointerClick, Target } from 'lucide-react'
 import { preuzmi } from '../api'
 import { bojenjePokazatelja, bojenjePuta } from '../bojenjeMape'
+import { KRATKI_NAZIVI, PUT_DO_2030 } from '../tekstovi'
 import Pojava from '../komponente/Pojava'
 import Mapa from '../komponente/Mapa'
-import Legenda from '../komponente/Legenda'
-import LegendaPuta from '../komponente/LegendaPuta'
+import Legenda, { OpisMape } from '../komponente/Legenda'
+import LegendaPuta, { OpisPuta } from '../komponente/LegendaPuta'
 import PanelDrzave from '../komponente/PanelDrzave'
 import TabelaRanga from '../komponente/TabelaRanga'
 import TabelaPuta from '../komponente/TabelaPuta'
 
-// Poseban režim bojenja mape: status prema cilju OIE za 2030.
-const PUT = 'put_do_2030'
-const POKAZATELJ_PUTA = 'udio_oie_u_bruto_potrosnji'
-
 export default function StranicaMapa() {
   const [pokazatelji, setPokazatelji] = useState([])
+  // Jedini izbor na stranici: određuje i boje mape i sadržaj panela (pokazatelj ili „Put do 2030")
   const [izabraniPokazatelj, setIzabraniPokazatelj] = useState(null)
   const [podaciMape, setPodaciMape] = useState(null)
   const [podaciPuta, setPodaciPuta] = useState(null)
@@ -29,7 +27,7 @@ export default function StranicaMapa() {
   const [prikaziTabelu, setPrikaziTabelu] = useState(false)
   const [greska, setGreska] = useState(null)
   const [sporo, setSporo] = useState(false)
-  const rezimPuta = izabraniPokazatelj === PUT
+  const rezimPuta = izabraniPokazatelj === PUT_DO_2030
 
   // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje
   useEffect(() => {
@@ -56,7 +54,7 @@ export default function StranicaMapa() {
 
   useEffect(() => {
     if (!izabraniPokazatelj) return
-    if (izabraniPokazatelj === PUT) {
+    if (izabraniPokazatelj === PUT_DO_2030) {
       preuzmi('/api/put-do-2030')
         .then(setPodaciPuta)
         .catch(() => setGreska('Podaci za „Put do 2030" trenutno nisu dostupni.'))
@@ -75,101 +73,89 @@ export default function StranicaMapa() {
   }, [ucitano, rezimPuta, podaciPuta, podaciMape, nazivi])
 
   const dugmad = pokazatelji.length
-    ? [...pokazatelji.map((p) => ({ kod: p.kod, naziv: p.naziv })), { kod: PUT, naziv: 'Put do 2030', ikona: true }]
+    ? [...pokazatelji.map((p) => ({ kod: p.kod, naziv: p.naziv })), { kod: PUT_DO_2030, naziv: 'Put do 2030', ikona: true }]
     : []
 
   return (
-    <>
-      <Pojava className="naslov-stranice">
-        <div className="natpis">Interaktivna mapa</div>
-        <h1>Gdje je tvoja država na putu ka zelenoj Evropi?</h1>
-        <p className="podnaslov">
-          {rezimPuta
-            ? 'Boja pokazuje da li država stiže svoj cilj obnovljivih izvora za 2030. Klikni na državu za detalje.'
-            : 'Boja pokazuje koliko je država bolja ili lošija od prosjeka EU. Klikni na državu za detalje.'}
-        </p>
-      </Pojava>
-
-      <Pojava red={1} className="kontrole">
+    <div className="stranica-mapa">
+      <Pojava className="zaglavlje-mape">
+        <div className="naslov-mape">
+          <div className="natpis">Interaktivna mapa</div>
+          <h1>Gdje je tvoja država na putu ka zelenoj Evropi?</h1>
+        </div>
         <div className="segmenti" role="group" aria-label="Šta mapa prikazuje">
           {dugmad.length === 0 && !greska
-            ? [0, 1, 2, 3].map((i) => <span key={i} className="skeleton skeleton-pilula" />)
+            ? [0, 1, 2, 3, 4].map((i) => <span key={i} className="skeleton skeleton-pilula" />)
             : dugmad.map((d) => (
               <button
                 key={d.kod}
                 type="button"
                 className={d.kod === izabraniPokazatelj ? 'aktivno' : ''}
                 aria-pressed={d.kod === izabraniPokazatelj}
+                title={d.naziv}
                 onClick={() => setIzabraniPokazatelj(d.kod)}
               >
                 {d.ikona && <Target size={15} strokeWidth={2} aria-hidden="true" />}
-                {d.naziv}
+                {KRATKI_NAZIVI[d.kod] ?? d.naziv}
               </button>
             ))}
         </div>
       </Pojava>
 
       {greska && <p className="poruka poruka-greska" role="alert">{greska}</p>}
-      {sporo && !podaciMape && !greska && (
-        <p className="poruka" role="status">
-          Server se pokreće, prvo učitavanje može trajati do jednog minuta…
-        </p>
+      {sporo && !ucitano && !greska && (
+        <p className="poruka" role="status">Server se pokreće, prvo učitavanje može trajati do jednog minuta…</p>
       )}
 
       <div className="mapa-raspored">
-        <Pojava red={2} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
-          <Mapa
-            granice={granice}
-            bojenje={bojenje}
-            izabranaDrzava={izabranaDrzava}
-            naKlik={setIzabranaDrzava}
-          />
-          <div className="mapa-dno">
-            {!ucitano && <LegendaSkeleton />}
+        <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
+          <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}>
             {ucitano && (rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
+          </Mapa>
+          <div className="mapa-opis">
+            <p className="izvor">
+              {ucitano && (rezimPuta ? <OpisPuta podaci={podaciPuta} /> : <OpisMape podaci={podaciMape} />)}
+            </p>
             {ucitano && (
-              <div className="tabela-prekidac">
-                <button type="button" className="dugme-link" onClick={() => setPrikaziTabelu(!prikaziTabelu)}>
-                  {prikaziTabelu ? 'Sakrij tabelu' : 'Prikaži kao tabelu'}
-                </button>
-                {prikaziTabelu && (rezimPuta
-                  ? <TabelaPuta podaci={podaciPuta} naKlik={setIzabranaDrzava} />
-                  : <TabelaRanga podaci={podaciMape} naKlik={setIzabranaDrzava} />)}
-              </div>
+              <button type="button" className="dugme-link mali" onClick={() => setPrikaziTabelu(!prikaziTabelu)}
+                aria-expanded={prikaziTabelu}>
+                {prikaziTabelu ? 'Sakrij tabelu' : 'Prikaži kao tabelu'}
+              </button>
             )}
           </div>
         </Pojava>
 
-        <Pojava red={3} kao="aside" className="panel-kolona">
+        <Pojava red={2} kao="aside" className="panel-kolona">
           {izabranaDrzava ? (
             <PanelDrzave
               key={izabranaDrzava}
               iso3={izabranaDrzava}
-              pokazatelj={rezimPuta ? POKAZATELJ_PUTA : izabraniPokazatelj}
+              pokazatelj={izabraniPokazatelj}
+              naIzbor={setIzabraniPokazatelj}
               naZatvori={() => setIzabranaDrzava(null)}
             />
           ) : (
             <div className="kartica panel panel-prazan">
-              <span className="prazan-ikona" aria-hidden="true"><MousePointerClick size={22} strokeWidth={2} /></span>
-              <h2>Izaberi državu</h2>
-              <p className="sporedno">
-                Klikni na državu na mapi da vidiš njene brojke, poređenje sa prosjekom EU, put do cilja za 2030.
-                i trend kroz godine.
-              </p>
+              <div className="panel-tijelo">
+                <span className="prazan-ikona" aria-hidden="true"><MousePointerClick size={22} strokeWidth={2} /></span>
+                <h2>Izaberi državu</h2>
+                <p className="sporedno">
+                  Klikni na državu na mapi da vidiš izabrani pokazatelj, poređenje sa prosjekom EU, trend kroz
+                  godine i Vremensku mašinu. Pokazatelj biraš iznad mape.
+                </p>
+              </div>
             </div>
           )}
         </Pojava>
       </div>
-    </>
-  )
-}
 
-function LegendaSkeleton() {
-  return (
-    <div className="legenda" aria-hidden="true">
-      <span className="skeleton skeleton-red" style={{ width: '40%' }} />
-      <span className="skeleton skeleton-red" style={{ width: '90%' }} />
-      <span className="skeleton skeleton-red" style={{ width: '70%' }} />
+      {ucitano && prikaziTabelu && (
+        <section className="kartica tabela-kartica" aria-label="Tabela">
+          {rezimPuta
+            ? <TabelaPuta podaci={podaciPuta} naKlik={setIzabranaDrzava} />
+            : <TabelaRanga podaci={podaciMape} naKlik={setIzabranaDrzava} />}
+        </section>
+      )}
     </div>
   )
 }
