@@ -23,6 +23,7 @@
 
 ## Tim mora dopuniti
 
+- **Vijesti za Njemačku:** oko 22. 12. 2026. provjeriti `/api/vijesti?drzava=DEU`; ako je i dalje skoro nula, razmotriti njemačko izdanje Euractiv-a (traži njemačke riječi u filteru tema).
 - **Provjeriti emisione faktore u originalnom IPCC PDF-u.** Vrijednosti u `data/emisioni_faktori.csv` (medijane životnog ciklusa) su prepisane iz reprodukcije tabele IPCC AR5 WGIII, Annex III, Tabela A.III.2 (str. 1335) na Wikipediji, jer se originalni PDF nije mogao automatski pročitati. Tim treba da uporedi brojeve sa PDF-om: https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf
 
 ---
@@ -721,8 +722,23 @@
   - Oznaka jezika „CG" za crnogorski (kod `cnr`); puni naziv („na crnogorskom") je u opisu za čitač ekrana i u oblačiću.
 - Ograničenja: „prije 3 h" se računa po satu na računaru korisnika; neki izvori (EEA, Agencija) objavljuju samo datum, pa je vrijeme ponoć; grupa „Evropa" uključuje i vijesti bez ijedne države (opšte vijesti o EU).
 
+### Dopuna: naslovi koji nisu vijesti
+- Šta radi: specijalizovani izvori (Ozon, Agencija, Green Home) objavljuju i javne pozive, čestitke i oglase. Naslovi koji odgovaraju obrascima iz `data/vijesti_preskoci.csv` se preskaču za sve izvore, bez razlike velikih i malih slova. Pri osvježavanju se iz baze brišu i ranije preuzete vijesti sa takvim naslovom, pa dopuna liste važi odmah.
+- Lista: javni poziv, srećan/srećn*, čestitk*, čestita*, radno mjesto (i padeži), vacancy, job offer, job opening, we are hiring (bilo gdje u naslovu); poziv, konkurs, tender, oglas, nabavka, call for, invitation to tender (**samo na početku naslova**, kolona `gdje = pocetak`).
+- Odluke:
+  - „job" sam nije na listi: izbacio bi EEA vijest „Clean energy technologies are driving job creation in the EU". Umjesto toga „job offer", „job opening", „vacancy".
+  - „tender", „konkurs", „poziv", „call for" samo na početku naslova: oglas izgleda kao „Tender za nabavku…", „POZIV za učešće…", a vijest kao „EPCG raspisala tender za solarnu elektranu", „Montenegro launches tender for solar plant", „NGOs call for coal exit".
+  - Obrasci se gledaju samo u naslovu (u opisu vijesti često piše „poziv" ili „tender" i kad je to prava vijest).
+- Rezultat lokalno (8. 12. 2026): uklonjene 4 vijesti, sve crnogorske; ukupno 76 → 72, Crna Gora 26 → 22:
+  - Ozon: „Srećan Svjetski dan volontera/ki"
+  - Agencija: „JAVNI POZIV za angažovanje pravnog eksperta za izradu Nacrta zakona o zaštiti zemljišta…"
+  - Ozon: „Poziv medijima da isprate regionalnu radionicu u Podgorici…" (najava događaja; izvještaj sa radionice „Budući pravnici iz tri zemlje u Podgorici…" ostaje)
+  - Ozon: „POZIV za učešće u LAG-u Gorska Vila"
+- Glavni fajlovi: `data/vijesti_preskoci.csv`, `backend/app/servisi/vijesti.py` (`obrazac_preskoka`, `nije_vijest`), `backend/app/osvjezavanje.py` (`ukloni_preskocene`), `backend/app/modeli.py` (`VijestPreskok`), `backend/testovi/test_vijesti_preskoci.py` (15 naslova koji se preskaču, 9 koji ostaju, preskakanje pri preuzimanju i brisanje iz baze).
+- Njemačka: 0 vijesti je posljedica izvora (EK i EEA pišu o cijeloj EU; Euractiv-ove vijesti o Njemačkoj u prvim danima nisu bile o temi), feedovi rade. Clean Energy Wire je provjeren kao zamjena i odbijen (1 vijest u 60 dana). **Provjeriti broj vijesti za Njemačku za 1–2 sedmice** (oko 22. 12. 2026).
+
 ### Korak 4: provjera
-- Testovi (pytest, ukupno 269):
+- Testovi (pytest, ukupno 296 posle dopune):
   - `test_vijesti_oznacavanje.py`: prepoznavanje država (14 primjera) i lažni pogoci (14: Georgia Power, Atlanta, Australia, Brussels, Paris Agreement, Western Macedonia, malta, poljski…), crnogorski izvor bez države → Crna Gora, redosljed grupa, ponovno označavanje u bazi.
   - `test_vijesti_obrada.py`: čišćenje HTML-a i WordPress podnožja, emodži, skraćivanje, duplikati po linku i po naslovu (i protiv vijesti u bazi), filter tema, datumi.
   - `test_vijesti_api.py` (novo): `GET /api/vijesti` na probnoj bazi u memoriji: redosljed Crna Gora → Zapadni Balkan → Evropa i po datumu, filter po državi, `novih_7_dana`, stranice (`limit`/`offset`), država bez vijesti, 404 za nepoznatu državu.

@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.db import SesijaLokalna
 from app.modeli import (
     Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest, VijestDrzava,
-    VijestKljucnaRijec, VijestTema,
+    VijestKljucnaRijec, VijestPreskok, VijestTema,
 )
 from app.preuzimanje import energinet, entsoe, neso, openmeteo, rss
 from app.servisi import vijesti as sv
@@ -416,6 +416,18 @@ def oznaci_vijesti(sesija: Session) -> int:
     return len(veze)
 
 
+def ukloni_preskocene(sesija, obrazac_presk) -> int:
+    """Briše ranije preuzete vijesti čiji naslov odgovara obrascima iz data/vijesti_preskoci.csv
+    (da dopuna liste važi i za vijesti koje su već u bazi). Vraća broj obrisanih."""
+    if not obrazac_presk:
+        return 0
+    ids = [i for i, naslov in sesija.execute(select(Vijest.id, Vijest.naslov)) if sv.nije_vijest(obrazac_presk, naslov)]
+    if ids:
+        sesija.execute(delete(VijestDrzava).where(VijestDrzava.vijest_id.in_(ids)))
+        sesija.execute(delete(Vijest).where(Vijest.id.in_(ids)))
+    return len(ids)
+
+
 def osvjezi_vijesti() -> str:
     """Preuzima sve RSS izvore iz baze (paralelno), upisuje nove vijesti i briše starije od 60 dana.
 
@@ -430,6 +442,7 @@ def osvjezi_vijesti() -> str:
         with SesijaLokalna() as s:
             izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
             obrazac_teme = sv.spoji_obrasce(list(s.scalars(select(VijestTema.izraz))))
+            obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
             poznati_linkovi = set(s.scalars(select(Vijest.link)))
             poznati_kljucevi = set(s.scalars(select(Vijest.naslov_kljuc)))
 
@@ -450,18 +463,21 @@ def osvjezi_vijesti() -> str:
                     continue
                 uspjelih += 1
                 redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
-                                         poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada)
+                                         poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada,
+                                         obrazac_presk=obrazac_presk)
                 if redovi:
                     s.execute(insert(Vijest), redovi)
                 novih[naziv] = len(redovi)
             if uspjelih:
                 s.execute(delete(Vijest).where(Vijest.objavljeno < sada - timedelta(days=sv.CUVAJ_DANA)))
+            preskocenih = ukloni_preskocene(s, obrazac_presk)
             oznaci_vijesti(s)
             s.commit()
             ukupno = s.scalar(select(func.count()).select_from(Vijest))
 
         izvjestaj = (f"vijesti: {uspjelih}/{len(izvori)} izvora, novih {sum(novih.values())} "
-                     f"({', '.join(f'{k} {v}' for k, v in novih.items() if v) or '-'}), ukupno {ukupno}; "
+                     f"({', '.join(f'{k} {v}' for k, v in novih.items() if v) or '-'}), ukupno {ukupno}"
+                     f"{f', uklonjeno ranijih koje nisu vijesti {preskocenih}' if preskocenih else ''}; "
                      f"greške ({len(greske)}): {'; '.join(greske) or '-'}; "
                      f"trajanje {(sada_utc() - sada).total_seconds():.0f} s")
         _zabiljezi(VIJESTI, uspjeh=sada if uspjelih else None, poruka=izvjestaj)

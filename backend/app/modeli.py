@@ -211,6 +211,15 @@ class VijestTema(Baza):
     izraz: Mapped[str] = mapped_column(String(100), primary_key=True)
 
 
+class VijestPreskok(Baza):
+    """Obrazac naslova koji nije vijest (data/vijesti_preskoci.csv): javni poziv, tender, čestitka, oglas za posao.
+    Važi za sve izvore, bez razlike velikih i malih slova; `samo_na_pocetku` = samo kad naslov tako počinje."""
+    __tablename__ = "vijesti_preskoci"
+
+    izraz: Mapped[str] = mapped_column(String(100), primary_key=True)
+    samo_na_pocetku: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class Vijest(Baza):
     """Vijest iz RSS-a: samo naslov, kratak opis, link, izvor i datum (nikad cijeli tekst članka)."""
     __tablename__ = "vijesti"

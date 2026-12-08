@@ -1,0 +1,21 @@
+izraz,gdje,napomena
+javni poziv*,bilo_gdje,"oglasi i pozivi institucija (npr. „JAVNI POZIV za angažovanje pravnog eksperta"")"
+srećan,bilo_gdje,"čestitke (npr. „Srećan Svjetski dan volontera/ki"")"
+srećn*,bilo_gdje,"srećna, srećno, srećni"
+čestitk*,bilo_gdje,čestitka
+čestita*,bilo_gdje,"čestitamo, čestita"
+radno mjesto,bilo_gdje,oglas za posao
+radna mjesta,bilo_gdje,oglas za posao
+radnog mjesta,bilo_gdje,oglas za posao
+vacanc*,bilo_gdje,"vacancy, vacancies"
+job offer*,bilo_gdje,"samo „job offer"": „job" sam ostaje (npr. EEA „…driving job creation"" je vijest)"
+job opening*,bilo_gdje,oglas za posao
+we are hiring,bilo_gdje,oglas za posao
+we're hiring,bilo_gdje,oglas za posao
+poziv*,pocetak,"„Poziv medijima…"", „POZIV za učešće…""; u sredini naslova može biti vijest („Vlada uputila poziv…"")"
+konkurs*,pocetak,"„Konkurs za…""; u sredini može biti vijest"
+tender*,pocetak,"„Tender za nabavku…""; „EPCG raspisala tender za solarnu elektranu"" je vijest"
+oglas*,pocetak,"„Oglas za…"""
+nabavk*,pocetak,"„Nabavka…"" (javne nabavke)"
+call for,pocetak,"„Call for applications…""; „NGOs call for coal exit"" je vijest"
+invitation to tender,pocetak,javna nabavka

@@ -117,6 +117,24 @@ def spoji_obrasce(izrazi: list[str]) -> re.Pattern | None:
     return re.compile("|".join(obrazac(i) for i in izrazi))
 
 
+def obrazac_preskoka(preskoci: list[tuple[str, bool]]) -> re.Pattern | None:
+    """Obrasci naslova koji nisu vijesti (data/vijesti_preskoci.csv) -> jedan regularni izraz.
+
+    Bez razlike velikih i malih slova („JAVNI POZIV" = „Javni poziv"); izraz sa `samo_na_pocetku`
+    pogađa samo kad naslov njime počinje („Tender za nabavku…" da, „EPCG raspisala tender…" ne).
+    """
+    dijelovi = []
+    for izraz, samo_na_pocetku in preskoci:
+        if izraz and izraz.strip():
+            o = obrazac(izraz.strip().lower())
+            dijelovi.append(rf"^\W*{o}" if samo_na_pocetku else o)
+    return re.compile("|".join(dijelovi), re.IGNORECASE) if dijelovi else None
+
+
+def nije_vijest(obrazac_presk: re.Pattern | None, naslov: str) -> bool:
+    return bool(obrazac_presk and obrazac_presk.search(_priprema_teksta(naslov)))
+
+
 def sadrzi(obrazac_teme: re.Pattern | None, tekst: str) -> bool:
     return bool(obrazac_teme and obrazac_teme.search(_priprema_teksta(tekst)))
 
@@ -124,10 +142,12 @@ def sadrzi(obrazac_teme: re.Pattern | None, tekst: str) -> bool:
 # ---------- Nove vijesti iz jednog feeda ----------
 
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
-                 poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime) -> list[dict]:
+                 poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
+                 obrazac_presk: re.Pattern | None = None) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
 
-    Preskače se: naslov koji je samo datum, vijest starija od 60 dana, vijest iz opšteg izvora koja ne
+    Preskače se: naslov koji je samo datum, naslov koji nije vijest (javni poziv, tender, čestitka, oglas
+    za posao: `obrazac_presk`), vijest starija od 60 dana, vijest iz opšteg izvora koja ne
     prođe filter tema, i duplikat (isti link bez utm_ parametara ILI isti naslov bez velikih slova,
     dijakritika i interpunkcije, iz bilo kog izvora). `poznati_*` se dopunjavaju, pa se duplikati
     prepoznaju i unutar istog osvježavanja.
@@ -136,7 +156,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
     redovi = []
     for s in stavke:
         naslov = ocisti_html(s.naslov)
-        if not naslov or naslov_je_datum(naslov):
+        if not naslov or naslov_je_datum(naslov) or nije_vijest(obrazac_presk, naslov):
             continue
         link = ocisti_link(s.link)
         if len(link) > 1000:

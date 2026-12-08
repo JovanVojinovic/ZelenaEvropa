@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import PUTANJA_DATA
 from app.db import Baza, engine
-from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Uredjaj, VijestKljucnaRijec, VijestTema
+from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Uredjaj, VijestKljucnaRijec, VijestPreskok, VijestTema
 from app.pokazatelji import POKAZATELJI, REDOSLJED_MAPE
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,18 @@ def ucitaj_rss_izvore_iz_csv() -> list[dict]:
 def ucitaj_teme_vijesti_iz_csv() -> list[dict]:
     """Izrazi za filter tema (vijesti iz opštih izvora)."""
     return [dict(izraz=r["izraz"].strip()) for r in _procitaj("vijesti_teme.csv") if r["izraz"].strip()]
+
+
+def ucitaj_preskoke_vijesti_iz_csv() -> list[dict]:
+    """Obrasci naslova koji nisu vijesti (gdje: pocetak / bilo_gdje)."""
+    redovi = []
+    for r in _procitaj("vijesti_preskoci.csv"):
+        gdje = r["gdje"].strip() or "bilo_gdje"
+        if gdje not in ("pocetak", "bilo_gdje"):
+            raise ValueError(f"vijesti_preskoci.csv: nepoznato „gdje\" = {gdje} ({r['izraz']})")
+        if r["izraz"].strip():
+            redovi.append(dict(izraz=r["izraz"].strip(), samo_na_pocetku=gdje == "pocetak"))
+    return redovi
 
 
 def ucitaj_kljucne_rijeci_iz_csv() -> list[dict]:
@@ -162,7 +174,7 @@ def sinhronizuj_referentne_tabele(sesija: Session) -> None:
     # Male tabele za žive podatke se upisuju iznova, da red obrisan iz CSV-a nestane i iz baze
     for model, redovi in ((Grad, ucitaj_gradove_iz_csv()), (EmisioniFaktor, ucitaj_emisione_faktore_iz_csv()),
                           (Uredjaj, ucitaj_uredjaje_iz_csv()), (AqiSavjet, ucitaj_aqi_savjete_iz_csv()),
-                          (RssIzvor, ucitaj_rss_izvore_iz_csv()), (VijestTema, ucitaj_teme_vijesti_iz_csv()),
+                          (RssIzvor, ucitaj_rss_izvore_iz_csv()), (VijestTema, ucitaj_teme_vijesti_iz_csv()), (VijestPreskok, ucitaj_preskoke_vijesti_iz_csv()),
                           (VijestKljucnaRijec, ucitaj_kljucne_rijeci_iz_csv())):
         sesija.execute(delete(model))
         sesija.add_all(model(**r) for r in redovi)
