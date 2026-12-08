@@ -1,5 +1,7 @@
 """Tabele baze."""
-from sqlalchemy import Boolean, Float, Integer, String, UniqueConstraint, Index
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Float, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Baza
@@ -18,6 +20,8 @@ class Drzava(Baza):
     ne_a3: Mapped[str] = mapped_column(String(4))  # Natural Earth ADM0_A3
     eic: Mapped[str | None] = mapped_column(String(20), nullable=True)  # ENTSO-E
     status: Mapped[str] = mapped_column(String(20))  # clanica_eu / zapadni_balkan / kandidat / van_eu
+    # IANA vremenska zona (npr. Europe/Podgorica): „danas" i prikaz vremena po lokalnom vremenu države
+    vremenska_zona: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class Pokazatelj(Baza):
@@ -64,3 +68,117 @@ class GodisnjaVrijednost(Baza):
     vrijednost: Mapped[float] = mapped_column(Float)
     jedinica: Mapped[str] = mapped_column(String(32))
     izvor: Mapped[str] = mapped_column(String(256))
+
+
+# ---------- Ručne tabele za žive podatke (iz data/*.csv) ----------
+
+class Grad(Baza):
+    """Grad za vazduh (data/gradovi.csv): glavni gradovi svih država i 4–6 gradova po državi Zapadnog Balkana."""
+    __tablename__ = "gradovi"
+
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)
+    naziv: Mapped[str] = mapped_column(String(64), primary_key=True)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    glavni_grad: Mapped[bool] = mapped_column(Boolean)
+    izvor: Mapped[str] = mapped_column(String(256))
+
+
+class EmisioniFaktor(Baza):
+    """Emisioni faktor po vrsti izvora struje (ENTSO-E šifra, npr. B02 = lignit), g CO₂e/kWh životnog ciklusa."""
+    __tablename__ = "emisioni_faktori"
+
+    izvor_energije: Mapped[str] = mapped_column(String(4), primary_key=True)
+    naziv: Mapped[str] = mapped_column(String(64))
+    g_co2_po_kwh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # ukljucen = False: izvor se ne računa ni u intenzitet ni u udio OIE (skladištenje, reverzibilne HE)
+    ukljucen: Mapped[bool] = mapped_column(Boolean)
+    obnovljiv: Mapped[bool] = mapped_column(Boolean)
+    izvor: Mapped[str] = mapped_column(String(512))
+    pretpostavka: Mapped[str] = mapped_column(String(512))
+
+
+class Uredjaj(Baza):
+    """Radnja za „Tvoja utičnica sada" (data/uredjaji.csv): potrošnja struje u kWh, sa izvorom."""
+    __tablename__ = "uredjaji"
+
+    kod: Mapped[str] = mapped_column(String(32), primary_key=True)
+    naziv: Mapped[str] = mapped_column(String(64))
+    potrosnja_kwh: Mapped[float] = mapped_column(Float)
+    opis: Mapped[str] = mapped_column(String(256))
+    izvor: Mapped[str] = mapped_column(String(512))
+    link: Mapped[str] = mapped_column(String(256))
+    redosljed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AqiSavjet(Baza):
+    """Kategorija evropskog indeksa kvaliteta vazduha sa granicama i savjetom EEA (data/aqi_savjeti.csv)."""
+    __tablename__ = "aqi_savjeti"
+
+    kategorija: Mapped[int] = mapped_column(Integer, primary_key=True)
+    naziv: Mapped[str] = mapped_column(String(32))
+    aqi_od: Mapped[float] = mapped_column(Float)
+    aqi_do: Mapped[float | None] = mapped_column(Float, nullable=True)  # None = bez gornje granice
+    savjet_opsta_populacija: Mapped[str] = mapped_column(String(512))
+    savjet_osjetljive_grupe: Mapped[str] = mapped_column(String(512))
+    izvor: Mapped[str] = mapped_column(String(512))
+    izvor_granica: Mapped[str] = mapped_column(String(512))
+
+
+# ---------- Živi podaci (po satu, vremena u UTC; čuva se samo ~10 dana) ----------
+
+class StrujaProizvodnja(Baza):
+    """Stvarna proizvodnja struje po izvoru, prosjek MW u satu (= MWh u tom satu). ENTSO-E A75."""
+    __tablename__ = "struja_proizvodnja"
+    __table_args__ = (
+        UniqueConstraint("iso3", "vrijeme", "izvor_energije", name="uq_struja_proizvodnja"),
+        Index("ix_struja_proizvodnja_drzava_vrijeme", "iso3", "vrijeme"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    iso3: Mapped[str] = mapped_column(String(8))
+    vrijeme: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # početak sata, UTC
+    izvor_energije: Mapped[str] = mapped_column(String(4))  # ENTSO-E psrType, npr. B16
+    mw: Mapped[float] = mapped_column(Float)
+
+
+class StrujaPrognoza(Baza):
+    """Prognoza za dan unaprijed po satu: potrošnja, sunce, vjetar na kopnu, vjetar na moru (MW). ENTSO-E A65/A69."""
+    __tablename__ = "struja_prognoza"
+    __table_args__ = (
+        UniqueConstraint("iso3", "vrijeme", "vrsta", name="uq_struja_prognoza"),
+        Index("ix_struja_prognoza_drzava_vrijeme", "iso3", "vrijeme"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    iso3: Mapped[str] = mapped_column(String(8))
+    vrijeme: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    vrsta: Mapped[str] = mapped_column(String(16))  # potrosnja / sunce / vjetar_kopno / vjetar_more
+    mw: Mapped[float] = mapped_column(Float)
+
+
+class VazduhPoSatu(Baza):
+    """Kvalitet vazduha po satu za grad (Open-Meteo, model CAMS Europe ~11 km): prošli sati i prognoza."""
+    __tablename__ = "vazduh_po_satu"
+    __table_args__ = (
+        UniqueConstraint("iso3", "grad", "vrijeme", name="uq_vazduh"),
+        Index("ix_vazduh_grad_vrijeme", "iso3", "grad", "vrijeme"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    iso3: Mapped[str] = mapped_column(String(8))
+    grad: Mapped[str] = mapped_column(String(64))
+    vrijeme: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    european_aqi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pm2_5: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pm10: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class Osvjezavanje(Baza):
+    """Stanje osvježavanja po izvoru (struja, vazduh): kad je posljednji put pokušano i kad je uspjelo."""
+    __tablename__ = "osvjezavanja"
+
+    izvor: Mapped[str] = mapped_column(String(16), primary_key=True)
+    posljednji_pokusaj: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    posljednji_uspjeh: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    poruka: Mapped[str] = mapped_column(String(1024), default="")

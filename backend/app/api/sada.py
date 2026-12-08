@@ -1,0 +1,240 @@
+"""Rute: režim „Sada" na mapi i u panelu države (struja i vazduh uživo), gradovi i stanje osvježavanja.
+
+Sve se čita iz baze. Ako su podaci stariji od 1 sata, osvježavanje se pokreće u pozadini, a odgovor
+odmah sadrži posljednje sačuvane podatke i vrijeme ažuriranja.
+"""
+from datetime import timedelta
+from enum import Enum
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.drzave import nadji_drzavu
+from app.api.sheme import (
+    AzuriranoOdgovor, GradOdgovor, IzvorStrujeOdgovor, KategorijaVazduhaOdgovor, MjeraStrujeOdgovor,
+    PokazateljSadaOdgovor, ProsjekEuSadaOdgovor, SadaDrzavaOdgovor, SadaMapaOdgovor, StanjeOsvjezavanjaOdgovor,
+    StrujaDrzaveOdgovor, TackaVazduhaOdgovor, VazduhDrzaveOdgovor, VazduhSataOdgovor, VrijednostSadaOdgovor,
+)
+from app.citanje_zivih import (
+    ZASTARJELO_SATI, SatVazduha, mjere_svih, nazivi_izvora, sati_proizvodnje, u_kategorije, ucitaj_faktore,
+    ucitaj_kategorije, vazduh_grada, vazduh_u_satu, zastarjelo,
+)
+from app.db import daj_sesiju
+from app.modeli import Drzava, Grad
+from app.osvjezavanje import FUNKCIJE, STRUJA, VAZDUH, pokreni_ako_zastarjelo, radi, stanje_osvjezavanja
+from app.servisi.struja import Mjera, izracunaj_mjeru, prosjek_eu, serija_mjera
+from app.servisi.vazduh import kategorija_za
+from app.vrijeme import pocetak_sata, sada_utc, utc
+
+ruter = APIRouter(prefix="/api", tags=["podaci uživo"])
+
+IZVOR_STRUJE = ("ENTSO-E Transparency Platform (stvarna proizvodnja po izvorima, po satu); emisioni faktori: "
+                "medijane životnog ciklusa IPCC AR5 (data/emisioni_faktori.csv)")
+NAPOMENA_STRUJE = ("Računa se samo proizvodnja u državi, bez uvoza i izvoza struje. Reverzibilne hidroelektrane i "
+                   "baterije nisu uračunate. Neke države ne prijavljuju sve izvore (npr. Crna Gora sunce, Srbija vjetar).")
+IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
+NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
+                    "može biti potcijenjeno.")
+
+
+class PokazateljSada(str, Enum):
+    oie = "oie"
+    intenzitet = "intenzitet"
+    vazduh = "vazduh"
+
+
+POKAZATELJI_SADA = {
+    PokazateljSada.oie: PokazateljSadaOdgovor(
+        kod="oie", naziv="Udio OIE u struji sada", jedinica="%", vece_je_bolje=True, izvor=IZVOR_STRUJE,
+        opis="Udio obnovljivih izvora (voda, vjetar, sunce, biomasa, geotermalna) u proizvodnji struje u "
+             "posljednjem izmjerenom satu."),
+    PokazateljSada.intenzitet: PokazateljSadaOdgovor(
+        kod="intenzitet", naziv="Ugljenični intenzitet struje sada", jedinica="g CO₂/kWh", vece_je_bolje=False,
+        izvor=IZVOR_STRUJE,
+        opis="Koliko grama CO₂ (ekvivalenta, životni ciklus) nastaje po kWh proizvedene struje u posljednjem "
+             "izmjerenom satu: Σ(proizvodnja izvora × emisioni faktor) / ukupna proizvodnja."),
+    PokazateljSada.vazduh: PokazateljSadaOdgovor(
+        kod="vazduh", naziv="Kvalitet vazduha sada (glavni grad)", jedinica="EAQI", vece_je_bolje=False,
+        izvor=IZVOR_VAZDUHA,
+        opis="Evropski indeks kvaliteta vazduha (EEA) u glavnom gradu za tekući sat. " + NAPOMENA_VAZDUHA),
+}
+
+
+def azurirano(sesija: Session) -> AzuriranoOdgovor:
+    stanje = stanje_osvjezavanja(sesija)
+
+    def uspjeh(izvor):
+        r = stanje.get(izvor)
+        return utc(r.posljednji_uspjeh) if r and r.posljednji_uspjeh else None
+    return AzuriranoOdgovor(struja=uspjeh(STRUJA), vazduh=uspjeh(VAZDUH))
+
+
+def kategorije_odgovor(savjeti) -> list[KategorijaVazduhaOdgovor]:
+    return [KategorijaVazduhaOdgovor(kategorija=s.kategorija, naziv=s.naziv, aqi_od=s.aqi_od, aqi_do=s.aqi_do)
+            for s in savjeti]
+
+
+def vazduh_odgovor(s: SatVazduha | None, kategorije) -> VazduhSataOdgovor | None:
+    if s is None:
+        return None
+    k = kategorija_za(s.european_aqi, kategorije)
+    return VazduhSataOdgovor(vrijeme=s.vrijeme, european_aqi=s.european_aqi, pm2_5=s.pm2_5, pm10=s.pm10,
+                             kategorija=k.broj if k else None, naziv_kategorije=k.naziv if k else None)
+
+
+def mjera_odgovor(sat, m: Mjera) -> MjeraStrujeOdgovor:
+    return MjeraStrujeOdgovor(vrijeme=sat, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1))
+
+
+def prosjek_eu_odgovor(sesija: Session, mjere) -> ProsjekEuSadaOdgovor | None:
+    clanice = set(sesija.scalars(select(Drzava.iso3).where(Drzava.status == "clanica_eu")))
+    p = prosjek_eu(mjere, clanice)
+    if p is None:
+        return None
+    sat, m, broj = p
+    return ProsjekEuSadaOdgovor(vrijeme=sat, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1),
+                                broj_drzava=broj)
+
+
+@ruter.get(
+    "/sada/mapa",
+    response_model=SadaMapaOdgovor,
+    summary="Podaci za mapu u režimu „Sada\"",
+    description="`pokazatelj=oie` ili `intenzitet`: posljednji potpuni izmjereni sat po državi (ENTSO-E) i prosjek "
+                "članica EU ponderisan proizvodnjom. `pokazatelj=vazduh`: evropski indeks kvaliteta vazduha u glavnom "
+                "gradu svake države za tekući sat (procjena modela CAMS). Vrijednost starija od "
+                f"{ZASTARJELO_SATI} sati ima `zastarjelo=true`. Čita samo iz baze; ako su podaci stariji od 1 sata, "
+                "osvježavanje se pokreće u pozadini.",
+)
+def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
+              sesija: Session = Depends(daj_sesiju)):
+    pokreni_ako_zastarjelo(sesija)
+    drzave = {d.iso3: d.naziv for d in sesija.scalars(select(Drzava))}
+    savjeti = ucitaj_kategorije(sesija)
+    vrijednosti, tacke, bez_podatka, prosjek = [], [], [], None
+
+    if pokazatelj == PokazateljSada.vazduh:
+        kategorije = u_kategorije(savjeti)
+        po_gradu = vazduh_u_satu(sesija, pocetak_sata(sada_utc()))
+        for g in sesija.scalars(select(Grad).where(Grad.glavni_grad.is_(True)).order_by(Grad.iso3)):
+            s = po_gradu.get((g.iso3, g.naziv))
+            if s is None or s.european_aqi is None:
+                bez_podatka.append(drzave[g.iso3])
+            tacke.append(TackaVazduhaOdgovor(iso3=g.iso3, drzava=drzave[g.iso3], grad=g.naziv, lat=g.lat, lon=g.lon,
+                                             vazduh=vazduh_odgovor(s, kategorije)))
+    else:
+        mjere = mjere_svih(sesija, ucitaj_faktore(sesija))
+        for iso3, naziv in drzave.items():
+            serija = mjere.get(iso3)
+            if not serija:
+                bez_podatka.append(naziv)
+                continue
+            sat = max(serija)
+            m = serija[sat]
+            vrijednosti.append(VrijednostSadaOdgovor(
+                iso3=iso3, naziv=naziv, vrijeme=sat, zastarjelo=zastarjelo(sat),
+                vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
+        prosjek = prosjek_eu_odgovor(sesija, mjere)
+
+    return SadaMapaOdgovor(
+        pokazatelj=POKAZATELJI_SADA[pokazatelj], vrijednosti=vrijednosti, prosjek_eu=prosjek,
+        bez_podatka=sorted(bez_podatka), tacke=tacke, kategorije=kategorije_odgovor(savjeti),
+        granica_zastarjelosti_h=ZASTARJELO_SATI,
+        napomena=NAPOMENA_VAZDUHA if pokazatelj == PokazateljSada.vazduh else NAPOMENA_STRUJE,
+        azurirano=azurirano(sesija),
+    )
+
+
+@ruter.get(
+    "/sada/drzava/{iso3}",
+    response_model=SadaDrzavaOdgovor,
+    summary="Panel države u režimu „Sada\"",
+    description="Struja: posljednji potpuni izmjereni sat (intenzitet, udio OIE, proizvodnja po izvorima), serija za "
+                "posljednjih 7 dana po satu i prosjek EU. Vazduh u glavnom gradu: tekući sat i posljednjih 7 dana. "
+                "Uz sve: izvor i vrijeme ažuriranja.",
+)
+def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
+    pokreni_ako_zastarjelo(sesija)
+    drzava = nadji_drzavu(sesija, iso3)
+    faktori = ucitaj_faktore(sesija)
+    savjeti = ucitaj_kategorije(sesija)
+    kategorije = u_kategorije(savjeti)
+    sada = sada_utc()
+
+    # --- struja ---
+    sirovo = sati_proizvodnje(sesija, sada - timedelta(days=7), drzava.iso3).get(drzava.iso3, {})
+    serija = serija_mjera(sirovo, faktori)
+    posljednji = max(serija) if serija else None
+    po_izvorima = []
+    if posljednji:
+        izvori = nazivi_izvora(sesija)
+        miks = sirovo[posljednji]
+        ukupno = izracunaj_mjeru(miks, faktori).ukupno_mw
+        for sifra, mw in sorted(miks.items(), key=lambda x: -x[1]):
+            f = izvori.get(sifra)
+            ukljucen = bool(f and f.ukljucen)
+            po_izvorima.append(IzvorStrujeOdgovor(
+                izvor=sifra, naziv=f.naziv if f else sifra, mw=round(mw, 1),
+                udio=round(100 * max(mw, 0) / ukupno, 1) if ukljucen else None,
+                obnovljiv=bool(f and f.obnovljiv), ukljucen=ukljucen))
+    struja = StrujaDrzaveOdgovor(
+        ima_podatke=bool(serija),
+        posljednji_sat=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
+        zastarjelo=zastarjelo(posljednji), po_izvorima=po_izvorima,
+        serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
+        prosjek_eu=prosjek_eu_odgovor(sesija, mjere_svih(sesija, faktori)),
+        izvor=IZVOR_STRUJE,
+        napomena=NAPOMENA_STRUJE if drzava.eic else "Država nema podatke na ENTSO-E platformi.",
+    )
+
+    # --- vazduh (glavni grad) ---
+    glavni = sesija.scalar(select(Grad).where(Grad.iso3 == drzava.iso3, Grad.glavni_grad.is_(True)))
+    sati = vazduh_grada(sesija, drzava.iso3, glavni.naziv, sada - timedelta(days=7), pocetak_sata(sada) + timedelta(hours=1)) \
+        if glavni else []
+    tekuci = next((s for s in reversed(sati) if s.vrijeme == pocetak_sata(sada)), None)
+    vazduh = VazduhDrzaveOdgovor(
+        grad=glavni.naziv if glavni else "", ima_podatke=any(s.european_aqi is not None for s in sati),
+        sada=vazduh_odgovor(tekuci, kategorije), serija=[vazduh_odgovor(s, kategorije) for s in sati],
+        izvor=IZVOR_VAZDUHA, napomena=NAPOMENA_VAZDUHA,
+    )
+    return SadaDrzavaOdgovor(
+        iso3=drzava.iso3, naziv=drzava.naziv, vremenska_zona=drzava.vremenska_zona or "Europe/Podgorica",
+        struja=struja, vazduh=vazduh, kategorije=kategorije_odgovor(savjeti),
+        granica_zastarjelosti_h=ZASTARJELO_SATI, azurirano=azurirano(sesija),
+    )
+
+
+@ruter.get(
+    "/gradovi",
+    response_model=list[GradOdgovor],
+    summary="Gradovi za izbor u „Moj dan\"",
+    description="Glavni gradovi svih država i 4–6 većih gradova po državi Zapadnog Balkana (data/gradovi.csv). "
+                "Sa `drzava=MNE` samo gradovi te države. Glavni grad je prvi.",
+)
+def gradovi(drzava: str | None = Query(None, description="ISO3 kod države"), sesija: Session = Depends(daj_sesiju)):
+    upit = select(Grad).order_by(Grad.iso3, Grad.glavni_grad.desc(), Grad.naziv)
+    if drzava:
+        upit = upit.where(Grad.iso3 == nadji_drzavu(sesija, drzava).iso3)
+    return sesija.scalars(upit).all()
+
+
+@ruter.get(
+    "/sada/stanje",
+    response_model=list[StanjeOsvjezavanjaOdgovor],
+    summary="Stanje osvježavanja živih podataka",
+    description="Za svaki izvor (struja, vazduh): posljednji pokušaj, posljednje uspješno preuzimanje, kratak izvještaj "
+                "i da li osvježavanje upravo radi.",
+)
+def stanje(sesija: Session = Depends(daj_sesiju)):
+    st = stanje_osvjezavanja(sesija)
+    rezultat = []
+    for izvor in FUNKCIJE:
+        r = st.get(izvor)
+        rezultat.append(StanjeOsvjezavanjaOdgovor(
+            izvor=izvor,
+            posljednji_pokusaj=utc(r.posljednji_pokusaj) if r and r.posljednji_pokusaj else None,
+            posljednji_uspjeh=utc(r.posljednji_uspjeh) if r and r.posljednji_uspjeh else None,
+            poruka=r.poruka if r else "", radi=radi(izvor)))
+    return rezultat
+

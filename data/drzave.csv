@@ -1,41 +1,41 @@
-iso3,iso2,naziv,eurostat,worldbank,owid,ne_a3,eic,status
-AUT,AT,Austrija,AT,AUT,AUT,AUT,10YAT-APG------L,clanica_eu
-BEL,BE,Belgija,BE,BEL,BEL,BEL,10YBE----------2,clanica_eu
-BGR,BG,Bugarska,BG,BGR,BGR,BGR,10YCA-BULGARIA-R,clanica_eu
-HRV,HR,Hrvatska,HR,HRV,HRV,HRV,10YHR-HEP------M,clanica_eu
-CYP,CY,Kipar,CY,CYP,CYP,CYP,10YCY-1001A0003J,clanica_eu
-CZE,CZ,Češka,CZ,CZE,CZE,CZE,10YCZ-CEPS-----N,clanica_eu
-DNK,DK,Danska,DK,DNK,DNK,DNK,10Y1001A1001A65H,clanica_eu
-EST,EE,Estonija,EE,EST,EST,EST,10Y1001A1001A39I,clanica_eu
-FIN,FI,Finska,FI,FIN,FIN,FIN,10YFI-1--------U,clanica_eu
-FRA,FR,Francuska,FR,FRA,FRA,FRA,10YFR-RTE------C,clanica_eu
-DEU,DE,Njemačka,DE,DEU,DEU,DEU,10Y1001A1001A83F,clanica_eu
-GRC,GR,Grčka,EL,GRC,GRC,GRC,10YGR-HTSO-----Y,clanica_eu
-HUN,HU,Mađarska,HU,HUN,HUN,HUN,10YHU-MAVIR----U,clanica_eu
-IRL,IE,Irska,IE,IRL,IRL,IRL,10YIE-1001A00010,clanica_eu
-ITA,IT,Italija,IT,ITA,ITA,ITA,10YIT-GRTN-----B,clanica_eu
-LVA,LV,Letonija,LV,LVA,LVA,LVA,10YLV-1001A00074,clanica_eu
-LTU,LT,Litvanija,LT,LTU,LTU,LTU,10YLT-1001A0008Q,clanica_eu
-LUX,LU,Luksemburg,LU,LUX,LUX,LUX,10YLU-CEGEDEL-NQ,clanica_eu
-MLT,MT,Malta,MT,MLT,MLT,MLT,10Y1001A1001A93C,clanica_eu
-NLD,NL,Holandija,NL,NLD,NLD,NLD,10YNL----------L,clanica_eu
-POL,PL,Poljska,PL,POL,POL,POL,10YPL-AREA-----S,clanica_eu
-PRT,PT,Portugalija,PT,PRT,PRT,PRT,10YPT-REN------W,clanica_eu
-ROU,RO,Rumunija,RO,ROU,ROU,ROU,10YRO-TEL------P,clanica_eu
-SVK,SK,Slovačka,SK,SVK,SVK,SVK,10YSK-SEPS-----K,clanica_eu
-SVN,SI,Slovenija,SI,SVN,SVN,SVN,10YSI-ELES-----O,clanica_eu
-ESP,ES,Španija,ES,ESP,ESP,ESP,10YES-REE------0,clanica_eu
-SWE,SE,Švedska,SE,SWE,SWE,SWE,10YSE-1--------K,clanica_eu
-ALB,AL,Albanija,AL,ALB,ALB,ALB,10YAL-KESH-----5,zapadni_balkan
-BIH,BA,Bosna i Hercegovina,BA,BIH,BIH,BIH,10YBA-JPCC-----D,zapadni_balkan
-XKX,XK,Kosovo,XK,XKX,OWID_KOS,KOS,10Y1001C--00100H,zapadni_balkan
-MNE,ME,Crna Gora,ME,MNE,MNE,MNE,10YCS-CG-TSO---S,zapadni_balkan
-MKD,MK,Sjeverna Makedonija,MK,MKD,MKD,MKD,10YMK-MEPSO----8,zapadni_balkan
-SRB,RS,Srbija,RS,SRB,SRB,SRB,10YCS-SERBIATSOV,zapadni_balkan
-UKR,UA,Ukrajina,UA,UKR,UKR,UKR,10Y1001C--00003F,kandidat
-MDA,MD,Moldavija,MD,MDA,MDA,MDA,10Y1001A1001A990,kandidat
-GEO,GE,Gruzija,GE,GEO,GEO,GEO,10Y1001A1001B012,kandidat
-GBR,GB,Ujedinjeno Kraljevstvo,UK,GBR,GBR,GBR,10YGB----------A,van_eu
-NOR,NO,Norveška,NO,NOR,NOR,NOR,10YNO-0--------C,van_eu
-CHE,CH,Švajcarska,CH,CHE,CHE,CHE,10YCH-SWISSGRIDZ,van_eu
-ISL,IS,Island,IS,ISL,ISL,ISL,,van_eu
+iso3,iso2,naziv,eurostat,worldbank,owid,ne_a3,eic,status,vremenska_zona
+AUT,AT,Austrija,AT,AUT,AUT,AUT,10YAT-APG------L,clanica_eu,Europe/Vienna
+BEL,BE,Belgija,BE,BEL,BEL,BEL,10YBE----------2,clanica_eu,Europe/Brussels
+BGR,BG,Bugarska,BG,BGR,BGR,BGR,10YCA-BULGARIA-R,clanica_eu,Europe/Sofia
+HRV,HR,Hrvatska,HR,HRV,HRV,HRV,10YHR-HEP------M,clanica_eu,Europe/Zagreb
+CYP,CY,Kipar,CY,CYP,CYP,CYP,10YCY-1001A0003J,clanica_eu,Asia/Nicosia
+CZE,CZ,Češka,CZ,CZE,CZE,CZE,10YCZ-CEPS-----N,clanica_eu,Europe/Prague
+DNK,DK,Danska,DK,DNK,DNK,DNK,10Y1001A1001A65H,clanica_eu,Europe/Copenhagen
+EST,EE,Estonija,EE,EST,EST,EST,10Y1001A1001A39I,clanica_eu,Europe/Tallinn
+FIN,FI,Finska,FI,FIN,FIN,FIN,10YFI-1--------U,clanica_eu,Europe/Helsinki
+FRA,FR,Francuska,FR,FRA,FRA,FRA,10YFR-RTE------C,clanica_eu,Europe/Paris
+DEU,DE,Njemačka,DE,DEU,DEU,DEU,10Y1001A1001A83F,clanica_eu,Europe/Berlin
+GRC,GR,Grčka,EL,GRC,GRC,GRC,10YGR-HTSO-----Y,clanica_eu,Europe/Athens
+HUN,HU,Mađarska,HU,HUN,HUN,HUN,10YHU-MAVIR----U,clanica_eu,Europe/Budapest
+IRL,IE,Irska,IE,IRL,IRL,IRL,10YIE-1001A00010,clanica_eu,Europe/Dublin
+ITA,IT,Italija,IT,ITA,ITA,ITA,10YIT-GRTN-----B,clanica_eu,Europe/Rome
+LVA,LV,Letonija,LV,LVA,LVA,LVA,10YLV-1001A00074,clanica_eu,Europe/Riga
+LTU,LT,Litvanija,LT,LTU,LTU,LTU,10YLT-1001A0008Q,clanica_eu,Europe/Vilnius
+LUX,LU,Luksemburg,LU,LUX,LUX,LUX,10YLU-CEGEDEL-NQ,clanica_eu,Europe/Luxembourg
+MLT,MT,Malta,MT,MLT,MLT,MLT,10Y1001A1001A93C,clanica_eu,Europe/Malta
+NLD,NL,Holandija,NL,NLD,NLD,NLD,10YNL----------L,clanica_eu,Europe/Amsterdam
+POL,PL,Poljska,PL,POL,POL,POL,10YPL-AREA-----S,clanica_eu,Europe/Warsaw
+PRT,PT,Portugalija,PT,PRT,PRT,PRT,10YPT-REN------W,clanica_eu,Europe/Lisbon
+ROU,RO,Rumunija,RO,ROU,ROU,ROU,10YRO-TEL------P,clanica_eu,Europe/Bucharest
+SVK,SK,Slovačka,SK,SVK,SVK,SVK,10YSK-SEPS-----K,clanica_eu,Europe/Bratislava
+SVN,SI,Slovenija,SI,SVN,SVN,SVN,10YSI-ELES-----O,clanica_eu,Europe/Ljubljana
+ESP,ES,Španija,ES,ESP,ESP,ESP,10YES-REE------0,clanica_eu,Europe/Madrid
+SWE,SE,Švedska,SE,SWE,SWE,SWE,10YSE-1--------K,clanica_eu,Europe/Stockholm
+ALB,AL,Albanija,AL,ALB,ALB,ALB,10YAL-KESH-----5,zapadni_balkan,Europe/Tirane
+BIH,BA,Bosna i Hercegovina,BA,BIH,BIH,BIH,10YBA-JPCC-----D,zapadni_balkan,Europe/Sarajevo
+XKX,XK,Kosovo,XK,XKX,OWID_KOS,KOS,10Y1001C--00100H,zapadni_balkan,Europe/Belgrade
+MNE,ME,Crna Gora,ME,MNE,MNE,MNE,10YCS-CG-TSO---S,zapadni_balkan,Europe/Podgorica
+MKD,MK,Sjeverna Makedonija,MK,MKD,MKD,MKD,10YMK-MEPSO----8,zapadni_balkan,Europe/Skopje
+SRB,RS,Srbija,RS,SRB,SRB,SRB,10YCS-SERBIATSOV,zapadni_balkan,Europe/Belgrade
+UKR,UA,Ukrajina,UA,UKR,UKR,UKR,10Y1001C--00003F,kandidat,Europe/Kyiv
+MDA,MD,Moldavija,MD,MDA,MDA,MDA,10Y1001A1001A990,kandidat,Europe/Chisinau
+GEO,GE,Gruzija,GE,GEO,GEO,GEO,10Y1001A1001B012,kandidat,Asia/Tbilisi
+GBR,GB,Ujedinjeno Kraljevstvo,UK,GBR,GBR,GBR,10YGB----------A,van_eu,Europe/London
+NOR,NO,Norveška,NO,NOR,NOR,NOR,10YNO-0--------C,van_eu,Europe/Oslo
+CHE,CH,Švajcarska,CH,CHE,CHE,CHE,10YCH-SWISSGRIDZ,van_eu,Europe/Zurich
+ISL,IS,Island,IS,ISL,ISL,ISL,,van_eu,Atlantic/Reykjavik

@@ -5,22 +5,61 @@ Ne piše ništa na disk, samo čita CSV fajlove iz repozitorijuma.
 import csv
 import logging
 
+from sqlalchemy import delete, inspect, text
 from sqlalchemy.orm import Session
 
 from app.config import PUTANJA_DATA
 from app.db import Baza, engine
-from app.modeli import Cilj, Drzava, Pokazatelj
+from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, Uredjaj
 from app.pokazatelji import POKAZATELJI, REDOSLJED_MAPE
 
 log = logging.getLogger(__name__)
 
 
+def _procitaj(naziv: str) -> list[dict]:
+    with open(PUTANJA_DATA / naziv, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _da(vrijednost: str) -> bool:
+    return vrijednost.strip().lower() == "da"
+
+
+def _broj(vrijednost: str) -> float | None:
+    """Prazno polje = vrijednost nepoznata (ne izmišlja se)."""
+    return float(vrijednost) if vrijednost.strip() else None
+
+
 def ucitaj_drzave_iz_csv() -> list[dict]:
-    with open(PUTANJA_DATA / "drzave.csv", encoding="utf-8", newline="") as f:
-        redovi = list(csv.DictReader(f))
+    redovi = _procitaj("drzave.csv")
     for r in redovi:
         r["eic"] = r["eic"] or None
+        r["vremenska_zona"] = r.get("vremenska_zona") or None
     return redovi
+
+
+def ucitaj_gradove_iz_csv() -> list[dict]:
+    """Gradovi za vazduh: iso3, naziv, lat, lon, glavni_grad, izvor."""
+    return [dict(iso3=r["iso3"], naziv=r["grad"], lat=float(r["lat"]), lon=float(r["lon"]),
+                 glavni_grad=_da(r["glavni_grad"]), izvor=r["izvor"]) for r in _procitaj("gradovi.csv")]
+
+
+def ucitaj_emisione_faktore_iz_csv() -> list[dict]:
+    return [dict(izvor_energije=r["izvor_energije"], naziv=r["naziv"], g_co2_po_kwh=_broj(r["g_co2_po_kwh"]),
+                 ukljucen=_da(r["ukljucen"]), obnovljiv=_da(r["obnovljiv"]), izvor=r["izvor"],
+                 pretpostavka=r["pretpostavka"]) for r in _procitaj("emisioni_faktori.csv")]
+
+
+def ucitaj_uredjaje_iz_csv() -> list[dict]:
+    return [dict(kod=r["kod"], naziv=r["uredjaj"], potrosnja_kwh=float(r["potrosnja_kwh"]), opis=r["opis"],
+                 izvor=r["izvor"], link=r["link"], redosljed=i) for i, r in enumerate(_procitaj("uredjaji.csv"))]
+
+
+def ucitaj_aqi_savjete_iz_csv() -> list[dict]:
+    return [dict(kategorija=int(r["kategorija"]), naziv=r["naziv"], aqi_od=float(r["aqi_od"]),
+                 aqi_do=_broj(r["aqi_do"]), savjet_opsta_populacija=r["savjet_opsta_populacija"],
+                 savjet_osjetljive_grupe=r["savjet_osjetljive_grupe"], izvor=r["izvor"],
+                 izvor_granica=r["izvor_granica"]) for r in _procitaj("aqi_savjeti.csv")]
 
 
 def ucitaj_ciljeve_iz_csv() -> list[dict]:
@@ -38,15 +77,30 @@ def ucitaj_ciljeve_iz_csv() -> list[dict]:
 
 
 def napravi_tabele() -> None:
+    """Pravi tabele koje ne postoje i dodaje nove kolone u postojeće tabele.
+
+    create_all ne mijenja postojeće tabele, pa se nova kolona dodaje sa ALTER TABLE ... ADD COLUMN
+    (ista naredba radi i na SQLite-u i na Postgres-u).
+    """
     Baza.metadata.create_all(engine)
+    kolone = {k["name"] for k in inspect(engine).get_columns("drzave")}
+    if "vremenska_zona" not in kolone:
+        with engine.begin() as konekcija:
+            konekcija.execute(text("ALTER TABLE drzave ADD COLUMN vremenska_zona VARCHAR(40)"))
+        log.info("Dodata kolona drzave.vremenska_zona")
 
 
 def sinhronizuj_referentne_tabele(sesija: Session) -> None:
-    """Upisuje/ažurira države, opise pokazatelja i ciljeve (merge radi i na SQLite-u i na Postgres-u)."""
+    """Upisuje/ažurira države, opise pokazatelja, ciljeve i ručne tabele za žive podatke (u jednoj transakciji)."""
     for r in ucitaj_drzave_iz_csv():
         sesija.merge(Drzava(**r))
     for r in ucitaj_ciljeve_iz_csv():
         sesija.merge(Cilj(**r))
+    # Male tabele za žive podatke se upisuju iznova, da red obrisan iz CSV-a nestane i iz baze
+    for model, redovi in ((Grad, ucitaj_gradove_iz_csv()), (EmisioniFaktor, ucitaj_emisione_faktore_iz_csv()),
+                          (Uredjaj, ucitaj_uredjaje_iz_csv()), (AqiSavjet, ucitaj_aqi_savjete_iz_csv())):
+        sesija.execute(delete(model))
+        sesija.add_all(model(**r) for r in redovi)
     for i, p in enumerate(POKAZATELJI):
         sesija.merge(Pokazatelj(
             kod=p["kod"], naziv=p["naziv"], jedinica=p["jedinica"], vece_je_bolje=p["vece_je_bolje"],

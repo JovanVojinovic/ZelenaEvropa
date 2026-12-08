@@ -4,6 +4,7 @@ Dokumentacija API-ja: https://transparency.entsoe.eu/content/static_content/Stat
 Vremena se šalju i vraćaju u UTC.
 """
 import logging
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -52,6 +53,15 @@ class GreskaEntsoe(Exception):
     """Greška pri pozivu ENTSO-E (poruka nikad ne sadrži token)."""
 
 
+class NemaPodataka(GreskaEntsoe):
+    """ENTSO-E je odgovorio, ali za tu oblast i period nema podataka („No matching data found")."""
+
+
+# Ponovni pokušaji samo za privremene greške (mreža, HTTP 429 i 5xx, npr. 599 „connectTimeout")
+BROJ_POKUSAJA = 3
+PAUZA_IZMEDJU_POKUSAJA_S = 3
+
+
 @dataclass
 class Tacka:
     izvor: str | None  # psrType (npr. "B16") ili None za potrošnju
@@ -70,7 +80,11 @@ def _sakrij_token(tekst: str) -> str:
 
 
 def posalji_upit(parametri: dict, pocetak: datetime, kraj: datetime, timeout: int = 60) -> bytes:
-    """Šalje upit ENTSO-E i vraća sirovi XML. Baca GreskaEntsoe ako nema podataka ili poziv ne uspije."""
+    """Šalje upit ENTSO-E i vraća sirovi XML.
+
+    Baca NemaPodataka ako za period nema podataka, a GreskaEntsoe ako poziv ne uspije ni posle
+    BROJ_POKUSAJA pokušaja (ponavljaju se samo privremene greške).
+    """
     if not ENTSOE_TOKEN:
         raise GreskaEntsoe("ENTSOE_TOKEN nije podešen u .env")
     svi = {
@@ -79,14 +93,26 @@ def posalji_upit(parametri: dict, pocetak: datetime, kraj: datetime, timeout: in
         "periodStart": _format_vremena(pocetak),
         "periodEnd": _format_vremena(kraj),
     }
-    try:
-        odgovor = requests.get(API_ADRESA, params=svi, timeout=timeout)
-    except requests.RequestException as e:
-        raise GreskaEntsoe(_sakrij_token(f"mrežna greška: {e}")) from None
+    greska = "nepoznata greška"
+    for pokusaj in range(1, BROJ_POKUSAJA + 1):
+        if pokusaj > 1:
+            time.sleep(PAUZA_IZMEDJU_POKUSAJA_S * (pokusaj - 1))
+        try:
+            odgovor = requests.get(API_ADRESA, params=svi, timeout=timeout)
+        except requests.RequestException as e:
+            greska = _sakrij_token(f"mrežna greška: {e}")
+            continue
 
-    if odgovor.status_code != 200 or b"Acknowledgement_MarketDocument" in odgovor.content[:500]:
-        raise GreskaEntsoe(_sakrij_token(f"HTTP {odgovor.status_code}: {_razlog(odgovor.content)}"))
-    return odgovor.content
+        if odgovor.status_code == 429 or odgovor.status_code >= 500:
+            greska = _sakrij_token(f"HTTP {odgovor.status_code}: {_razlog(odgovor.content)}")
+            continue
+        if odgovor.status_code != 200 or b"Acknowledgement_MarketDocument" in odgovor.content[:500]:
+            razlog = _sakrij_token(f"HTTP {odgovor.status_code}: {_razlog(odgovor.content)}")
+            if "No matching data found" in razlog:
+                raise NemaPodataka(razlog)
+            raise GreskaEntsoe(razlog)
+        return odgovor.content
+    raise GreskaEntsoe(f"{greska} (posle {BROJ_POKUSAJA} pokušaja)")
 
 
 def _razlog(xml: bytes) -> str:

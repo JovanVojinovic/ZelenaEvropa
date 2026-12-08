@@ -1,4 +1,6 @@
 """Pydantic modeli odgovora (prikazuju se u /docs kao API dokumentacija)."""
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -156,3 +158,223 @@ class VremenskaMasinaOdgovor(BaseModel):
     uzor: UzorOdgovor | None
     ostali: list[UzorOdgovor] = Field(description="Još do 3 države koje su bile na tom nivou")
     tacke: list[TackaTrenda] = Field(description="Serija izabrane države")
+
+
+# ---------- Živi podaci: zajedničko ----------
+
+class AzuriranoOdgovor(BaseModel):
+    """Kad su podaci posljednji put uspješno preuzeti sa izvora (UTC)."""
+    struja: datetime | None = Field(description="Posljednje uspješno preuzimanje sa ENTSO-E")
+    vazduh: datetime | None = Field(description="Posljednje uspješno preuzimanje sa Open-Meteo")
+
+
+class GradOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    lat: float
+    lon: float
+    glavni_grad: bool
+    izvor: str = Field(description="Izvor koordinata (GeoNames)")
+
+
+class KategorijaVazduhaOdgovor(BaseModel):
+    kategorija: int = Field(description="1 = dobar … 6 = izuzetno loš")
+    naziv: str
+    aqi_od: float
+    aqi_do: float | None = Field(description="None = bez gornje granice")
+
+
+class MjeraStrujeOdgovor(BaseModel):
+    vrijeme: datetime = Field(description="Početak sata (UTC)")
+    intenzitet: float = Field(description="Ugljenični intenzitet, g CO₂e/kWh")
+    udio_oie: float = Field(description="Udio obnovljivih izvora u proizvodnji, %")
+
+
+class ProsjekEuSadaOdgovor(MjeraStrujeOdgovor):
+    broj_drzava: int = Field(description="Broj članica EU sa podacima za taj sat")
+
+
+class VazduhSataOdgovor(BaseModel):
+    vrijeme: datetime = Field(description="Početak sata (UTC)")
+    european_aqi: float | None
+    pm2_5: float | None = Field(description="µg/m³")
+    pm10: float | None = Field(description="µg/m³")
+    kategorija: int | None
+    naziv_kategorije: str | None
+
+
+# ---------- Režim „Sada" na mapi ----------
+
+class PokazateljSadaOdgovor(BaseModel):
+    kod: str = Field(description="oie / intenzitet / vazduh")
+    naziv: str
+    jedinica: str
+    vece_je_bolje: bool
+    izvor: str
+    opis: str
+
+
+class VrijednostSadaOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    vrijednost: float
+    vrijeme: datetime = Field(description="Sat na koji se vrijednost odnosi (UTC)")
+    zastarjelo: bool = Field(description="Posljednji izmjereni sat je stariji od granice (npr. država objavljuje jednom dnevno)")
+
+
+class TackaVazduhaOdgovor(BaseModel):
+    iso3: str
+    drzava: str
+    grad: str
+    lat: float
+    lon: float
+    vazduh: VazduhSataOdgovor | None
+
+
+class SadaMapaOdgovor(BaseModel):
+    pokazatelj: PokazateljSadaOdgovor
+    vrijednosti: list[VrijednostSadaOdgovor] = Field(description="Struja: posljednji potpuni sat po državi")
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek članica EU ponderisan proizvodnjom")
+    bez_podatka: list[str] = Field(description="Nazivi država bez podataka")
+    tacke: list[TackaVazduhaOdgovor] = Field(description="Vazduh: tačka na glavnom gradu svake države")
+    kategorije: list[KategorijaVazduhaOdgovor]
+    granica_zastarjelosti_h: int
+    napomena: str
+    azurirano: AzuriranoOdgovor
+
+
+# ---------- Panel države u režimu „Sada" ----------
+
+class IzvorStrujeOdgovor(BaseModel):
+    izvor: str = Field(description="ENTSO-E šifra, npr. B16")
+    naziv: str
+    mw: float = Field(description="Prosjek MW u satu (= MWh)")
+    udio: float | None = Field(description="Udio u proizvodnji koja ulazi u račun, %; None za izuzete izvore")
+    obnovljiv: bool
+    ukljucen: bool = Field(description="False: skladištenje i reverzibilne HE, ne ulaze u intenzitet ni udio OIE")
+
+
+class StrujaDrzaveOdgovor(BaseModel):
+    ima_podatke: bool
+    posljednji_sat: MjeraStrujeOdgovor | None
+    zastarjelo: bool
+    po_izvorima: list[IzvorStrujeOdgovor] = Field(description="Proizvodnja po izvorima u posljednjem satu")
+    serija: list[MjeraStrujeOdgovor] = Field(description="Posljednjih 7 dana, po satu")
+    prosjek_eu: ProsjekEuSadaOdgovor | None
+    izvor: str
+    napomena: str
+
+
+class VazduhDrzaveOdgovor(BaseModel):
+    grad: str
+    ima_podatke: bool
+    sada: VazduhSataOdgovor | None
+    serija: list[VazduhSataOdgovor] = Field(description="Posljednjih 7 dana do sadašnjeg sata")
+    izvor: str
+    napomena: str
+
+
+class SadaDrzavaOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    vremenska_zona: str
+    struja: StrujaDrzaveOdgovor
+    vazduh: VazduhDrzaveOdgovor
+    kategorije: list[KategorijaVazduhaOdgovor]
+    granica_zastarjelosti_h: int
+    azurirano: AzuriranoOdgovor
+
+
+# ---------- „Moj dan" ----------
+
+class SatPrognozeStrujeOdgovor(BaseModel):
+    vrijeme: datetime = Field(description="Početak sata (UTC)")
+    udio_vjetra_i_sunca: float = Field(description="Procjena: (vjetar + sunce) / potrošnja iz prognoze, %")
+    intenzitet: float | None = Field(description="Procjena intenziteta, g CO₂e/kWh")
+    zeleni: bool
+    proslo: bool = Field(description="Sat je već prošao")
+
+
+class IntervalOdgovor(BaseModel):
+    od: datetime
+    do: datetime
+
+
+class UredjajOdgovor(BaseModel):
+    kod: str
+    naziv: str
+    opis: str
+    potrosnja_kwh: float
+    izvor: str
+    link: str
+    co2_sada_g: float | None = Field(description="kWh × intenzitet sada")
+    co2_najzeleniji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najzelenijem satu")
+    usteda_g: float | None = Field(description="Ušteda ako se sačeka najzeleniji sat (0 ako je sada najbolje)")
+
+
+class StrujaMogDanaOdgovor(BaseModel):
+    ima_podatke: bool = Field(description="Ima izmjerenu proizvodnju")
+    ima_prognozu: bool = Field(description="Ima prognozu potrošnje i vjetra/sunca")
+    sada: MjeraStrujeOdgovor | None = Field(description="Posljednji izmjereni potpuni sat")
+    zastarjelo: bool
+    intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: izmjeren, ili procjena ako je mjerenje zastarjelo")
+    intenzitet_sada_je_procjena: bool
+    prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas i sjutra po lokalnom vremenu")
+    zeleni_intervali: list[IntervalOdgovor]
+    najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja sjutrašnjeg dana")
+    uticnica: list[UredjajOdgovor]
+    pretpostavka: str
+    izvor: str
+    napomena: str
+
+
+class SavjetOdgovor(BaseModel):
+    kategorija: int
+    naziv: str
+    opsta_populacija: str
+    osjetljive_grupe: str
+    osjetljive_grupe_su: str
+    izvor: str
+    napomena: str
+
+
+class NajboljiVazduhOdgovor(BaseModel):
+    od: datetime
+    do: datetime
+    najnizi_aqi: float
+
+
+class VazduhMogDanaOdgovor(BaseModel):
+    ima_podatke: bool
+    sada: VazduhSataOdgovor | None
+    savjet: SavjetOdgovor | None
+    prognoza: list[VazduhSataOdgovor] = Field(description="Danas i sjutra po lokalnom vremenu")
+    najbolji_danas: NajboljiVazduhOdgovor | None = Field(description="Uzastopni sati sa najnižim indeksom u ostatku dana")
+    izvor: str
+    napomena: str
+
+
+class MojDanOdgovor(BaseModel):
+    drzava: DrzavaOdgovor
+    vremenska_zona: str
+    grad: GradOdgovor
+    struja: StrujaMogDanaOdgovor
+    vazduh: VazduhMogDanaOdgovor
+    kategorije: list[KategorijaVazduhaOdgovor]
+    granica_zastarjelosti_h: int
+    azurirano: AzuriranoOdgovor
+
+
+# ---------- Osvježavanje ----------
+
+class StanjeOsvjezavanjaOdgovor(BaseModel):
+    izvor: str
+    posljednji_pokusaj: datetime | None
+    posljednji_uspjeh: datetime | None
+    poruka: str
+    radi: bool = Field(description="Osvježavanje upravo radi")
+
+
+class OsvjeziOdgovor(BaseModel):
+    pokrenuto: list[str] = Field(description="Izvori za koje je osvježavanje pokrenuto u pozadini")
+    vec_radi: list[str] = Field(description="Izvori koji se već osvježavaju")

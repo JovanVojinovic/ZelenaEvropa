@@ -96,7 +96,7 @@ Promjenljive na Render-u:
 | `zelena-evropa-api` | `DATABASE_URL` | Neon **pooled** adresa (host sa `-pooler`) |
 | `zelena-evropa-api` | `ENTSOE_TOKEN` | ENTSO-E token |
 | `zelena-evropa-api` | `FRONTEND_URL` | adresa frontenda, npr. `https://zelena-evropa.onrender.com` (bez `/` na kraju) |
-| `zelena-evropa-api` | `SECRET_KEY`, `OSVJEZI_KLJUC` | Render ih sam generiše |
+| `zelena-evropa-api` | `OSVJEZI_KLJUC` | Render ga sam generiše (ključ za `POST /api/osvjezi`) |
 | `zelena-evropa` | `VITE_API_URL` | adresa backenda, npr. `https://zelena-evropa-api.onrender.com` (bez `/` na kraju) |
 
 `VITE_API_URL` se ugrađuje u frontend pri build-u. Posle svake promjene te vrijednosti frontend treba ponovo deploy-ovati.

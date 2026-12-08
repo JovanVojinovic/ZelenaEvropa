@@ -19,10 +19,8 @@ services:
         sync: false
       - key: FRONTEND_URL       # adresa frontenda sa Render-a, npr. https://zelena-evropa.onrender.com
         sync: false
-      - key: SECRET_KEY
-        generateValue: true     # Render sam generiše nasumičnu vrijednost
       - key: OSVJEZI_KLJUC
-        generateValue: true
+        generateValue: true     # Render sam generiše nasumičnu vrijednost (ključ za POST /api/osvjezi)
 
   # --- Frontend (Vite build -> statički fajlovi) ---
   - type: web

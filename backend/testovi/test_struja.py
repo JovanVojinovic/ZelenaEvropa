@@ -1,0 +1,283 @@
+"""Testovi za izračune struje: satni prosjeci, intenzitet, udio OIE, potpuni sati, prosjek EU,
+procjena za naredne sate, zeleni sati i „Tvoja utičnica"."""
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from app.preuzimanje.entsoe import Tacka
+from app.servisi.struja import (
+    POTROSNJA, Faktor, Mjera, ProcjenaSata, co2_grama, intenzitet_ostatka, izracunaj_mjeru, najzeleniji_sat,
+    potpuni_sati, procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke, usteda_ako_se_saceka, zeleni_sati,
+)
+
+UTC = timezone.utc
+T0 = datetime(2026, 12, 8, 10, tzinfo=UTC)
+CET = ZoneInfo("Europe/Podgorica")
+
+# Probni faktori (vrijednosti kao u data/emisioni_faktori.csv)
+FAKTORI = {
+    "B02": Faktor(820, True, False),   # lignit
+    "B04": Faktor(490, True, False),   # gas
+    "B10": Faktor(None, False, False),  # reverzibilne HE: izuzeto
+    "B12": Faktor(24, True, True),     # akumulacione HE
+    "B14": Faktor(12, True, False),    # nuklearna
+    "B16": Faktor(48, True, True),     # sunce
+    "B19": Faktor(11, True, True),     # vjetar na kopnu
+    "B25": Faktor(None, False, False),  # skladištenje: izuzeto
+}
+
+
+def tacka(izvor, minuta, mw, trajanje=15, potrosnja=False):
+    return Tacka(izvor, T0 + timedelta(minutes=minuta), timedelta(minutes=trajanje), mw, potrosnja)
+
+
+# ---------- satni prosjeci ----------
+
+def test_cetvrti_sata_daju_prosjek_sata():
+    tacke = [tacka("B16", m, mw) for m, mw in [(0, 100), (15, 200), (30, 300), (45, 400)]]
+    assert u_satne_prosjeke(tacke) == {("B16", T0): 250}
+
+
+def test_djelimican_sat_se_preskace_dok_ne_stignu_sve_cetvrti():
+    tacke = [tacka("B16", 0, 100), tacka("B16", 15, 200), tacka("B16", 60, 50, trajanje=60)]
+    rezultat = u_satne_prosjeke(tacke)
+    assert ("B16", T0) not in rezultat
+    assert rezultat[("B16", T0 + timedelta(hours=1))] == 50
+    # za prognozu se može uzeti i djelimičan sat
+    assert u_satne_prosjeke(tacke, samo_puni_sati=False)[("B16", T0)] == 150
+
+
+def test_pumpanje_se_ne_racuna_a_potrosnja_bez_izvora_ima_oznaku():
+    tacke = [tacka("B10", 0, 80, trajanje=60, potrosnja=True), tacka(None, 0, 500, trajanje=60)]
+    assert u_satne_prosjeke(tacke) == {(POTROSNJA, T0): 500}
+
+
+def test_ista_tacka_poslata_dvaput_racuna_se_jednom():
+    tacke = [tacka("B02", 0, 300, trajanje=60), tacka("B02", 0, 300, trajanje=60)]
+    assert u_satne_prosjeke(tacke) == {("B02", T0): 300}
+
+
+# ---------- intenzitet i udio OIE ----------
+
+def test_intenzitet_je_ponderisani_prosjek_faktora():
+    # 300 MW lignita (820) + 100 MW vjetra (11): (300·820 + 100·11) / 400 = 617,75 g/kWh
+    m = izracunaj_mjeru({"B02": 300, "B19": 100}, FAKTORI)
+    assert m.intenzitet == pytest.approx(617.75)
+    assert m.udio_oie == pytest.approx(25.0)
+    assert m.ukupno_mw == 400
+
+
+def test_reverzibilne_he_i_skladistenje_ne_ulaze_ni_u_brojilac_ni_u_imenilac():
+    sa = izracunaj_mjeru({"B02": 300, "B19": 100, "B10": 200, "B25": 50}, FAKTORI)
+    bez = izracunaj_mjeru({"B02": 300, "B19": 100}, FAKTORI)
+    assert sa == bez
+
+
+def test_nepoznat_izvor_i_negativna_vrijednost_se_preskacu():
+    m = izracunaj_mjeru({"B12": 100, "B99": 500, "B02": -5}, FAKTORI)
+    assert m.intenzitet == pytest.approx(24)
+    assert m.udio_oie == pytest.approx(100)
+
+
+def test_bez_proizvodnje_nema_mjere():
+    assert izracunaj_mjeru({}, FAKTORI) is None
+    assert izracunaj_mjeru({"B10": 100}, FAKTORI) is None
+
+
+# ---------- potpuni sati ----------
+
+def sati_redom(*mikseri):
+    return {T0 + timedelta(hours=i): m for i, m in enumerate(mikseri)}
+
+
+def test_posljednji_sat_bez_velikog_izvora_nije_potpun():
+    sati = sati_redom({"B02": 300, "B12": 200}, {"B02": 310, "B12": 190}, {"B12": 180})
+    assert potpuni_sati(sati) == [T0, T0 + timedelta(hours=1)]
+
+
+def test_sitan_izvor_koji_nestane_ne_cini_sat_nepotpunim():
+    # sunce sa 0,5 % proizvodnje (ispod praga od 1 %) u sumrak nestane
+    sati = sati_redom({"B02": 995, "B16": 5}, {"B02": 1000})
+    assert len(potpuni_sati(sati)) == 2
+
+
+def test_stari_sati_su_konacni_cak_i_kad_izvor_nestane():
+    # sunce (10 %) nestane u 2. satu, ali to je daleko od kraja serije: sat se koristi
+    sati = sati_redom({"B02": 900, "B16": 100}, {"B02": 950}, {"B02": 940}, {"B02": 930}, {"B02": 920}, {"B02": 910})
+    assert len(potpuni_sati(sati)) == 6
+
+
+def test_sati_sa_nulama_koje_operator_salje_unaprijed_se_preskacu():
+    # kao Crna Gora 8. 12. 2026: hidro i lignit = 0 MW do dopune, stiže samo vjetar
+    normalno = [{"B02": 200, "B12": 620, "B19": 90}] * 8
+    nule = [{"B02": 0, "B12": 0, "B19": v} for v in (57, 22, 13, 15)]
+    sati = sati_redom(*normalno, *nule)
+    assert potpuni_sati(sati) == sorted(sati)[:8]
+
+
+def test_djelimicna_vrijednost_u_posljednjem_satu_se_preskace():
+    # kao Srbija 8. 12. u 11 h: stigao samo dio lignita i hidro (ukupno ~1370 MW, oko trećine uobičajenog)
+    normalno = [{"B02": 2700, "B11": 1200, "B12": 270}] * 8  # ~4170 MW kao noću 8. 12.
+    sati = sati_redom(*normalno, {"B02": 486, "B11": 744, "B12": 138})
+    assert potpuni_sati(sati) == sorted(sati)[:8]
+
+
+def test_sat_posle_preskocenog_se_provjerava_posebno():
+    # pretposljednji sat djelimičan (100 od ~1000 MW), posljednji opet potpun
+    normalno = [{"B02": 1000}] * 8
+    sati = sati_redom(*normalno, {"B02": 100}, {"B02": 950})
+    redom = sorted(sati)
+    assert potpuni_sati(sati) == redom[:8] + [redom[9]]
+
+
+def test_postepen_nocni_pad_se_ne_preskace():
+    # kao Švajcarska noću: 11.000 -> 9400 -> 8400 -> 5900 MW
+    zbirovi = [11000] * 10 + [9400, 8400, 5900, 5600, 5800]
+    sati = sati_redom(*({"B14": z} for z in zbirovi))
+    assert len(potpuni_sati(sati, FAKTORI)) == 15
+
+
+def test_stvaran_nagli_pad_u_starijim_satima_se_ne_preskace():
+    # kao Albanija noću: hidro 653 -> 382 MW (zbir 831 -> 479), svi izvori ostaju; podaci od juče
+    sati = sati_redom({"B12": 653, "B11": 91, "B06": 83}, {"B12": 382, "B11": 72, "B06": 26},
+                      {"B12": 312, "B11": 60, "B06": 1}, {"B12": 278, "B11": 56, "B06": 0},
+                      {"B12": 280, "B11": 55, "B06": 0}, {"B12": 290, "B11": 55, "B06": 0})
+    assert len(potpuni_sati(sati, FAKTORI)) == 6
+
+
+def test_kad_veliki_izvor_nestane_sat_se_preskace():
+    # kao Grčka u 21 h UTC: stigao samo vjetar, gas nestao
+    sati = sati_redom({"B04": 4500, "B19": 1700}, {"B19": 1650}, {"B04": 4200, "B19": 1500},
+                      {"B04": 4100, "B19": 1500}, {"B04": 4000, "B19": 1500}, {"B04": 4000, "B19": 1500})
+    redom = sorted(sati)
+    assert potpuni_sati(sati, FAKTORI) == [redom[0]] + redom[2:]
+
+
+def test_dugotrajna_nula_se_posle_24_sata_smatra_stvarnom():
+    # elektrana u remontu: lignit 0 MW 30 sati zaredom
+    sati = sati_redom(*([{"B02": 200, "B12": 600}] * 3), *([{"B02": 0, "B12": 600}] * 30))
+    redom = sorted(sati)
+    rezultat = potpuni_sati(sati, FAKTORI)
+    assert redom[3 + 23] not in rezultat and redom[3 + 24] in rezultat
+    assert rezultat[-1] == redom[-1]
+
+
+def test_reverzibilne_he_ne_ulaze_u_zbir_za_provjeru():
+    # danju veliko pumpanje/proizvodnja iz reverzibilnih HE (B10) ne podiže medijanu
+    sati = sati_redom(*([{"B14": 3000, "B12": 3000, "B10": 6000}] * 8), {"B14": 3000, "B12": 1000})
+    assert len(potpuni_sati(sati, FAKTORI)) == 9
+
+
+def test_normalan_dnevni_hod_proizvodnje_ne_preskace_sate():
+    # noću 40 % manje nego danju: ostaje iznad polovine medijane
+    zbirovi = [600] * 8 + [1000] * 12 + [600] * 8
+    sati = sati_redom(*({"B02": z} for z in zbirovi))
+    assert len(potpuni_sati(sati)) == 28
+
+
+def test_serija_mjera_preskace_nepotpune_sate_na_kraju():
+    sati = sati_redom({"B02": 300, "B12": 100}, {"B02": 300})
+    serija = serija_mjera(sati, FAKTORI)
+    assert list(serija) == [T0]
+
+
+# ---------- prosjek EU ----------
+
+def test_prosjek_eu_ponderisan_proizvodnjom_za_posljednji_sat_sa_dovoljno_clanica():
+    mjere = {
+        "AAA": {T0: Mjera(100, 50, 1000), T0 + timedelta(hours=1): Mjera(100, 50, 1000)},
+        "BBB": {T0: Mjera(400, 20, 3000)},
+        "CCC": {T0: Mjera(999, 0, 99999)},  # nije članica: ne ulazi
+    }
+    sat, m, broj = prosjek_eu(mjere, {"AAA", "BBB"}, najmanje=2)
+    assert sat == T0  # u sljedećem satu podatke ima samo jedna članica
+    assert broj == 2
+    assert m.intenzitet == pytest.approx((100 * 1000 + 400 * 3000) / 4000)
+    assert m.udio_oie == pytest.approx((50 * 1000 + 20 * 3000) / 4000)
+
+
+def test_prosjek_eu_nema_rezultata_bez_dovoljno_clanica():
+    assert prosjek_eu({"AAA": {T0: Mjera(100, 50, 1000)}}, {"AAA"}, najmanje=2) is None
+
+
+# ---------- procjena za naredne sate ----------
+
+def test_intenzitet_ostatka_ne_racuna_vjetar_i_sunce():
+    # ostatak: 300 MW lignita + 100 MW HE -> (300·820 + 100·24) / 400 = 621
+    posljednji = [{"B02": 300, "B12": 100, "B19": 500, "B16": 50}]
+    assert intenzitet_ostatka(posljednji, FAKTORI) == pytest.approx(621)
+
+
+def test_procjena_sata_mijesa_vjetar_i_sunce_sa_ostatkom():
+    # potrošnja 1000, vjetar 200 + sunce 50 -> udio 25 %
+    # intenzitet vjetra i sunca = (200·11 + 50·48) / 250 = 18,4
+    # procjena = 0,25·18,4 + 0,75·621 = 470,35
+    prognoza = {T0: {POTROSNJA: 1000, "vjetar_kopno": 200, "sunce": 50}}
+    [p] = procijeni_sate(prognoza, 621, FAKTORI)
+    assert p.udio_vjetra_i_sunca == pytest.approx(25)
+    assert p.intenzitet == pytest.approx(0.25 * 18.4 + 0.75 * 621)
+
+
+def test_udio_vjetra_i_sunca_najvise_100_posto():
+    prognoza = {T0: {POTROSNJA: 100, "vjetar_kopno": 300}}
+    [p] = procijeni_sate(prognoza, 621, FAKTORI)
+    assert p.udio_vjetra_i_sunca == 100
+    assert p.intenzitet == pytest.approx(11)
+
+
+def test_sat_bez_potrosnje_ili_bez_prognoze_vjetra_i_sunca_se_preskace():
+    prognoza = {T0: {"vjetar_kopno": 300}, T0 + timedelta(hours=1): {POTROSNJA: 500}}
+    assert procijeni_sate(prognoza, 621, FAKTORI) == []
+
+
+def test_bez_izmjerenog_miksa_procjena_ima_udio_ali_ne_i_intenzitet():
+    [p] = procijeni_sate({T0: {POTROSNJA: 1000, "sunce": 100}}, None, FAKTORI)
+    assert p.udio_vjetra_i_sunca == pytest.approx(10)
+    assert p.intenzitet is None
+
+
+# ---------- zeleni sati ----------
+
+def dan_procjena(udjeli, pocetak=datetime(2026, 12, 7, 23, tzinfo=UTC)):  # ponoć po lokalnom vremenu (CET)
+    return [ProcjenaSata(pocetak + timedelta(hours=i), u, None) for i, u in enumerate(udjeli)]
+
+
+def test_zeleni_sati_su_najvecih_25_posto_dana():
+    udjeli = [10] * 18 + [40, 50, 60, 70, 80, 90]
+    procjene = dan_procjena(udjeli)
+    zeleni = zeleni_sati(procjene, CET)
+    # 75. percentil = 17,5, prosjek = 23,75: zeleno je 6 sati (25 % dana) sa udjelom 40–90 %
+    assert zeleni == {p.vrijeme for p in procjene if p.udio_vjetra_i_sunca >= 40}
+
+
+def test_dan_bez_vjetra_i_sunca_nema_zelenih_sati():
+    assert zeleni_sati(dan_procjena([0] * 24), CET) == set()
+
+
+def test_dan_sa_premalo_sati_prognoze_nema_zelenih_sati():
+    assert zeleni_sati(dan_procjena([0, 0, 0, 90, 90]), CET) == set()
+
+
+def test_zeleni_sati_se_racunaju_po_lokalnom_danu():
+    # 23:00 UTC 7. 12. je ponoć 8. 12. po lokalnom vremenu: dva dana po 24 sata
+    procjene = dan_procjena([10] * 23 + [90] + [5] * 23 + [70])
+    zeleni = zeleni_sati(procjene, CET)
+    assert procjene[23].vrijeme in zeleni and procjene[47].vrijeme in zeleni
+
+
+# ---------- najzeleniji sat i utičnica ----------
+
+def test_najzeleniji_sat_trazi_samo_od_sadasnjeg_sata():
+    procjene = [ProcjenaSata(T0 + timedelta(hours=i), 0, v) for i, v in enumerate([100, 300, 200, 200])]
+    assert najzeleniji_sat(procjene, T0 + timedelta(minutes=30)).vrijeme == T0
+    # posle 1:30 najmanji je 200 u 2:00 (raniji od dva jednaka)
+    assert najzeleniji_sat(procjene, T0 + timedelta(hours=1, minutes=30)).vrijeme == T0 + timedelta(hours=2)
+    assert najzeleniji_sat(procjene, T0 + timedelta(hours=9)) is None
+
+
+def test_co2_i_usteda_uticnice():
+    # mašina za sudove 0,8 kWh: sada 500 g/kWh -> 400 g; u najzelenijem satu 300 g/kWh -> 240 g; ušteda 160 g
+    assert co2_grama(0.8, 500) == pytest.approx(400)
+    assert usteda_ako_se_saceka(0.8, 500, 300) == pytest.approx(160)
+    assert usteda_ako_se_saceka(0.8, 300, 500) == 0

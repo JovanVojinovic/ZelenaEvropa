@@ -4,7 +4,7 @@
 
 Timski projekat (2 studenta) za predmet **Savremene tehnologije** (UDG), oblast **Zelena agenda**.
 
-**Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima uživo**: veb-aplikacija čiji je centralni dio interaktivna mapa Evrope sa pokazateljima Zelene agende. Uz mapu: podaci uživo (struja, vazduh), lični pregled „Moj dan", vijesti, dnevna zagonetka „Pogodi državu", lekcije, kviz, „Put do 2030", „Vremenska mašina" i „Šta ti možeš da uradiš".
+**Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima uživo**: veb-aplikacija čiji je centralni dio interaktivna mapa Evrope sa pokazateljima Zelene agende. Uz mapu: podaci uživo (struja, vazduh), lični pregled „Moj dan", vijesti, dnevna zagonetka „Pogodi državu", lekcije, kviz (odložen), „Put do 2030", „Vremenska mašina" i „Šta ti možeš da uradiš".
 
 Potpuna specifikacija funkcionalnosti, izvora i izračuna: **`docs/specifikacija.md`**. Ako se specifikacija i ovaj fajl razlikuju, **važi ovaj fajl**.
 
@@ -31,7 +31,8 @@ Uslovi predmeta koji utiču na rad:
 
 ## Tehnologije
 
-- **Backend:** Python 3.11+, FastAPI, SQLAlchemy, APScheduler, requests, pandas, numpy, feedparser, lxml (za ENTSO-E XML). Lozinke se čuvaju kao hash (bcrypt ili argon2). Za prijavu izaberi jednostavnije rješenje (JWT ili session cookie).
+- **Backend:** Python 3.11+, FastAPI, SQLAlchemy, APScheduler, requests, pandas, numpy, feedparser, lxml (za ENTSO-E XML).
+- **Bez korisničkih naloga** (nema registracije, prijave, lozinki ni tabele korisnika). Izabrana država i grad (kasnije i niz dana zagonetke) čuvaju se u pregledaču (`localStorage`), samo preko modula `frontend/src/lib/lokalno.js`. Zahtjev „Korisnički nalozi" ima status **IZMIJENJENO**: aplikacija ne čuva lične podatke ni lozinke, podešavanja ostaju na korisnikovom uređaju; mana je što se ne prenose između uređaja.
 - **Frontend:** React preko Vite-a, **obični JavaScript (bez TypeScript-a)**, Leaflet (react-leaflet), Chart.js (react-chartjs-2), React Router. Jednostavan CSS, bez velikih UI biblioteka. Prilagođeno i telefonu.
 - **Baza:** lokalno **SQLite**, na hostingu **Postgres (Neon)**. Isti kod, razlika samo u `DATABASE_URL`.
 - **Hosting:** konačna odluka na kraju. Vjerovatno **plaćeni Render (Starter)** za backend + **Neon** za bazu; frontend kao Render Static Site ili ga servira FastAPI. Alternativa: Vercel + Neon + spoljni okidač za osvježavanje. **Kod mora raditi na obje varijante** (vidi pravila ispod).
@@ -52,8 +53,8 @@ zelena-evropa/
       config.py             # čita .env
       db.py                 # SQLAlchemy engine/sesija iz DATABASE_URL
       modeli.py             # tabele
-      api/                  # rute po oblastima (mapa, drzave, zivo, moj_dan, vijesti, kviz, zagonetka, nalozi, osvjezi)
-      servisi/              # izračuni: put_do_2030, vremenska_masina, intenzitet, zeleni_sati, vazduh, kviz, zagonetka
+      api/                  # rute po oblastima (mapa, drzave, sada, moj_dan, vijesti, zagonetka, osvjezi)
+      servisi/              # izračuni: put_do_2030, vremenska_masina, struja (intenzitet, zeleni sati), vazduh, zagonetka
       preuzimanje/          # owid, worldbank, eurostat, entsoe, openmeteo, vijesti
       osvjezavanje.py       # funkcije osvježavanja (vidi pravilo 4)
     skripte/
@@ -74,7 +75,7 @@ Ako postoji stari `preuzmi_podatke.py` (iz ranijeg planiranja), iskoristi njegov
 
 ## Obavezna pravila arhitekture (zbog hostinga)
 
-1. **Sva podešavanja iz `.env`** (preko `config.py`): `DATABASE_URL`, `ENTSOE_TOKEN`, `SECRET_KEY`, `OSVJEZI_KLJUC`, `FRONTEND_URL` (za CORS); na frontendu `VITE_API_URL`. Ništa od toga u kodu. `.env` je u `.gitignore`; `.env.example` se održava ažurnim.
+1. **Sva podešavanja iz `.env`** (preko `config.py`): `DATABASE_URL`, `ENTSOE_TOKEN`, `OSVJEZI_KLJUC`, `FRONTEND_URL` (za CORS); na frontendu `VITE_API_URL`. Ništa od toga u kodu. `.env` je u `.gitignore`; `.env.example` se održava ažurnim.
 2. **Baza samo preko SQLAlchemy-ja i `DATABASE_URL`.** Bez SQL-a koji radi samo na SQLite-u. Sve mora raditi i na SQLite-u i na Postgres-u (pazi na tipove datuma i vremena, vremenske zone: čuvaj u UTC, prikazuj po lokalnom vremenu).
 3. **Zahtjevi korisnika čitaju samo iz baze.** Eksterni API-ji se zovu isključivo u osvježavanju.
 4. **Osvježavanje je obična funkcija** (`osvjezi_zive_podatke()`, `osvjezi_vijesti()`, `osvjezi_godisnje()`), koju mogu pozvati:
@@ -117,12 +118,14 @@ Ako postoji stari `preuzmi_podatke.py` (iz ranijeg planiranja), iskoristi njegov
 1. **`test_entsoe.py`:** jučerašnja proizvodnja po izvorima za Crnu Goru, Srbiju i Njemačku; izvještaj timu šta stvarno stiže.
 2. **Mapa:** uvoz godišnjih podataka u bazu, endpointi, Leaflet mapa (choropleth, 4 pokazatelja, legenda), panel države, grafik trenda sa dugmetom „dodaj državu za poređenje".
 3. **„Put do 2030" i „Vremenska mašina".**
-4. **Nalozi i kviz.**
+4. ~~Nalozi i kviz~~ – **izmijenjeno:** nalozi su ukinuti (podešavanja u pregledaču); **kviz je odložen do kraja projekta** (tim odlučuje da li ostaje). Dugme „Kviz o ovoj državi" je sakriveno, a stavka „Kviz" u meniju vodi na stranicu „uskoro".
 5. **Živi podaci:** režim „Sada" na mapi; „Moj dan" (blok Struja sa „Tvoja utičnica sada", blok Vazduh sa savjetima i izborom grada).
 6. **Vijesti.**
 7. **Zagonetka „Pogodi državu".**
 8. **Lekcije (5) i „Šta ti možeš da uradiš".** Tekstove lekcija tim pregleda.
-9. **README, testiranje, priprema za hosting.**
+9. **README, testiranje, priprema za hosting**; smanjenje JS paketa frontenda (podjela po stranicama).
+
+Moguća proširenja (ako ostane vremena): „Put do 2030" za stopu reciklaže (EU cilj 60 %); kviz (vidi korak 4).
 
 Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim kaže.
 
@@ -130,7 +133,7 @@ Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim 
 
 - Prije većeg dijela ukratko reci plan (3–5 rečenica), pa radi.
 - Posle svakog dijela: pokreni i provjeri da radi (testovi, poziv endpointa, frontend se gradi bez grešaka) i reci timu **kako da provjere u pregledaču**.
-- **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator kviza, izbor države dana u zagonetki.
+- **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator kviza (ako kviz ostane), izbor države dana u zagonetki.
 - **Commit** posle svakog završenog koraka, kratka poruka na našem jeziku.
 - **Push samo kad tim kaže**, nakon što tim provjeri izmjene u pregledaču. Ne push-uj sam od sebe, ni na kraju sesije.
   - Izuzetak: kad tim kaže da prelazi na drugi računar, odmah uradi push (sve commit-ovano), da se rad može nastaviti tamo.

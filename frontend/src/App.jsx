@@ -11,8 +11,7 @@ const USKORO = [
   { putanja: '/vijesti', natpis: 'Vijesti', naslov: 'Vijesti o Zelenoj agendi', opis: 'Naslovi i kratki opisi iz regiona i Evrope, sa linkom ka izvornom članku.' },
   { putanja: '/zagonetka', natpis: 'Zagonetka', naslov: 'Pogodi državu', opis: 'Svakog dana nova država koju pogađaš po njenim pokazateljima.' },
   { putanja: '/lekcije', natpis: 'Lekcije', naslov: 'Lekcije o Zelenoj agendi', opis: 'Pet kratkih lekcija o oblastima Zelene agende.' },
-  { putanja: '/kviz', natpis: 'Kviz', naslov: 'Kviz', opis: 'Pitanja napravljena iz stvarnih podataka sa mape.' },
-  { putanja: '/prijava', natpis: 'Prijava', naslov: 'Prijava', opis: 'Nalog za čuvanje rezultata kviza i zagonetke.' },
+  { putanja: '/kviz', natpis: 'Kviz', naslov: 'Kviz', opis: 'Pitanja napravljena iz stvarnih podataka sa mape. Kviz je odložen do kraja projekta.' },
 ]
 
 export default function App() {

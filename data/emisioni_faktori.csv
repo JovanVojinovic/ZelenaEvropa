@@ -1,0 +1,22 @@
+izvor_energije,naziv,g_co2_po_kwh,ukljucen,obnovljiv,izvor,pretpostavka
+B01,biomasa,230,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Biomass – dedicated",
+B02,lignit,820,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Coal – PC","Pretpostavka: lignit kao ugalj (IPCC ima jednu vrijednost za ugalj). Lignit u stvarnosti ima veće emisije, pa je ovo donja procjena."
+B03,gas iz uglja,820,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Coal – PC","Pretpostavka: kao ugalj (IPCC nema posebnu vrijednost)."
+B04,prirodni gas,490,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Gas – Combined Cycle","Vrijednost je za elektrane sa kombinovanim ciklusom; gasne turbine bez kombinovanog ciklusa imaju veće emisije."
+B05,kameni ugalj,820,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Coal – PC",
+B06,nafta,650,da,ne,"UK Parliamentary Office of Science and Technology (2006), Carbon footprint of electricity generation (POSTnote 268); istu vrijednost koristi Electricity Maps (config/defaults.yaml)","Pretpostavka: IPCC AR5 nema vrijednost za naftu."
+B07,uljni škriljac,820,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Coal – PC","Pretpostavka: kao ugalj (IPCC nema vrijednost). Uljni škriljac u stvarnosti ima veće emisije od kamenog uglja, pa je ovo donja procjena (Estonija izgleda nešto bolje nego što jeste)."
+B08,treset,820,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Coal – PC","Pretpostavka: kao ugalj (IPCC nema vrijednost). Treset u stvarnosti ima veće emisije od kamenog uglja, pa je ovo donja procjena."
+B09,geotermalna,38,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Geothermal",
+B10,reverzibilne hidroelektrane,,ne,ne,,"Izuzeto iz intenziteta i udjela OIE (i iz brojioca i iz imenioca): struja kojom je voda pumpana već je proizvedena i uračunata, pa bi se brojala dvaput."
+B11,protočne hidroelektrane,24,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Hydropower",
+B12,akumulacione hidroelektrane,24,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Hydropower",
+B13,energija mora,17,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Ocean (tidal and wave), tehnologija prije komercijalne upotrebe",
+B14,nuklearna,12,da,ne,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Nuclear",
+B15,ostali obnovljivi,230,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Biomass – dedicated","Pretpostavka: kao biomasa (ENTSO-E ne kaže koji su to izvori)."
+B16,sunce,48,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Solar PV – utility","Vrijednost za velike solarne elektrane; za krovne panele IPCC daje 41."
+B17,otpad,700,da,ne,"Electricity Maps (config/defaults.yaml), vrijednost za nepoznat izvor: pretpostavka termoelektrane (ugalj, gas, nafta ili biomasa)","Pretpostavka: IPCC AR5 nema vrijednost za spaljivanje otpada. Dio otpada je biološki (obnovljiv), ali se ovdje ne računa u OIE."
+B18,vjetar na moru,12,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Wind offshore",
+B19,vjetar na kopnu,11,da,da,"IPCC AR5 WGIII (2014), Annex III, Tabela A.III.2, medijana životnog ciklusa: Wind onshore",
+B20,ostalo,700,da,ne,"Electricity Maps (config/defaults.yaml), vrijednost za nepoznat izvor: pretpostavka termoelektrane (ugalj, gas, nafta ili biomasa)","Pretpostavka: ENTSO-E ne kaže koji su to izvori."
+B25,skladištenje energije,,ne,ne,,"Izuzeto iz intenziteta i udjela OIE (i iz brojioca i iz imenioca): struja iz baterija je ranije već proizvedena i uračunata."

@@ -33,7 +33,6 @@ export default function GornjaTraka() {
               {s.naziv}
             </NavLink>
           ))}
-          <NavLink to="/prijava" className="prijava-u-meniju" onClick={zatvori}>Prijava</NavLink>
         </nav>
 
         <div className="traka-desno">
@@ -46,7 +45,6 @@ export default function GornjaTraka() {
           >
             {tamna ? <Sun size={18} strokeWidth={2} /> : <Moon size={18} strokeWidth={2} />}
           </button>
-          <NavLink to="/prijava" className="dugme dugme-obrubljeno prijava" onClick={zatvori}>Prijava</NavLink>
           <button
             type="button"
             className="dugme-ikona hamburger"

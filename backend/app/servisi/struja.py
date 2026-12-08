@@ -1,0 +1,271 @@
+"""Izračuni za struju uživo: satni prosjeci, ugljenični intenzitet, udio OIE, prosjek EU, procjena za
+naredne sate, zeleni sati i „Tvoja utičnica sada".
+
+Sve funkcije su čiste (bez baze i mreže), pa se mogu testirati.
+
+Ograničenje (važi za sve): računa se samo proizvodnja u državi, bez uvoza i izvoza struje.
+"""
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import numpy as np
+
+from app.vrijeme import SAT, lokalni_dan, pocetak_sata
+
+# Prognoza vjetra i sunca (ENTSO-E A69): šifra izvora -> vrsta u tabeli struja_prognoza
+VRSTE_PROGNOZE = {"B16": "sunce", "B18": "vjetar_more", "B19": "vjetar_kopno"}
+IZVOR_ZA_VRSTU = {v: k for k, v in VRSTE_PROGNOZE.items()}
+POTROSNJA = "potrosnja"
+
+# Provjera da li je sat potpun (vidi potpuni_sati)
+PRAG_VELIKOG_IZVORA = 0.10  # izvor sa bar 10 % proizvodnje prethodnog prihvaćenog sata
+PRAG_NULE = 0.01  # „pao na nulu" = ostalo najviše 1 % prethodne vrijednosti
+NAJVISE_ODBACENIH_ZAREDOM = 24  # posle toliko sati zaredom promjena se smatra stvarnom (npr. remont)
+PROVJERAVANI_SATI = 3  # posljednji sati, koji još mogu biti djelimični
+PRAG_ZNACAJNOG_IZVORA = 0.01
+PRAG_PADA_ZBIRA = 0.6
+SUNCE = "B16"
+# Prosjek EU „sada" se računa za posljednji sat za koji podatke ima bar ovoliko članica EU
+NAJMANJE_CLANICA_ZA_PROSJEK = 20
+# Zeleni sat: udio vjetra i sunca u prognozi je među 25 % najvećih tog dana i iznad dnevnog prosjeka
+PERCENTIL_ZELENIH = 75
+NAJMANJE_SATI_ZA_DAN = 6
+# Koliko posljednjih izmjerenih sati se koristi za sastav miksa bez vjetra i sunca
+SATI_ZA_SASTAV_OSTATKA = 6
+
+
+@dataclass(frozen=True)
+class Faktor:
+    """Emisioni faktor izvora (g CO₂e/kWh) i da li izvor ulazi u račun i da li je obnovljiv."""
+    g_co2_po_kwh: float | None
+    ukljucen: bool
+    obnovljiv: bool
+
+
+@dataclass(frozen=True)
+class Mjera:
+    intenzitet: float  # g CO₂e/kWh
+    udio_oie: float  # %
+    ukupno_mw: float  # proizvodnja koja ulazi u račun (bez skladištenja i reverzibilnih HE)
+
+
+@dataclass(frozen=True)
+class ProcjenaSata:
+    vrijeme: datetime  # početak sata, UTC
+    udio_vjetra_i_sunca: float  # % prognozirane potrošnje (najviše 100)
+    intenzitet: float | None  # procjena g CO₂e/kWh (None ako nema izmjerenog miksa)
+
+
+# ---------- Satni prosjeci iz ENTSO-E tačaka ----------
+
+def u_satne_prosjeke(tacke, samo_puni_sati: bool = True) -> dict[tuple[str, datetime], float]:
+    """ENTSO-E tačke (15, 30 ili 60 min) -> prosjek MW po (oznaka, sat). Prosjek MW u satu = MWh u tom satu.
+
+    Oznaka je šifra izvora (npr. B16) ili „potrosnja" za seriju bez izvora (prognoza potrošnje).
+    Serije potrošnje kod proizvodnje (pumpanje vode) se preskaču. Ako je `samo_puni_sati`, sat se
+    zadržava samo kad su stigle sve vrijednosti unutar njega (npr. 4 od 4 četvrti sata); djelimičan
+    sat stiže pri sljedećem osvježavanju. Ista tačka poslata dvaput računa se jednom.
+    """
+    jedinstvene: dict[tuple[str, datetime], tuple[float, timedelta]] = {}
+    for t in tacke:
+        if t.potrosnja:
+            continue
+        oznaka = t.izvor or POTROSNJA
+        jedinstvene[(oznaka, t.pocetak)] = (t.mw, t.trajanje)
+
+    po_satu: dict[tuple[str, datetime], list[tuple[float, timedelta]]] = defaultdict(list)
+    for (oznaka, pocetak), vrijednost in jedinstvene.items():
+        po_satu[(oznaka, pocetak_sata(pocetak))].append(vrijednost)
+
+    rezultat = {}
+    for kljuc, vrijednosti in po_satu.items():
+        pokriveno = sum((trajanje for _, trajanje in vrijednosti), timedelta())
+        if samo_puni_sati and pokriveno < SAT:
+            continue
+        sekunde = pokriveno.total_seconds()
+        rezultat[kljuc] = sum(mw * trajanje.total_seconds() for mw, trajanje in vrijednosti) / sekunde
+    return rezultat
+
+
+# ---------- Intenzitet i udio OIE ----------
+
+def izracunaj_mjeru(po_izvorima: dict[str, float], faktori: dict[str, Faktor]) -> Mjera | None:
+    """Ugljenični intenzitet = Σ(proizvodnja izvora × emisioni faktor) / ukupna proizvodnja;
+    udio OIE = obnovljivi izvori / ukupna proizvodnja.
+
+    Izvori sa `ukljucen = False` (reverzibilne HE, skladištenje) ne ulaze ni u brojilac ni u imenilac.
+    Nepoznata šifra izvora i negativne vrijednosti se preskaču.
+    """
+    ukupno = emisija = obnovljivo = 0.0
+    for izvor, mw in po_izvorima.items():
+        f = faktori.get(izvor)
+        if f is None or not f.ukljucen or f.g_co2_po_kwh is None or mw <= 0:
+            continue
+        ukupno += mw
+        emisija += mw * f.g_co2_po_kwh
+        if f.obnovljiv:
+            obnovljivo += mw
+    if ukupno <= 0:
+        return None
+    return Mjera(intenzitet=emisija / ukupno, udio_oie=100 * obnovljivo / ukupno, ukupno_mw=ukupno)
+
+
+def potpuni_sati(sati: dict[datetime, dict[str, float]], faktori: dict[str, "Faktor"] | None = None) -> list[datetime]:
+    """Sati (rastuće) za koje su izvori već prijavili stvarne vrijednosti.
+
+    Poredi se sa prethodnim PRIHVAĆENIM satom:
+    A. (svi sati) Veliki izvor (bar 10 % proizvodnje) pao je na skoro nulu ili nestao. Tako izgleda kad
+       operator unaprijed pošalje 0 MW (Crna Gora: hidro i lignit = 0 od ponoći do dopune) ili pošalje
+       samo dio izvora (Grčka u 21 h UTC: samo vjetar). Sat se preskače. Ako se to ponavlja 24 sata
+       zaredom, promjena se smatra stvarnom (npr. elektrana u remontu) i sat se prihvata. Sunce se ovdje
+       ne gleda, jer svakog dana normalno padne na nulu.
+    B. (posljednja 3 sata) Nedostaje izvor sa bar 1 % proizvodnje: taj sat i svi posle njega se ne
+       koriste dok ne stignu svi podaci.
+    C. (posljednja 3 sata) Zbir je pao ispod 60 % prethodnog sata: stigao je samo dio vrijednosti
+       (Srbija: dio lignita u posljednjem satu), sat se preskače.
+    Stariji sati su konačni, pa stvaran nagli pad (npr. Albanija noću smanji rad hidroelektrana) i
+    izvor koji normalno nestane (sunce u sumrak) ne prekidaju seriju.
+    Ne računaju se izvori koji ne ulaze u intenzitet (reverzibilne HE, baterije), jer jako variraju.
+    """
+    def racuna_se(izvor: str) -> bool:
+        return faktori is None or izvor not in faktori or faktori[izvor].ukljucen
+
+    redom = sorted(sati)
+    granica = len(redom) - PROVJERAVANI_SATI
+    rezultat: list[datetime] = []
+    prethodni: dict[str, float] = {}
+    odbaceno_zaredom = 0
+    for i, sat in enumerate(redom):
+        miks = {k: max(v, 0) for k, v in sati[sat].items() if racuna_se(k)}
+        if rezultat:
+            ukupno = sum(prethodni.values())
+            pao_na_nulu = any(k != SUNCE and v >= PRAG_VELIKOG_IZVORA * ukupno and miks.get(k, 0) <= PRAG_NULE * v
+                              for k, v in prethodni.items())
+            if pao_na_nulu and odbaceno_zaredom < NAJVISE_ODBACENIH_ZAREDOM:
+                odbaceno_zaredom += 1
+                continue
+            if i >= granica:
+                znacajni = {k for k, v in prethodni.items() if ukupno > 0 and v / ukupno >= PRAG_ZNACAJNOG_IZVORA}
+                if not znacajni <= set(miks):
+                    break
+                if sum(miks.values()) < PRAG_PADA_ZBIRA * ukupno:
+                    continue
+        rezultat.append(sat)
+        prethodni = miks
+        odbaceno_zaredom = 0
+    return rezultat
+
+
+def serija_mjera(sati: dict[datetime, dict[str, float]], faktori: dict[str, Faktor]) -> dict[datetime, Mjera]:
+    """Mjere za sve potpune sate (za grafik i za „posljednji sat")."""
+    rezultat = {}
+    for sat in potpuni_sati(sati, faktori):
+        m = izracunaj_mjeru(sati[sat], faktori)
+        if m is not None:
+            rezultat[sat] = m
+    return rezultat
+
+
+def prosjek_eu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
+               najmanje: int = NAJMANJE_CLANICA_ZA_PROSJEK) -> tuple[datetime, Mjera, int] | None:
+    """Prosjek članica EU za posljednji sat za koji podatke ima bar `najmanje` članica.
+
+    Ponderisan proizvodnjom (velika država utiče više), kao i prosjek EU u godišnjem režimu.
+    Vraća (sat, mjera, broj država) ili None.
+    """
+    po_satu: dict[datetime, list[Mjera]] = defaultdict(list)
+    for iso3, serija in mjere.items():
+        if iso3 in clanice:
+            for sat, m in serija.items():
+                po_satu[sat].append(m)
+    for sat in sorted(po_satu, reverse=True):
+        lista = po_satu[sat]
+        if len(lista) >= najmanje:
+            ukupno = sum(m.ukupno_mw for m in lista)
+            return sat, Mjera(
+                intenzitet=sum(m.intenzitet * m.ukupno_mw for m in lista) / ukupno,
+                udio_oie=sum(m.udio_oie * m.ukupno_mw for m in lista) / ukupno,
+                ukupno_mw=ukupno,
+            ), len(lista)
+    return None
+
+
+# ---------- Procjena za naredne sate (zeleni sati, utičnica) ----------
+
+def intenzitet_ostatka(posljednji_sati: list[dict[str, float]], faktori: dict[str, Faktor]) -> float | None:
+    """Intenzitet dijela miksa BEZ vjetra i sunca, iz zbira posljednjih izmjerenih sati.
+
+    Pretpostavka procjene: taj dio miksa (hidro, ugalj, gas, nuklearna...) zadržava isti sastav.
+    """
+    zbir: dict[str, float] = defaultdict(float)
+    for sat in posljednji_sati:
+        for izvor, mw in sat.items():
+            if izvor not in VRSTE_PROGNOZE:
+                zbir[izvor] += mw
+    m = izracunaj_mjeru(zbir, faktori)
+    return m.intenzitet if m else None
+
+
+def procijeni_sate(prognoza: dict[datetime, dict[str, float]], intenzitet_bez_vs: float | None,
+                   faktori: dict[str, Faktor]) -> list[ProcjenaSata]:
+    """Procjena za svaki sat sa prognozom potrošnje i prognozom vjetra/sunca.
+
+    udio vjetra i sunca = (vjetar + sunce) / potrošnja (najviše 100 %);
+    intenzitet = udio × intenzitet vjetra i sunca + (1 − udio) × intenzitet ostatka miksa.
+    """
+    rezultat = []
+    for sat in sorted(prognoza):
+        p = prognoza[sat]
+        potrosnja = p.get(POTROSNJA)
+        vs = {v: mw for v, mw in p.items() if v in IZVOR_ZA_VRSTU and mw > 0}
+        ima_vs = any(v in IZVOR_ZA_VRSTU for v in p)
+        if not potrosnja or potrosnja <= 0 or not ima_vs:
+            continue
+        ukupno_vs = sum(vs.values())
+        udio = min(ukupno_vs / potrosnja, 1.0)
+        intenzitet = None
+        if intenzitet_bez_vs is not None:
+            intenzitet_vs = (sum(mw * faktori[IZVOR_ZA_VRSTU[v]].g_co2_po_kwh for v, mw in vs.items()) / ukupno_vs
+                             if ukupno_vs > 0 else 0.0)
+            intenzitet = udio * intenzitet_vs + (1 - udio) * intenzitet_bez_vs
+        rezultat.append(ProcjenaSata(vrijeme=sat, udio_vjetra_i_sunca=100 * udio, intenzitet=intenzitet))
+    return rezultat
+
+
+def zeleni_sati(procjene: list[ProcjenaSata], tz: ZoneInfo) -> set[datetime]:
+    """Zeleni sati: po lokalnom danu, sati u kojima je udio vjetra i sunca među 25 % najvećih tog dana
+    (75. percentil) i iznad dnevnog prosjeka. Dan sa manje od 6 sati prognoze ili bez vjetra i sunca
+    nema zelenih sati.
+    """
+    po_danu: dict = defaultdict(list)
+    for p in procjene:
+        po_danu[lokalni_dan(p.vrijeme, tz)].append(p)
+    zeleni = set()
+    for sati in po_danu.values():
+        if len(sati) < NAJMANJE_SATI_ZA_DAN:
+            continue
+        udjeli = np.array([p.udio_vjetra_i_sunca for p in sati])
+        prag = float(np.percentile(udjeli, PERCENTIL_ZELENIH))
+        prosjek = float(udjeli.mean())
+        zeleni |= {p.vrijeme for p in sati if p.udio_vjetra_i_sunca >= prag and p.udio_vjetra_i_sunca > prosjek}
+    return zeleni
+
+
+def najzeleniji_sat(procjene: list[ProcjenaSata], od: datetime) -> ProcjenaSata | None:
+    """Sat sa najmanjim procijenjenim intenzitetom od `od` nadalje (kod jednakih, raniji)."""
+    kandidati = [p for p in procjene if p.vrijeme >= pocetak_sata(od) and p.intenzitet is not None]
+    if not kandidati:
+        return None
+    return min(kandidati, key=lambda p: (round(p.intenzitet, 6), p.vrijeme))
+
+
+def co2_grama(kwh: float, intenzitet: float) -> float:
+    """CO₂ za radnju: potrošnja (kWh) × intenzitet (g CO₂e/kWh) = grami CO₂e."""
+    return kwh * intenzitet
+
+
+def usteda_ako_se_saceka(kwh: float, intenzitet_sada: float, intenzitet_najbolji: float) -> float:
+    """Koliko grama CO₂ se uštedi ako se radnja pomjeri u najzeleniji sat (0 ako je sada već najbolje)."""
+    return max(0.0, co2_grama(kwh, intenzitet_sada) - co2_grama(kwh, intenzitet_najbolji))

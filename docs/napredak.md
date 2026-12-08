@@ -5,25 +5,25 @@
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
-| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti i kviz dolaze u kasnijim koracima |
-| Režim „Sada" (podaci uživo) | nije urađeno | |
-| „Moj dan" (Struja, Vazduh, vijesti) | nije urađeno | |
-| „Tvoja utičnica sada" | nije urađeno | |
+| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
+| Režim „Sada" (podaci uživo) | djelimično | backend i endpointi urađeni (korak 5, dio A); prikaz na mapi je dio B |
+| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint `/api/moj-dan` urađen (dio A); stranica je dio C; vijesti u koraku 6 |
+| „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
-| Kviz | nije urađeno | |
+| Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
 | „Šta ti možeš da uradiš" | nije urađeno | |
-| Korisnički nalozi | nije urađeno | |
-| Automatsko ažuriranje podataka | nije urađeno | |
-| „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; proširenje za reciklažu (EU cilj 60 %) nije urađeno |
+| Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
+| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi`; vijesti u koraku 6; godišnji podaci ručno skriptom |
+| „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu, panel, grafik i poređenje; ostale stranice „uskoro" |
 | Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
 
 ## Tim mora dopuniti
 
-Trenutno ništa.
+- **Provjeriti emisione faktore u originalnom IPCC PDF-u.** Vrijednosti u `data/emisioni_faktori.csv` (medijane životnog ciklusa) su prepisane iz reprodukcije tabele IPCC AR5 WGIII, Annex III, Tabela A.III.2 (str. 1335) na Wikipediji, jer se originalni PDF nije mogao automatski pročitati. Tim treba da uporedi brojeve sa PDF-om: https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf
 
 ---
 
@@ -34,7 +34,7 @@ Trenutno ništa.
 - Odluke i zašto:
   - Jedan `.env` u korijenu repozitorijuma i za backend i za frontend (`envDir: '..'` u `vite.config.js`), da se ne održavaju dva fajla. Vite frontendu daje samo promjenljive sa prefiksom `VITE_`, pa tokeni ne dolaze do pregledača.
   - Postgres drajver je `psycopg` (verzija 3); `db.py` sam pretvara Neon adresu `postgresql://` u `postgresql+psycopg://`.
-  - Za prijavu su predviđeni `bcrypt` (hash lozinke) i `pyjwt` (JWT); konačno se bira u koraku 4.
+  - Za prijavu su predviđeni `bcrypt` (hash lozinke) i `pyjwt` (JWT); konačno se bira u koraku 4. *(Izmijenjeno 8. 12. 2026: nalozi su ukinuti, `bcrypt` i `pyjwt` uklonjeni; vidi korak 5, dio A.)*
   - Lokalna baza je `zelena_evropa.db` u korijenu (u `.gitignore`).
 - Ograničenja i poznati problemi: na računaru na kom je rađeno Node.js nije bio na PATH-u terminala; `pokreni.py` ga sam pronalazi u `C:\Program Files\nodejs`.
 - Za odbranu (2–3 stvari):
@@ -125,7 +125,7 @@ Trenutno ništa.
   - **Pripremljeni upiti isključeni (`prepare_threshold=None`):** pooled konekcija radi u „transaction" režimu, u kom se pripremljeni upiti mogu pomiješati između klijenata.
   - **Malo konekcija** (pool 3 + 2): Neon compute je fiksiran na 0,25 CU, a besplatni Render server ima malo memorije.
   - **Frontend je poseban Render Static Site**, a ne serviran iz FastAPI-ja: besplatan je, ide preko CDN-a i radi i kad backend spava (mapa se tada učitava čim se backend probudi).
-  - **`SECRET_KEY` i `OSVJEZI_KLJUC` generiše Render**, pa ih niko ne mora izmišljati niti prepisivati.
+  - **`SECRET_KEY` i `OSVJEZI_KLJUC` generiše Render**, pa ih niko ne mora izmišljati niti prepisivati. *(Izmijenjeno 8. 12. 2026: `SECRET_KEY` više ne postoji, jer nema naloga.)*
   - Na frontendu poruka „Server se pokreće..." ako učitavanje traje duže od 4 s.
 - Ograničenja i poznati problemi:
   - **Besplatni Render plan** gasi backend posle 15 minuta bez posjeta. Prvo sljedeće učitavanje traje do ~1 minut, a APScheduler (korak 5) ne može raditi dok server spava. **Za predaju: plaćeni Starter**, ili spoljni okidač za `POST /api/osvjezi` i ping na `/health`.
@@ -325,3 +325,80 @@ Trenutno ništa.
   - Stranica se i dalje skroluje ~130 px zbog podnožja ispod mape (ne zbog panela).
   - Dugme „Kviz o ovoj državi" vodi na stranicu „uskoro" dok kviz ne bude napravljen.
 - Za odbranu: zašto se ivice crtaju u posebnim pane-ovima; kako `flyToBounds` sa `maxZoom` sprečava da mala država popuni mapu; kako jedan izbor iznad mape upravlja i mapom i panelom.
+## Promjena plana: bez naloga, kviz odložen – izmijenjeno (2026-12-08)
+- Šta radi: aplikacija nema registraciju, prijavu ni lozinke. Izabrana država i grad (kasnije i niz dana zagonetke) čuvaju se samo u pregledaču korisnika (`localStorage`, modul `frontend/src/lib/lokalno.js`, dolazi u dijelu C).
+- Glavni fajlovi: `CLAUDE.md`, `docs/specifikacija.md` (1.7 Kviz – ODLOŽENO, 1.9 Korisnički nalozi – IZMIJENJENO), `frontend/src/komponente/PanelDrzave.jsx` (dugme „Kviz o ovoj državi" sakriveno preko `PRIKAZI_KVIZ = false`, kod ostaje), `GornjaTraka.jsx` (uklonjena „Prijava"), `App.jsx`, `App.css`, `backend/app/config.py`, `.env.example`, `render.yaml`, `README.md` (uklonjen `SECRET_KEY`), `backend/requirements.txt` (uklonjeni `bcrypt` i `pyjwt`).
+- Endpointi: nema.
+- Odluke i zašto:
+  - Zahtjev „Korisnički nalozi" ima status **IZMIJENJENO**: aplikacija ne čuva lične podatke ni lozinke, pa nema rizika curenja podataka; podešavanja ostaju na korisnikovom uređaju. Mana: ne prenose se između uređaja (telefon i računar imaju svaki svoja podešavanja).
+  - **Kviz je odložen** do kraja projekta; tim tada odlučuje da li ostaje. Stavka „Kviz" u meniju vodi na stranicu „uskoro".
+  - „Put do 2030" za stopu reciklaže (EU cilj 60 %) je moguće proširenje, sada se ne radi.
+- Ograničenja i poznati problemi: podešavanja se gube ako korisnik obriše podatke pregledača.
+- Za odbranu: zašto je izbacivanje naloga bolje za privatnost; šta se tačno čuva u pregledaču i kako ga korisnik briše („Obriši moje podatke" u dijelu C).
+
+## Podaci uživo – backend (korak 5, dio A) – urađeno (2026-12-08)
+- Šta radi:
+  - **Struja (ENTSO-E)** za sve države sa EIC kodom: stvarna proizvodnja po izvorima po satu, prognoza potrošnje i prognoza vjetra i sunca za danas i sjutra. Iz toga po satu: **ugljenični intenzitet** (g CO₂e/kWh) = Σ(proizvodnja × emisioni faktor) / ukupna proizvodnja i **udio OIE** (%).
+  - **Vazduh (Open-Meteo, CAMS Europe)** za 67 gradova iz `data/gradovi.csv` (Zapadni Balkan 5–6 gradova po državi, ostale države glavni grad): evropski indeks kvaliteta vazduha (EAQI), PM2.5 i PM10 po satu, stanje + prognoza za danas i sjutra.
+  - **Osvježavanje:** jednom na sat (20 min posle punog sata) preko APScheduler-a i jednom odmah posle pokretanja; ako u bazi nema podataka za proteklih 7 dana, dopune se u pozadini. Svaki zahtjev provjerava zastarjelost (> 1 h) i tada pokreće osvježavanje u pozadini, a korisnik odmah dobija posljednje podatke. Čuva se ~10 dana podataka po satu; starije se briše.
+  - **„Moj dan"** (izračun): zeleni sati, najzeleniji sat, „Tvoja utičnica sada" (CO₂ radnje sada, u najzelenijem satu i ušteda ako se sačeka), kategorija vazduha sa savjetom EEA i „najbolji vazduh danas".
+- Glavni fajlovi:
+  - `backend/app/preuzimanje/entsoe.py` (ponovni pokušaji na mrežne greške, 429 i 5xx; `NemaPodataka` za „No matching data found"), `backend/app/preuzimanje/openmeteo.py` (više gradova u jednom pozivu);
+  - `backend/app/osvjezavanje.py` (`osvjezi_struju()`, `osvjezi_vazduh()`, `osvjezi_zive_podatke()`, brava protiv dvostrukog pokretanja, tabela `osvjezavanje` sa vremenom posljednjeg pokušaja i uspjeha);
+  - `backend/app/servisi/struja.py` (intenzitet, udio OIE, potpuni sati, prosjek EU, procjena za buduće sate, zeleni sati, ušteda), `backend/app/servisi/vazduh.py` (kategorija, najbolji vazduh);
+  - `backend/app/citanje_zivih.py` (čitanje iz baze za endpointe), `backend/app/vrijeme.py` (UTC i lokalno vrijeme države);
+  - `backend/app/api/sada.py`, `moj_dan.py`, `osvjezi.py`, `sheme.py`; `backend/app/main.py` (raspored), `modeli.py` (tabele `struja_proizvodnja`, `struja_prognoza`, `vazduh_po_satu`, `osvjezavanje`, `gradovi`, `emisioni_faktori`, `uredjaji`, `aqi_savjeti`; kolona `drzave.vremenska_zona`);
+  - ručne tabele: `data/emisioni_faktori.csv`, `data/gradovi.csv`, `data/uredjaji.csv`, `data/aqi_savjeti.csv`, nova kolona `vremenska_zona` u `data/drzave.csv`;
+  - skripte: `backend/skripte/provjeri_eic.py` (šta ENTSO-E vraća za svaku državu), `backend/skripte/pripremi_gradove.py` (koordinate gradova iz GeoNames preko Open-Meteo Geocoding API-ja);
+  - testovi: `test_struja.py`, `test_vazduh.py`, `test_gradovi.py`, `test_emisioni_faktori.py`, `test_osvjezi.py` (ukupno 155 testova u projektu, svi prolaze).
+- Endpointi:
+  - `GET /api/sada/mapa?pokazatelj=oie|intenzitet|vazduh` – vrijednost za svaku državu (posljednji potpun sat, oznaka „zastarjelo"), prosjek EU, države bez podatka; za `vazduh` tačke glavnih gradova sa kategorijom.
+  - `GET /api/sada/drzava/{iso3}` – posljednji sat po izvorima, serija za 7 dana po satu, prosjek EU, vazduh glavnog grada za 7 dana.
+  - `GET /api/moj-dan?drzava=MNE&grad=Pljevlja` – struja i vazduh za izabranu državu i grad (bez `grad` uzima se glavni grad; nepoznat grad → 404).
+  - `GET /api/gradovi?drzava=MNE` – lista gradova (za izbor grada).
+  - `GET /api/sada/stanje` – kada je koji izvor posljednji put osvježen i da li je uspio.
+  - `POST /api/osvjezi?sta=zivi|struja|vazduh` – zaštićeno zaglavljem `X-Osvjezi-Kljuc` (= `OSVJEZI_KLJUC`), vraća 202 odmah, osvježava u pozadini; pogrešan ili prazan ključ → 403.
+  - Svi endpointi samo čitaju iz baze; lokalno odgovaraju za 2–90 ms.
+- Odluke i zašto:
+  - **Emisioni faktori** (`data/emisioni_faktori.csv`): medijane životnog ciklusa iz IPCC AR5 (vjetar 11–12, nuklearna 12, hidro 24, sunce 48, biomasa 230, gas 490, ugalj 820 g CO₂e/kWh); nafta 650 i otpad 700 (IPCC ih nema; izvor upisan u CSV). Lignit, treset i uljni škriljac = 820 kao kameni ugalj (pretpostavka upisana u CSV). **Reverzibilne HE i baterije ne ulaze ni u brojilac ni u imenilac**, ni za intenzitet ni za udio OIE, da struja ne bi bila brojana dvaput (prvo se pumpa, pa ponovo proizvodi).
+  - **Udio OIE** = biomasa, geotermalna, hidro (protočne i akumulacione), more, ostali obnovljivi, sunce, vjetar. Nuklearna je niskougljenična, ali nije OIE.
+  - **Potpuni sati:** ENTSO-E šalje posljednje sate djelimično, pa se takvi sati preskaču, da „sada" ne bi pokazivao pogrešnu brojku. Pravila (`potpuni_sati`): (A) izvor koji je dao bar 10 % proizvodnje pao je na nulu ili nestao (npr. Crna Gora unaprijed šalje 0 MW za hidro i lignit dok ne dopuni podatke, Grčka u 21 h UTC šalje samo vjetar); posle 24 sata zaredom promjena se smatra stvarnom (npr. remont); sunce se ne gleda, jer svako veče padne na nulu; (B) u posljednja 3 sata nedostaje izvor sa bar 1 %; (C) u posljednja 3 sata zbir je pao ispod 60 % prethodnog sata (Srbija: stigao dio lignita). Stariji sati su konačni, pa stvaran noćni pad (Albanija) ne prekida seriju. Na stvarnim podacima za 7 dana preskače se 0–14 sati po državi.
+  - **Podatak je „zastario"** ako je posljednji potpun sat stariji od 6 sati (Albanija i Sjeverna Makedonija objavljuju jednom dnevno); i tada se prikazuje, ali sa oznakom i vremenom.
+  - **Prosjek EU „sada"**: za posljednji sat za koji podatke ima bar 20 članica EU, ponderisan proizvodnjom (velika država utiče više), kao i godišnji prosjek.
+  - **Procjena intenziteta za buduće sate (za zelene sate i utičnicu):** dio miksa bez vjetra i sunca (voda, ugalj, gas, nuklearna…) zadržava sastav iz posljednjih 6 izmjerenih sati (intenzitet `I_ostatak`); udio vjetra i sunca = (prognoza vjetra + sunca) / prognoza potrošnje (najviše 100 %); procijenjeni intenzitet = udio × intenzitet vjetra i sunca + (1 − udio) × `I_ostatak`. Sve se prikazuje kao **procjena**, sa pretpostavkom u odgovoru (`pretpostavka`).
+  - **Zeleni sati:** po lokalnom danu države, sati u kojima je prognozirani udio vjetra i sunca među 25 % najvećih tog dana i iznad dnevnog prosjeka (dan mora imati bar 6 sati prognoze). Uzastopni zeleni sati se spajaju u intervale.
+  - **Intenzitet „sada" za utičnicu:** izmjeren ako je svjež; ako je zastario (npr. Crna Gora, Albanija), uzima se procjena za tekući sat i to se označi (`intenzitet_sada_je_procjena`).
+  - **Uređaji** (`data/uredjaji.csv`, svaki sa izvorom): pranje veša 0,55 kWh (EK), mašina za sudove 0,8 kWh (EK), punjenje auta za 50 km 9,55 kWh (EV Database, 191 Wh/km), sat grijanja klimom 0,62 kWh (Topten, SCOP 5,2), grijalica 2 kWh, punjenje telefona 0,005 kWh (EnergySage).
+  - **Vazduh:** granice kategorija EAQI iz Open-Meteo dokumentacije (0–20 dobar, 20–40 prihvatljiv, 40–60 umjeren, 60–80 loš, 80–100 veoma loš, > 100 izuzetno loš); savjeti iz tabele EEA (`data/aqi_savjeti.csv`, prevod naš, izvor https://airindex.eea.europa.eu/AQI). Uz savjet: „Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. Opšta smjernica, ne medicinski savjet." Osjetljive grupe: odrasli i djeca sa problemima disanja i odrasli sa srčanim oboljenjima.
+  - **„Najbolji vazduh danas"**: od tekućeg sata do kraja lokalnog dana, najduži niz uzastopnih sati sa indeksom najviše 5 iznad najnižeg; kod jednakih nizova uzima se raniji.
+  - **Gradovi:** koordinate iz GeoNames (preko Open-Meteo Geocoding API-ja), sa filterom po kodu države, da „Mitrovica" ne vrati Sremsku Mitrovicu, a „Bar" drugo mjesto. Test provjerava da je svaki grad unutar granica svoje države (najviše 10 km van, zbog obale).
+  - **Brzina osvježavanja:** ENTSO-E odgovara sporo (~20–25 s po upitu na strani servera), pa se upiti šalju paralelno (20 niti, granica ENTSO-E je 400 upita u minuti), a prognoze se ne preuzimaju ponovo ako pokrivaju sjutra i preuzete su u posljednjih 6 sati. Rezultat: osvježavanje svakog sata ~80–130 s (cilj < 2 min); prvo punjenje 7 dana ~6 min, jednom, u pozadini. Open-Meteo: svih 67 gradova u jednom pozivu, ~1 s.
+  - **Upisivanje u bazu:** obriši pa upiši za isti vremenski opseg (radi i na SQLite-u i na Postgres-u, bez posebnog SQL-a). Sva vremena u UTC; lokalni dan se računa po vremenskoj zoni države (`drzave.vremenska_zona`).
+  - Nova postavka `OSVJEZAVANJE_U_POZADINI` (`da`/`ne`, podrazumijevano `da`): na Vercel varijanti se isključuje, pa osvježava samo spoljni okidač preko `POST /api/osvjezi`.
+- Provjera EIC kodova (8. 12. 2026, `backend/skripte/provjeri_eic.py`):
+  | Država | Šta stiže |
+  |---|---|
+  | većina EU, CHE, NOR, SRB, BIH, MNE, MDA, GEO, XKX | proizvodnja po satu, kašnjenje ~2–3 h |
+  | **Danska** | **nema proizvodnje** (ni za DK1/DK2), iako prognoze postoje → „nema podatka" |
+  | **Malta** | ništa |
+  | **Ukrajina** | ništa (ni UA-IPS, ni UA-BEI) |
+  | **Ujedinjeno Kraljevstvo** | ništa od Brexita (Sjeverna Irska samo djelimično) |
+  | **Island** | nema EIC kod (nije u ENTSO-E) |
+  | Albanija, Sjeverna Makedonija | objavljuju jednom dnevno, kašnjenje ~14–38 h → oznaka „zastarjelo" |
+  | Kosovo | samo lignit (pa je intenzitet uvijek 820, udio OIE 0 %); nema prognoze vjetra i sunca |
+  | Moldavija | nema prognoze vjetra i sunca |
+  | Srbija, Irska, Gruzija | prognoza samo za vjetar; Slovenija samo za sunce |
+  | Crna Gora | u proizvodnji nema sunca; hidro i lignit stižu sa ~15 h kašnjenja (do tada 0 MW, pa se ti sati preskaču) |
+  | Bugarska | kašnjenje ~4–6 h |
+- Ograničenja i poznati problemi:
+  - Intenzitet računa samo proizvodnju u državi, **bez uvoza i izvoza** struje (npr. Crna Gora uvozi, a to se ne vidi).
+  - Podaci za Balkan su nepotpuni: Crna Gora bez sunca, Srbija bez sunca u prognozi i sa malo vjetra, Kosovo samo lignit; Danska, Malta, Ukrajina, Ujedinjeno Kraljevstvo i Island nemaju podatke o struji uživo.
+  - Lignit, treset i uljni škriljac imaju faktor 820 (kao kameni ugalj), što je **donja procjena**: u stvarnosti emituju više, pa Estonija (uljni škriljac) i države sa lignitom izgledaju nešto bolje nego što jesu.
+  - Procjena za buduće sate pretpostavlja da ostatak miksa ne mijenja sastav; prognoza vjetra i sunca za sjutra stiže tek popodne (ENTSO-E, dan unaprijed), pa do tada „Moj dan" ima samo današnje sate.
+  - Kod uređaja: klima je računata sa sezonskim SCOP-om (prosjek sezone, ne jednog sata); auto bez gubitaka pri punjenju (~10–15 % više u stvarnosti).
+  - Vazduh je **procjena modela** (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje (npr. grijanje u Pljevljima) može biti potcijenjeno.
+  - Na besplatnom Render planu server se uspava, pa raspored ne radi dok spava; tada osvježavanje pokreće prvi zahtjev (provjera zastarjelosti) ili spoljni okidač.
+- Za odbranu (2–3 stvari):
+  - Kako se računa ugljenični intenzitet i zašto reverzibilne HE ne ulaze u račun.
+  - Zašto endpointi nikad ne zovu ENTSO-E/Open-Meteo direktno (brzina, pouzdanost, ograničenje broja upita), i kako provjera zastarjelosti pokreće osvježavanje u pozadini.
+  - Zašto se posljednji sati provjeravaju („potpuni sati") i šta bi korisnik vidio bez te provjere (npr. Crna Gora 100 % OIE jer stiže samo vjetar).

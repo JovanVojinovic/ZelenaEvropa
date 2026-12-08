@@ -10,6 +10,8 @@ import PutDo2030, { PutRed } from './PutDo2030'
 import VremenskaMasina from './VremenskaMasina'
 
 const NAJVISE_ZA_POREDJENJE = 2
+// Kviz je odložen do kraja projekta: dugme „Kviz o ovoj državi" se ne prikazuje (kod ostaje)
+const PRIKAZI_KVIZ = false
 
 // "23,4 % ispod", uz ikonicu i riječ bolje/lošije (ne samo bojom)
 function Poredjenje({ stavka }) {
@@ -227,11 +229,13 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori }) {
         <OstaliPokazatelji pokazatelji={pokazatelji} put={put} izabrani={pokazatelj} naIzbor={naIzbor} />
       </div>
 
-      <div className="panel-dno">
-        <Link to={`/kviz?drzava=${drzava.iso3}`} className="dugme dugme-glavno">
-          <ListChecks size={16} strokeWidth={2} aria-hidden="true" /> Kviz o ovoj državi
-        </Link>
-      </div>
+      {PRIKAZI_KVIZ && (
+        <div className="panel-dno">
+          <Link to={`/kviz?drzava=${drzava.iso3}`} className="dugme dugme-glavno">
+            <ListChecks size={16} strokeWidth={2} aria-hidden="true" /> Kviz o ovoj državi
+          </Link>
+        </div>
+      )}
     </div>
   )
 }

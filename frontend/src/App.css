@@ -83,9 +83,6 @@
   color: var(--accent);
   font-weight: 600;
 }
-.meni .prijava-u-meniju {
-  display: none;
-}
 .traka-desno {
   display: flex;
   align-items: center;
@@ -1197,9 +1194,6 @@ select {
   .dugme-ikona.hamburger {
     display: inline-grid;
   }
-  .traka-desno .prijava {
-    display: none;
-  }
   .meni {
     display: none;
     position: absolute;
@@ -1221,9 +1215,6 @@ select {
     padding: 12px 16px;
     font-size: 1rem;
     border-radius: 12px;
-  }
-  .meni .prijava-u-meniju {
-    display: block;
   }
   .segmenti {
     display: flex;
