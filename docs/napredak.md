@@ -7,7 +7,7 @@
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
-| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada urađen; vijesti u koraku 6 |
+| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada, blok „Struja" i „Tvoja utičnica" urađeni; vijesti u koraku 6 |
 | „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
@@ -474,7 +474,7 @@
 ## Stranica „Moj dan" (korak 5, dio C) – djelimično (2026-12-08)
 - Dokle se stiglo:
   - [x] Korak 1: lokalna podešavanja (`lokalno.js`), izbor države i grada, „Obriši moje podatke"
-  - [ ] Korak 2: blok „Struja" i „Tvoja utičnica"
+  - [x] Korak 2: blok „Struja" i „Tvoja utičnica"
   - [ ] Korak 3: blok „Vazduh"
   - [ ] Korak 4: završna provjera u pregledaču
 - Šta radi (korak 1):
@@ -487,3 +487,19 @@
   - Tema se sada takođe čita i piše preko `lokalno.js`, ali pod svojim ključem `tema`: mala skripta u `index.html` mora da je pročita prije učitavanja aplikacije (da nema bljeska svijetle teme), a ta skripta ne može da uveze modul. To je jedino drugo mjesto koje čita `localStorage` (samo čitanje).
   - „Obriši moje podatke" briše i temu, jer je i to podatak koji aplikacija čuva o korisniku; posle brisanja tema prati podešavanje sistema.
   - Bez potvrde u iskačućem prozoru: brisanje je bezopasno (samo izbor grada i tema) i lako se ponovo izabere.
+- Šta radi (korak 2):
+  - **Blok „Struja"** (nivo države): ugljenični intenzitet posljednjeg izmjerenog sata sa vremenom; kad država kasni, procjena za tekući sat (oznaka „procjena") i „Posljednji potpuni podaci: juče u 23:00 …". Poređenje sa prosjekom EU (✓/✗), udio OIE i udio OIE u EU.
+  - Istaknuto: **„Najčistija struja: 15–21 h · Najprljavija: 00–06 h (oko duplo više CO₂ po kWh)"** za izabrani dan; odnos je prosjek najprljavijih / prosjek zelenih sati, opisan riječima („skoro duplo više", „oko 2,3 puta više", „27 % više"). Vidi se i kad korisnik otvori stranicu usred zelenih sati.
+  - Grafik po satu (stubići) za danas, a „Danas / Sjutra" kad stigne sjutrašnja prognoza; zeleni sati u boji akcenta, najprljaviji narandžasto, prošli sati blijeđi, tekući sat sa ivicom; tooltip sa izmjerenom vrijednošću za prošle sate. Ispod: „Prognoza za sjutra stiže popodne." (dok ne stigne), oznaka „procjena" + tekst pretpostavke iz API-ja, izvor i vrijeme preuzimanja.
+  - Država bez podataka (npr. Danska): poruka iz API-ja umjesto grafika + „Blok ‚Vazduh' za izabrani grad i dalje radi".
+  - **„Tvoja utičnica"**: padajući meni sa 6 uređaja; CO₂ sada, u najzelenijem satu („u 17 h" ili „sjutra u 03 h"), u najprljavijem satu današnjeg dana i u prosjeku EU, kao trake; poruka: „Ako sačekaš do 17 h, uštedićeš X g CO₂", ili „Danas nema velike razlike između sati" (razlika < 5 %), ili „Sada je zeleni sat …"; izvor potrošnje uređaja sa linkom.
+  - Backend: dodati **najprljaviji sati** (simetrično zelenim: među 25 % najviših tog dana i iznad dnevnog prosjeka; `prljavi_intervali`, `prljavi` po satu), `najprljaviji_sat` (cijeli današnji dan) i `co2_najprljaviji_g` po uređaju; test na stvarnim podacima: u Crnoj Gori su najprljaviji sati noću (0–6 h), oko 1,7–2,5 puta prljaviji od zelenih.
+  - Zajednički dijelovi prikaza uživo (poređenje sa EU, velika brojka, napomena o kašnjenju) izdvojeni u `komponente/Uzivo.jsx` (koriste ih panel na mapi i „Moj dan").
+- Odluke (korak 2):
+  - **Utičnica „sada" je procjena za tekući sat** (ranije: izmjereni sat kad država ne kasni). Izmjereni sat je često star nekoliko sati, a procjena može imati stalno odstupanje; poređenje izmjerenog „sada" sa procijenjenim najzelenijim satom je za Srbiju davalo „sada 216 g, najzeleniji 271 g" i poruku da je sada najbolje. Sada se porede iste stvari. Velika brojka u bloku „Struja" i dalje je izmjereni sat (sa vremenom).
+  - Najprljaviji sat za utičnicu je iz cijelog današnjeg dana (i prošli sati), da se vidi raspon dana; najzeleniji je od sada nadalje (to je ono što korisnik još može da iskoristi).
+  - Kad je tekući sat zeleni i razlika do najzelenijeg je ispod 5 %, piše „Sada je zeleni sat: dobro vrijeme za uključivanje; čekanjem se ne bi mnogo uštedjelo", a ne „Danas nema velike razlike između sati", jer bi to bilo u suprotnosti sa istaknutim „Najprljavija: … (oko duplo više)" odmah pored. „Danas nema velike razlike…" ostaje kad tekući sat nije zelen.
+  - Tekući sat se određuje iz odgovora servera (prvi sat koji nije prošao), ne iz sata na uređaju korisnika.
+  - Prosjek EU u utičnici je plava traka (neutralno), da ne izgleda kao „loše".
+- Otvoreno pitanje za tim (korak 2): procjena za Srbiju danas preko dana precjenjuje ~25 % (npr. 9 h: procjena 495, izmjereno 361 g/kWh), jer je hidroelektrana danas više nego prosječno u prethodnih 7 dana. Zato je velika brojka (izmjereno 392 g/kWh u 11 h) vidljivo niža od „sada" u utičnici (procjena 499 g/kWh). Moguće rješenje: procjenu pomnožiti faktorom izmjereno/procijenjeno iz posljednjih izmjerenih sati (ne mijenja koji su sati zeleni ni odnos, samo grame). Čeka odluku tima.
+- Popravka usput: test prekidača (`test_kad_entsoe_ne_odgovara_preostali_upiti_se_otkazuju`) je povremeno padao (12 upita umjesto najviše 11): greške su se brojale u glavnoj niti, pa su slobodne niti stizale da pošalju nove upite. Brojanje je premješteno u same niti (pod bravom), pa se prekidač uključi odmah posle 6. greške; test prolazi 25/25 puta sa strožom granicom (najviše 10 upita).

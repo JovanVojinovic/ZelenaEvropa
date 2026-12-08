@@ -298,6 +298,7 @@ class SatPrognozeStrujeOdgovor(BaseModel):
                                     "profil = samo dnevni ritam (država nema prognozu vjetra i sunca)")
     izmjereno: float | None = Field(description="Izmjereni intenzitet za sat koji je prošao (ako postoji)")
     zeleni: bool
+    prljavi: bool = Field(description="Među 25 % najprljavijih sati tog dana (i iznad dnevnog prosjeka)")
     proslo: bool = Field(description="Sat je već prošao")
 
 
@@ -315,6 +316,7 @@ class UredjajOdgovor(BaseModel):
     link: str
     co2_sada_g: float | None = Field(description="kWh × intenzitet sada")
     co2_najzeleniji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najzelenijem satu")
+    co2_najprljaviji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najprljavijem satu današnjeg dana")
     usteda_g: float | None = Field(description="Ušteda ako se sačeka najzeleniji sat (0 ako je sada najbolje)")
     co2_prosjek_eu_g: float | None = Field(description="kWh × prosječan intenzitet EU (posljednji sat sa podacima)")
 
@@ -327,12 +329,15 @@ class StrujaMogDanaOdgovor(BaseModel):
     sada: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
     kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
     napomena_kasnjenja: str | None
-    intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: izmjeren, ili procjena za tekući sat ako država kasni")
+    intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: procjena za tekući sat (ista metoda kao za "
+                                                      "najzeleniji sat); ako procjene nema, posljednji izmjereni sat")
     intenzitet_sada_je_procjena: bool
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU za poređenje (posljednji sat sa podacima bar 20 članica)")
     prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas (i sjutra, ako ima procjenu) po lokalnom vremenu")
     zeleni_intervali: list[IntervalOdgovor] = Field(description="Uzastopni zeleni sati spojeni u intervale")
     najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja procjene (sjutra, ako postoji)")
+    prljavi_intervali: list[IntervalOdgovor] = Field(description="Uzastopni najprljaviji sati spojeni u intervale")
+    najprljaviji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Najprljaviji sat današnjeg dana (cijeli lokalni dan, i sati koji su prošli)")
     mala_razlika: bool = Field(description="Najzeleniji sat je manje od 5 % čistiji od sada: ušteda se ne prikazuje u gramima")
     napomena_razlike: str | None
     uticnica: list[UredjajOdgovor]

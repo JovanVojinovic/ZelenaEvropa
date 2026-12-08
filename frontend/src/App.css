@@ -665,6 +665,103 @@
 .moj-dan-mreza .blok-greska {
   grid-column: 1 / -1;
 }
+.blok-zaglavlje {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.blok-zaglavlje h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.blok-mjesto {
+  font-size: 0.82rem;
+}
+.blok-ikona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.blok-moj-dan .glavna-brojka {
+  margin: 0;
+}
+.blok-moj-dan .podkartica small + small {
+  margin-top: 2px;
+}
+.najcistije {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  font-size: 0.92rem;
+}
+.tacka-legende {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--boja);
+  vertical-align: 0;
+}
+.istaknuto .tacka-legende {
+  box-shadow: 0 0 0 1.5px var(--istaknuto-tekst);
+}
+.grafik-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.grafik-blok-vrh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.grafik-blok h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.segmenti-mali button {
+  padding: 4px 12px;
+  font-size: 0.82rem;
+}
+.grafik.grafik-dana {
+  height: 180px;
+}
+.legenda-grafika {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.78rem;
+}
+.legenda-grafika > span {
+  display: inline-flex;
+  align-items: center;
+}
+.uticnica b {
+  font-variant-numeric: tabular-nums;
+}
+.usteda {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.usteda svg {
+  flex: none;
+  margin-top: 2px;
+}
 @media (max-width: 900px) {
   .moj-dan-mreza {
     grid-template-columns: minmax(0, 1fr);

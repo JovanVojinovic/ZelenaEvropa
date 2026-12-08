@@ -31,6 +31,7 @@ SUNCE = "B16"
 NAJMANJE_CLANICA_ZA_PROSJEK = 20
 # Zeleni sat: procijenjeni intenzitet je među 25 % najnižih tog dana i ispod dnevnog prosjeka
 PERCENTIL_ZELENIH = 25
+PERCENTIL_PRLJAVIH = 75
 NAJMANJE_SATI_ZA_DAN = 6
 # Dnevni ritam elektrana se računa iz posljednjih 7 dana izmjerenih (potpunih) sati
 DANA_ZA_PROFIL = 7
@@ -287,23 +288,46 @@ def procijeni_sate(sati: list[datetime], prognoza: dict[datetime, dict[str, floa
     return rezultat
 
 
+def _sati_po_percentilu(procjene: list[ProcjenaSata], tz: ZoneInfo, percentil: float, najnizi: bool) -> set[datetime]:
+    """Po lokalnom danu: sati među najnižim (ili najvišim) po intenzitetu, do zadatog percentila tog dana,
+    i ujedno ispod (iznad) dnevnog prosjeka. Dan sa manje od 6 sati ili sa svim satima jednakim nema takvih sati."""
+    po_danu: dict = defaultdict(list)
+    for p in procjene:
+        po_danu[lokalni_dan(p.vrijeme, tz)].append(p)
+    rezultat = set()
+    for sati in po_danu.values():
+        if len(sati) < NAJMANJE_SATI_ZA_DAN:
+            continue
+        intenziteti = np.array([p.intenzitet for p in sati])
+        prag = float(np.percentile(intenziteti, percentil))
+        prosjek = float(intenziteti.mean())
+        if najnizi:
+            rezultat |= {p.vrijeme for p in sati if p.intenzitet <= prag and p.intenzitet < prosjek}
+        else:
+            rezultat |= {p.vrijeme for p in sati if p.intenzitet >= prag and p.intenzitet > prosjek}
+    return rezultat
+
+
 def zeleni_sati(procjene: list[ProcjenaSata], tz: ZoneInfo) -> set[datetime]:
     """Zeleni sati: po lokalnom danu, sati čiji je procijenjeni intenzitet među 25 % najnižih tog dana
     (25. percentil) i ispod dnevnog prosjeka. Dan sa manje od 6 procijenjenih sati nema zelenih sati;
     dan u kojem su svi sati jednaki takođe nema.
     """
-    po_danu: dict = defaultdict(list)
-    for p in procjene:
-        po_danu[lokalni_dan(p.vrijeme, tz)].append(p)
-    zeleni = set()
-    for sati in po_danu.values():
-        if len(sati) < NAJMANJE_SATI_ZA_DAN:
-            continue
-        intenziteti = np.array([p.intenzitet for p in sati])
-        prag = float(np.percentile(intenziteti, PERCENTIL_ZELENIH))
-        prosjek = float(intenziteti.mean())
-        zeleni |= {p.vrijeme for p in sati if p.intenzitet <= prag and p.intenzitet < prosjek}
-    return zeleni
+    return _sati_po_percentilu(procjene, tz, PERCENTIL_ZELENIH, najnizi=True)
+
+
+def prljavi_sati(procjene: list[ProcjenaSata], tz: ZoneInfo) -> set[datetime]:
+    """Najprljaviji sati, simetrično zelenim: po lokalnom danu, među 25 % najviših (75. percentil)
+    i iznad dnevnog prosjeka."""
+    return _sati_po_percentilu(procjene, tz, PERCENTIL_PRLJAVIH, najnizi=False)
+
+
+def najprljaviji_sat(procjene: list[ProcjenaSata], od: datetime, do: datetime) -> ProcjenaSata | None:
+    """Sat sa najvećim procijenjenim intenzitetom u [od, do) (kod jednakih, raniji)."""
+    kandidati = [p for p in procjene if od <= p.vrijeme < do]
+    if not kandidati:
+        return None
+    return max(kandidati, key=lambda p: (round(p.intenzitet, 6), -p.vrijeme.timestamp()))
 
 
 def najzeleniji_sat(procjene: list[ProcjenaSata], od: datetime) -> ProcjenaSata | None:

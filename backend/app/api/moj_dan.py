@@ -25,7 +25,7 @@ from app.modeli import Grad, Uredjaj
 from app.osvjezavanje import pokreni_ako_zastarjelo
 from app.servisi.struja import (
     DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil, mala_razlika,
-    najzeleniji_sat, procijeni_sate, serija_mjera, usteda_ako_se_saceka, zeleni_sati,
+    najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera, usteda_ako_se_saceka, zeleni_sati,
 )
 from app.servisi.vazduh import TOLERANCIJA_AQI, kategorija_za, najbolji_vazduh
 from app.vrijeme import SAT, granice_dana, lokalni_dan, pocetak_sata, sada_utc, zona
@@ -43,10 +43,10 @@ NAPOMENA_SAVJETA = ("Preporuke: Evropska agencija za životnu sredinu (EEA), pre
                     "Opšta smjernica, ne medicinski savjet.")
 
 
-def zeleni_intervali(zeleni: set) -> list[IntervalOdgovor]:
-    """Spaja uzastopne zelene sate u intervale od–do."""
+def u_intervale(sati: set) -> list[IntervalOdgovor]:
+    """Spaja uzastopne sate (npr. zelene) u intervale od–do."""
     intervali: list[IntervalOdgovor] = []
-    for sat in sorted(zeleni):
+    for sat in sorted(sati):
         if intervali and intervali[-1].do == sat:
             intervali[-1].do = sat + SAT
         else:
@@ -63,13 +63,13 @@ def sati_dana(od, do) -> list:
     return rezultat
 
 
-def sat_odgovor(p: ProcjenaSata, zeleni: set, sada, izmjereno: dict) -> SatPrognozeStrujeOdgovor:
+def sat_odgovor(p: ProcjenaSata, zeleni: set, prljavi: set, sada, izmjereno: dict) -> SatPrognozeStrujeOdgovor:
     m = izmjereno.get(p.vrijeme)
     return SatPrognozeStrujeOdgovor(
         vrijeme=p.vrijeme, intenzitet=round(p.intenzitet, 1),
         udio_vjetra_i_sunca=round(p.udio_vjetra_i_sunca, 1) if p.udio_vjetra_i_sunca is not None else None,
         metoda=p.metoda, izmjereno=round(m.intenzitet, 1) if m else None,
-        zeleni=p.vrijeme in zeleni, proslo=p.vrijeme + SAT <= sada)
+        zeleni=p.vrijeme in zeleni, prljavi=p.vrijeme in prljavi, proslo=p.vrijeme + SAT <= sada)
 
 
 @ruter.get(
@@ -79,8 +79,9 @@ def sat_odgovor(p: ProcjenaSata, zeleni: set, sada, izmjereno: dict) -> SatProgn
     description=(
         "Struja (nivo države): posljednji potpuni izmjereni sat (intenzitet, udio OIE), procjena intenziteta po satu "
         "za danas i sjutra (po lokalnom vremenu države; sjutra tek kad ENTSO-E objavi prognozu vjetra i sunca) sa "
-        "zelenim satima (25 % najnižeg intenziteta u danu), najzeleniji sat i „Tvoja utičnica\" (CO₂ radnje sada, u "
-        "najzelenijem satu, ušteda i poređenje sa prosjekom EU). Procjena: dio miksa bez vjetra i sunca ima prosječan "
+        "zelenim satima (25 % najnižeg intenziteta u danu) i najprljavijim satima (25 % najvišeg), najzeleniji sat "
+        "(od sada nadalje), najprljaviji sat današnjeg dana i „Tvoja utičnica\" (CO₂ radnje sada, u najzelenijem i "
+        "najprljavijem satu, ušteda i poređenje sa prosjekom EU). Procjena: dio miksa bez vjetra i sunca ima prosječan "
         "sastav istog sata u danu iz posljednjih 7 dana; udio vjetra i sunca je iz prognoze ENTSO-E. Vazduh (izabrani grad): evropski indeks i PM2.5 za tekući sat, savjet EEA za "
         "opštu populaciju i osjetljive grupe, prognoza po satu i „najbolji vazduh danas\" (uzastopni sati sa indeksom "
         f"najviše {TOLERANCIJA_AQI} iznad najnižeg u ostatku dana). Bez `grad` uzima se glavni grad."
@@ -125,17 +126,21 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
                                  dozvoli_profil=not ima_vs_prognozu))
     ima_sjutra = any(p.vrijeme >= kraj_danas for p in procjene)
     zeleni = zeleni_sati(procjene, tz)
+    prljavi = prljavi_sati(procjene, tz)
     najzeleniji = najzeleniji_sat(procjene, sada)
+    # najprljaviji sat cijelog današnjeg dana (i sati koji su prošli), da se razlika vidi u svako doba dana
+    najprljaviji = najprljaviji_sat(procjene, od, kraj_danas)
     d_kasni = bool(serija) and kasni(posljednji)
 
-    # Intenzitet „sada" za utičnicu: izmjeren ako država ne kasni, inače procjena za tekući sat
+    # Intenzitet „sada" za utičnicu: procjena za tekući sat, istom metodom kao najzeleniji i najprljaviji sat,
+    # da se porede iste stvari (izmjereni sat je često star nekoliko sati, a procjena može imati stalno
+    # odstupanje, pa bi poređenje izmjerenog sa procjenom dalo pogrešnu „uštedu"). Bez procjene: posljednji izmjereni.
     intenzitet_sada, je_procjena = None, False
-    if posljednji and not d_kasni:
+    tekuca = next((p for p in procjene if p.vrijeme == pocetak_sata(sada)), None)
+    if tekuca:
+        intenzitet_sada, je_procjena = tekuca.intenzitet, True
+    elif posljednji:
         intenzitet_sada = serija[posljednji].intenzitet
-    else:
-        tekuca = next((p for p in procjene if p.vrijeme == pocetak_sata(sada)), None)
-        if tekuca:
-            intenzitet_sada, je_procjena = tekuca.intenzitet, True
     razlika_mala = (intenzitet_sada is not None and najzeleniji is not None
                     and mala_razlika(intenzitet_sada, najzeleniji.intenzitet))
     eu = prosjek_eu_odgovor(sesija, mjere_svih(sesija, faktori))
@@ -147,11 +152,13 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     for u in sesija.scalars(select(Uredjaj).order_by(Uredjaj.redosljed)):
         sada_g = co2_grama(u.potrosnja_kwh, intenzitet_sada) if intenzitet_sada is not None else None
         najbolje_g = co2_grama(u.potrosnja_kwh, najzeleniji.intenzitet) if najzeleniji else None
+        najgore_g = co2_grama(u.potrosnja_kwh, najprljaviji.intenzitet) if najprljaviji else None
         usteda = (usteda_ako_se_saceka(u.potrosnja_kwh, intenzitet_sada, najzeleniji.intenzitet)
                   if sada_g is not None and najzeleniji else None)
         uticnica.append(UredjajOdgovor(
             kod=u.kod, naziv=u.naziv, opis=u.opis, potrosnja_kwh=u.potrosnja_kwh, izvor=u.izvor, link=u.link,
-            co2_sada_g=zaokruzi(sada_g), co2_najzeleniji_g=zaokruzi(najbolje_g), usteda_g=zaokruzi(usteda),
+            co2_sada_g=zaokruzi(sada_g), co2_najzeleniji_g=zaokruzi(najbolje_g),
+            co2_najprljaviji_g=zaokruzi(najgore_g), usteda_g=zaokruzi(usteda),
             co2_prosjek_eu_g=zaokruzi(co2_grama(u.potrosnja_kwh, eu.intenzitet)) if eu else None))
 
     if not d.eic:
@@ -167,9 +174,11 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         kasni=d_kasni, napomena_kasnjenja=NAPOMENA_KASNJENJA if d_kasni else None,
         intenzitet_sada=zaokruzi(intenzitet_sada), intenzitet_sada_je_procjena=je_procjena,
         prosjek_eu=eu,
-        prognoza=[sat_odgovor(p, zeleni, sada, serija) for p in procjene],
-        zeleni_intervali=zeleni_intervali(zeleni),
-        najzeleniji_sat=sat_odgovor(najzeleniji, zeleni, sada, serija) if najzeleniji else None,
+        prognoza=[sat_odgovor(p, zeleni, prljavi, sada, serija) for p in procjene],
+        zeleni_intervali=u_intervale(zeleni),
+        najzeleniji_sat=sat_odgovor(najzeleniji, zeleni, prljavi, sada, serija) if najzeleniji else None,
+        prljavi_intervali=u_intervale(prljavi),
+        najprljaviji_sat=sat_odgovor(najprljaviji, zeleni, prljavi, sada, serija) if najprljaviji else None,
         mala_razlika=razlika_mala, napomena_razlike=NEMA_VELIKE_RAZLIKE if razlika_mala else None,
         uticnica=uticnica,
         pretpostavka=PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL,

@@ -177,32 +177,44 @@ def osvjezi_struju() -> str:
 
         sa_proizvodnjom, greske = [], []
         bez_proizvodnje = []
-        uspjelih, privremenih_zaredom, otkazano = 0, 0, 0
+        otkazano = 0
         prekinuto = threading.Event()
+        # Brojanje grešaka je u samim nitima (pod bravom), da se prekidač uključi čim padne 6. upit,
+        # a ne tek kad glavna nit stigne da obradi rezultat (do tada bi slobodne niti slale nove upite)
+        brojac = {"uspjelih": 0, "zaredom": 0}
+        brava_brojaca = threading.Lock()
 
         def zadatak(u):
             # nit provjeri prekidač prije slanja upita
-            return (u[0], u[1], None, OTKAZAN) if prekinuto.is_set() else _izvrsi_upit(*u)
+            if prekinuto.is_set():
+                return u[0], u[1], None, OTKAZAN
+            rezultat = _izvrsi_upit(*u)
+            napomena = rezultat[3]
+            with brava_brojaca:
+                if napomena and napomena.startswith(PRIVREMENA):
+                    brojac["zaredom"] += 1
+                    if brojac["uspjelih"] == 0 and brojac["zaredom"] >= PREKIDAC_POSLE_GRESAKA:
+                        prekinuto.set()
+                else:
+                    brojac["uspjelih"] += 1
+                    brojac["zaredom"] = 0
+            return rezultat
 
         with ThreadPoolExecutor(max_workers=NAJVISE_NITI_ENTSOE) as izvrsilac:
             buduci = [izvrsilac.submit(zadatak, u) for u in upiti]
+            otkazivanje_obavljeno = False
             for b in as_completed(buduci):
+                if prekinuto.is_set() and not otkazivanje_obavljeno:
+                    otkazivanje_obavljeno = True
+                    otkazano += sum(x.cancel() for x in buduci)
+                    log.warning("ENTSO-E ne odgovara (%d upita zaredom): preostali upiti se otkazuju",
+                                PREKIDAC_POSLE_GRESAKA)
                 if b.cancelled():
                     continue
                 iso3, upit, podaci, napomena = b.result()
                 if napomena == OTKAZAN:
                     otkazano += 1
                     continue
-                if napomena and napomena.startswith(PRIVREMENA):
-                    privremenih_zaredom += 1
-                    if uspjelih == 0 and privremenih_zaredom >= PREKIDAC_POSLE_GRESAKA and not prekinuto.is_set():
-                        prekinuto.set()
-                        otkazano += sum(x.cancel() for x in buduci)
-                        log.warning("ENTSO-E ne odgovara (%d upita zaredom): preostali upiti se otkazuju",
-                                    privremenih_zaredom)
-                else:
-                    uspjelih += 1
-                    privremenih_zaredom = 0
                 if napomena:
                     log.info("ENTSO-E %s %s: %s", iso3, upit, napomena)
                     if napomena.startswith(("greška", PRIVREMENA)):

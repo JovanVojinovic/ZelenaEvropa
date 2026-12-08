@@ -1,58 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Clock, Radio, X } from 'lucide-react'
+import { Radio, X } from 'lucide-react'
 import { preuzmi } from '../api'
-import { useOdbrojavanje } from '../pokret'
-import {
-  decimaleZa, formatirajBroj, formatirajProcenat, intervalSata, kadaJe, nazivDana, prednostNadEu,
-} from '../formati'
+import { formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI, POKAZATELJI_SADA } from '../tekstovi'
 import GrafikSata from './GrafikSata'
+import { Kasnjenje, PoredjenjeSaEu, VelikaBrojka } from './Uzivo'
 
 const JEDINICE = { oie: '%', intenzitet: 'g CO₂/kWh', vazduh: 'EAQI' }
 const NAZIVI = {
   oie: 'Udio OIE u struji',
   intenzitet: 'Ugljenični intenzitet struje',
   vazduh: 'Kvalitet vazduha (evropski indeks)',
-}
-
-// "23 % niže od prosjeka EU", uz ikonicu i riječ bolje/lošije (ne samo bojom)
-function PoredjenjeSaEu({ vrijednost, eu, veceJeBolje }) {
-  const prednost = prednostNadEu(vrijednost, eu, veceJeBolje)
-  if (prednost === null) return <span className="sporedno">nema prosjeka EU</span>
-  const iznad = vrijednost > eu
-  const iznos = formatirajProcenat(Math.abs(((vrijednost - eu) / eu) * 100)).replace('+', '')
-  const bolje = Math.abs(prednost) < 0.5 ? null : prednost > 0
-  return (
-    <span className={`ocjena ${bolje === true ? 'bolje' : bolje === false ? 'losije' : ''}`}>
-      {bolje === null ? 'jednako prosjeku' : `${iznos} ${iznad ? 'iznad' : 'ispod'}`}
-      {bolje !== null && (
-        <span className="ocjena-oznaka">
-          {bolje ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : <X size={14} strokeWidth={2.5} aria-hidden="true" />}
-          {bolje ? 'bolje' : 'lošije'}
-        </span>
-      )}
-    </span>
-  )
-}
-
-function VelikaBrojka({ vrijednost, jedinica, decimale = null }) {
-  const prikaz = useOdbrojavanje(vrijednost)
-  return (
-    <div className="velika-brojka">
-      <span className="broj">{formatirajBroj(prikaz, '', decimale ?? decimaleZa(vrijednost))}</span>
-      <span className="jedinica">{jedinica}</span>
-    </div>
-  )
-}
-
-// Država kasni: informacija (ne greška), sa vremenom posljednjih potpunih podataka po lokalnom vremenu
-function Kasnjenje({ vrijeme, zona, napomena }) {
-  return (
-    <p className="napomena-info">
-      <Clock size={15} strokeWidth={2} aria-hidden="true" />
-      <span>Posljednji potpuni podaci: <strong>{kadaJe(vrijeme, zona)}</strong>. {napomena}</span>
-    </p>
-  )
 }
 
 // Proizvodnja po izvorima u posljednjem satu: trake sa udjelom; obnovljivi označeni i tekstom

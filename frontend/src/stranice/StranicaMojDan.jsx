@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapPin, Trash2 } from 'lucide-react'
 import { preuzmi } from '../api'
+import { BlokStruja, BlokUticnica } from '../komponente/MojDanStruja'
 import Pojava from '../komponente/Pojava'
 import { obrisiMojePodatke, PODRAZUMIJEVANO_MJESTO, procitajMjesto, sacuvajMjesto } from '../lib/lokalno'
 
@@ -154,6 +155,12 @@ export default function StranicaMojDan() {
       )}
 
       <div className="moj-dan-mreza">
+        {podaci && (
+          <>
+            <BlokStruja key={`s-${podaci.drzava.iso3}`} podaci={podaci} />
+            <BlokUticnica key={`u-${podaci.drzava.iso3}`} podaci={podaci} />
+          </>
+        )}
         {!podaci && !tekuci?.greska && [0, 1, 2].map((r) => <KosturBloka key={r} red={r} />)}
         {!podaci && tekuci?.greska && (
           <div className="kartica blok-greska" role="alert">Podaci trenutno nisu dostupni. Pokušaj ponovo za nekoliko minuta.</div>

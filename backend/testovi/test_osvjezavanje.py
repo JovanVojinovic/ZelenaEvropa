@@ -108,8 +108,8 @@ def test_kad_entsoe_ne_odgovara_preostali_upiti_se_otkazuju(baza, monkeypatch):
     monkeypatch.setattr(o, "_izvrsi_upit", pada)
     izvjestaj = o.osvjezi_struju()
     assert "ENTSO-E ne odgovara" in izvjestaj
-    # prekidač poslije 6 grešaka; najviše još onoliko upita koliko je niti već radilo
-    assert len(pozvani) <= o.PREKIDAC_POSLE_GRESAKA + o.NAJVISE_NITI_ENTSOE
+    # prekidač poslije 6 grešaka; poslati su još samo upiti koji su već bili u toku u ostalim nitima
+    assert len(pozvani) <= o.PREKIDAC_POSLE_GRESAKA + o.NAJVISE_NITI_ENTSOE - 1
     with baza() as s:
         red = s.get(o.Osvjezavanje, o.STRUJA)
         assert red.posljednji_pokusaj is not None and red.posljednji_uspjeh is None

@@ -12,7 +12,8 @@ import numpy as np
 
 from app.referentni_podaci import ucitaj_emisione_faktore_iz_csv
 from app.servisi.struja import (
-    PROGNOZA, Faktor, dnevni_profil, najzeleniji_sat, procijeni_sate, serija_mjera, zeleni_sati,
+    PROGNOZA, Faktor, dnevni_profil, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
+    zeleni_sati,
 )
 from app.vrijeme import zona
 
@@ -62,6 +63,20 @@ def test_crna_gora_zeleni_sati_su_popodne_i_uvece_ne_nocu():
     assert 0 <= najprljaviji.vrijeme.astimezone(tz).hour <= 6
     # od 14:45 po lokalnom vremenu najzeleniji sat je u toku popodneva/večeri
     assert 15 <= najzeleniji_sat(procjene, sada).vrijeme.astimezone(tz).hour <= 21
+
+
+def test_crna_gora_najprljaviji_sati_su_nocu_i_skoro_duplo_prljaviji():
+    tz, _, _, procjene = ucitaj("MNE")
+    prljavi = prljavi_sati(procjene, tz)
+    assert prljavi and all(0 <= h <= 6 for h in lokalni_sati(prljavi, tz))
+    assert not prljavi & zeleni_sati(procjene, tz)
+    najgori = najprljaviji_sat(procjene, procjene[0].vrijeme, procjene[-1].vrijeme + (procjene[1].vrijeme - procjene[0].vrijeme))
+    assert 0 <= najgori.vrijeme.astimezone(tz).hour <= 6
+    # noću je CO₂ po kWh skoro duplo veći nego u zelenim satima
+    po_vremenu = {p.vrijeme: p.intenzitet for p in procjene}
+    zeleni = zeleni_sati(procjene, tz)
+    odnos = np.mean([po_vremenu[t] for t in prljavi]) / np.mean([po_vremenu[t] for t in zeleni])
+    assert 1.7 < odnos < 2.5
 
 
 def test_njemacka_najcistiji_sati_su_oni_sa_najvise_vjetra():

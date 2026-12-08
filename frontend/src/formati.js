@@ -126,3 +126,36 @@ export function oznakaDana(iso, zona) {
 export function kratkaOznakaDana(iso, zona) {
   return `${danUSedmici(iso, zona)} ${Number(dijeloviVremena(new Date(iso), zona).day)}.`
 }
+
+// Ključ lokalnog dana ("2026-12-08"), za grupisanje sati po danu
+export function danZa(iso, zona) {
+  return kljucDana(new Date(iso), zona)
+}
+
+const dvaMjesta = (h) => String(h).padStart(2, '0')
+
+// "17 h"
+export function satOznaka(iso, zona) {
+  return `${dvaMjesta(satUDanu(iso, zona))} h`
+}
+
+// "15–21 h" (kraj u ponoć je "24 h")
+export function intervalSati(od, doKraja, zona) {
+  const kraj = satUDanu(doKraja, zona) || 24
+  return `${dvaMjesta(satUDanu(od, zona))}–${dvaMjesta(kraj)} h`
+}
+
+// "u 17 h" za danas, inače "sjutra u 03 h"
+export function kadaSat(iso, zona) {
+  const dan = nazivDana(iso, zona)
+  return dan === 'danas' ? `u ${satOznaka(iso, zona)}` : `${dan} u ${satOznaka(iso, zona)}`
+}
+
+// Koliko je najprljavije doba dana gore od najčistijeg (odnos prosječnih intenziteta), rečima
+export function opisOdnosa(odnos) {
+  if (!Number.isFinite(odnos) || odnos <= 1) return null
+  if (odnos >= 2.2) return `oko ${formatirajBroj(Math.round(odnos * 10) / 10)} puta više`
+  if (odnos >= 1.9) return 'oko duplo više'
+  if (odnos >= 1.7) return 'skoro duplo više'
+  return `${formatirajBroj(Math.round((odnos - 1) * 100))} % više`
+}
