@@ -32,6 +32,8 @@ def test_napomena_struje_kad_nema_podataka():
     # država bez upisanog razloga (npr. privremeni prekid): opšta poruka
     crna_gora = SimpleNamespace(**DRZAVE["MNE"])
     assert napomena_struje(crna_gora, ima_podatke=False) == NEMA_TRENUTNO
+    # Danska bez podataka (npr. Energinet privremeno ne radi): poruka pominje Energinet, ne ENTSO-E
+    assert napomena_struje(SimpleNamespace(**DRZAVE["DNK"]), ima_podatke=False).startswith("Energinet")
     assert "Sjeverne Irske" in napomena_struje(SimpleNamespace(**DRZAVE["GBR"]), ima_podatke=True)
     assert "DK1 i DK2" in napomena_struje(SimpleNamespace(**DRZAVE["DNK"]), ima_podatke=True)
 

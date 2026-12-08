@@ -51,6 +51,11 @@ NAPOMENA_STRUJE_ENERGINET = (f"{energinet.NAPOMENA} ENTSO-E od 4. 11. 2026. ne o
 IZVOR_STRUJE_MAPA = (f"{IZVOR_STRUJE}; Velika Britanija (bez Sjeverne Irske): {neso.IZVOR}; "
                      f"Danska: {energinet.IZVOR}")
 NEMA_TRENUTNO = "ENTSO-E trenutno nema podataka o proizvodnji struje za ovu državu."
+# Isto, kad podatke daje drugi izvor (privremeni prekid ili prvo osvježavanje još traje)
+NEMA_TRENUTNO_PO_IZVORU = {
+    NESO: "NESO trenutno nema podataka o proizvodnji struje za Veliku Britaniju.",
+    ENERGINET: "Energinet trenutno nema podataka o proizvodnji struje za Dansku.",
+}
 IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
 NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
                     "može biti potcijenjeno.")
@@ -63,7 +68,7 @@ def izvor_struje(d: Drzava) -> str:
 def napomena_struje(d: Drzava, ima_podatke: bool) -> str:
     """Napomena uz struju države; kad nema podataka, razlog (npr. „ENTSO-E ne objavljuje … za Maltu")."""
     if not ima_podatke:
-        return d.razlog_bez_struje or NEMA_TRENUTNO
+        return d.razlog_bez_struje or NEMA_TRENUTNO_PO_IZVORU.get(d.izvor_struje, NEMA_TRENUTNO)
     return {NESO: NAPOMENA_STRUJE_NESO, ENERGINET: NAPOMENA_STRUJE_ENERGINET}.get(d.izvor_struje, NAPOMENA_STRUJE)
 
 
