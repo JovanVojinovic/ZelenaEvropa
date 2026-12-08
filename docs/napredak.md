@@ -19,7 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje; ostale stranice „uskoro" |
-| Hosting (demo link) | djelimično | radi sa podacima uživo (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
+| Hosting (demo link) | djelimično | radi sa podacima uživo, provjereno i posle uvođenja Danske (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
 
@@ -646,3 +646,13 @@
   - Zašto za Dansku proizvodnju uzimamo od Energinet-a, a prognoze i dalje sa ENTSO-E?
   - Zašto se DK1 i DK2 sabiraju i zašto se sat sa samo jednom zonom preskače?
   - Zašto ne koristimo Energinet-ov broj `CO2PerkWh`, nego intenzitet računamo sami?
+
+## Provjera hostinga posle izmjena (baza, README, Danska) – urađeno (2026-12-08)
+- Šta je urađeno: push na `main` (popravka putanje baze, README, Danska preko Energinet-a, poruka bez podataka po izvoru, podnožje sa izvorima NESO i Energinet). Render je sam deploy-ovao oba servisa; prvo osvježavanje posle pokretanja: struja za 37 država, bez grešaka (298 s).
+- Provjera na https://zelena-evropa.onrender.com (Chrome bez ekrana, 8. 12. 2026, oko 19:15 UTC):
+  - „Moj dan", Ujedinjeno Kraljevstvo / London, tamna tema: oznaka PROCJENA sa tekstom „Procjena iz NESO prognoze miksa proizvodnje po gorivu (do 48 h unaprijed); intenzitet računamo našim emisionim faktorima, bez uvoza."; izvor „NESO Carbon Intensity API (CC BY 4.0) …" sa vremenom preuzimanja; napomena „Velika Britanija, bez Sjeverne Irske."; vazduh sa oznakom procjene (CAMS) i EEA savjetom („Opšta smjernica, ne medicinski savjet"). Vremena po londonskom vremenu.
+  - Tamna tema: tamna pozadina i svijetao tekst na svim provjerenim stranicama, čitljivo (snimci ekrana); svijetla tema na „Moj dan" za Srbiju / Beograd.
+  - Danska („Sada"): 266 g CO₂/kWh, OIE 79,2 %, proizvodnja po izvorima u MW, izvor Energinet (CC BY 4.0) i napomena; obojena na mapi; ulazi u prosjek EU (25 članica sa podacima za taj sat).
+  - Crna Gora i Srbija rade („Sada" i godišnji panel; Crna Gora sa napomenom o kašnjenju ENTSO-E).
+  - Konzola bez grešaka i bez neuspjelih zahtjeva na svim stranicama.
+- Ograničenja i poznati problemi: kad se aplikacija lokalno pokrene u pozadini, bez prozora terminala, uvicorn `--reload` posle izmjene koda može da ostane na „Reloading..." i nastavi da radi sa starim kodom (na Windows-u gasi stari proces signalom Ctrl+C). Tada treba ugasiti `pokreni.py` i pokrenuti ga ponovo. U običnom terminalu to radi kako treba.
