@@ -48,8 +48,8 @@ class Cilj(Baza):
     pokazatelj: Mapped[str] = mapped_column(String(64), primary_key=True)
     ciljna_godina: Mapped[int] = mapped_column(Integer, primary_key=True)
     ciljna_vrijednost: Mapped[float] = mapped_column(Float)
-    vrsta_cilja: Mapped[str] = mapped_column(String(20))  # pojedinacni / zajednicki_EU
-    izvor: Mapped[str] = mapped_column(String(256))
+    vrsta_cilja: Mapped[str] = mapped_column(String(32))  # pojedinacni / zajednicki_EU / nacionalni_doprinos_NECP
+    izvor: Mapped[str] = mapped_column(String(512))
     link: Mapped[str] = mapped_column(String(256))
 
 

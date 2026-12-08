@@ -88,6 +88,30 @@ def napravi_tabele() -> None:
         with engine.begin() as konekcija:
             konekcija.execute(text("ALTER TABLE drzave ADD COLUMN vremenska_zona VARCHAR(40)"))
         log.info("Dodata kolona drzave.vremenska_zona")
+    prosiri_tekstualne_kolone()
+
+
+def prosiri_tekstualne_kolone() -> None:
+    """Na Postgres-u: tekstualna kolona koja je u bazi uža nego u modelu se proširi (VARCHAR(n) -> VARCHAR(m)).
+
+    Potrebno kad se u modelu poveća dužina kolone, a tabela na Neonu već postoji (create_all je ne mijenja).
+    Na SQLite-u nije potrebno: SQLite ne provjerava dužinu teksta (zato je greška bila vidljiva samo na Neonu).
+    """
+    if engine.dialect.name != "postgresql":
+        return
+    inspektor = inspect(engine)
+    postojece = set(inspektor.get_table_names())
+    for naziv, tabela in Baza.metadata.tables.items():
+        if naziv not in postojece:
+            continue
+        u_bazi = {k["name"]: getattr(k["type"], "length", None) for k in inspektor.get_columns(naziv)}
+        for kolona in tabela.columns:
+            zeljena = getattr(kolona.type, "length", None)
+            sadasnja = u_bazi.get(kolona.name)
+            if zeljena and sadasnja and sadasnja < zeljena:
+                with engine.begin() as konekcija:
+                    konekcija.execute(text(f'ALTER TABLE "{naziv}" ALTER COLUMN "{kolona.name}" TYPE VARCHAR({zeljena})'))
+                log.info("Proširena kolona %s.%s: VARCHAR(%d) -> VARCHAR(%d)", naziv, kolona.name, sadasnja, zeljena)
 
 
 def sinhronizuj_referentne_tabele(sesija: Session) -> None:

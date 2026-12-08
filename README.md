@@ -93,6 +93,15 @@ cd backend
 python skripte\uvoz_godisnjih.py --neon
 ```
 
+Podaci uživo u Neon (prvo punjenje, sa računara tima). Besplatni Render server ne može sam da preuzme 7 dana unazad, pa se oni prenesu iz lokalne baze (lokalni backend mora prethodno da ih preuzme, tj. da je `python pokreni.py` radio). Skripta pravi i tabele, proširuje kolone i upisuje ručne tabele iz `data/`; može se pokrenuti više puta:
+
+```powershell
+cd backend
+python skripte\prenesi_zive_na_neon.py
+```
+
+Posle toga server na Renderu samo dopunjava sate koji fale (jednom na sat i kad stigne zahtjev, a podaci su stariji od 1 sata).
+
 Promjenljive na Render-u:
 
 | Servis | Promjenljiva | Vrijednost |
