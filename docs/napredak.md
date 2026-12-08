@@ -547,3 +547,12 @@
   - Zašto usklađivanje ne mijenja koji su sati zeleni? (Svaki sat se množi istim pozitivnim brojem, pa redosljed sati i odnos najprljavijih prema zelenim ostaju isti; mijenjaju se samo grami.)
   - Zašto je faktor ograničen na 0,7–1,3 i zašto se ne usklađuje kad je posljednji izmjereni sat stariji od 12 h?
   - Kako se računa „procijenjeno" za sate koji su već izmjereni? (Istom metodom kao za buduće sate: dnevni ritam iz 7 dana + prognoza vjetra i sunca za taj sat.)
+
+## Provjera dijela C prije hostinga – urađeno (2026-12-08)
+- Provjereno u kodu i u pregledaču (Srbija / Beograd):
+  - Blok „Vazduh": oznaka „procjena" i „Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, može biti potcijenjeno." – bilo urađeno.
+  - „Prognoza za sjutra stiže popodne." ispod grafika struje kad sjutrašnja prognoza još nije stigla – bilo urađeno.
+  - Sva vremena na stranici su po lokalnom vremenu države (`formati.js` formatira sa `timeZone` države iz API-ja) – bilo urađeno.
+- Dopunjeno: **prosjek EU nije imao vrijeme**. Prosjek EU je za posljednji sat za koji podatke ima bar 20 članica, pa može biti sat-dva stariji od podatka za državu. Sada ispod poređenja piše „Prosjek EU: danas 14:00–15:00, izmjereno (20 od 27 članica sa podacima za taj sat, ponderisano proizvodnjom)", a u utičnici red „U prosjeku EU" ima oznaku sata (npr. „14–15 h") umjesto netačnog „sada".
+- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`.
+- Za odbranu: zašto prosjek EU može biti iz ranijeg sata nego podatak za izabranu državu?

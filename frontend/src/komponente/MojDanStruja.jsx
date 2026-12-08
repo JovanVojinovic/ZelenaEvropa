@@ -20,6 +20,13 @@ function intervaliDana(intervali, dan, zona) {
   return intervali.filter((i) => danZa(i.od, zona) === dan).map((i) => intervalSati(i.od, i.do, zona)).join(', ')
 }
 
+// Jedan sat kao "15–16 h" (danas) ili "juče 23–24 h"
+function satNaziv(iso, zona) {
+  const kraj = new Date(new Date(iso).getTime() + 3600 * 1000).toISOString()
+  const dan = nazivDana(iso, zona)
+  return `${dan === 'danas' ? '' : `${dan} `}${intervalSati(iso, kraj, zona)}`
+}
+
 function ZaglavljeBloka({ ikona: Ikona, naslov, mjesto, children }) {
   return (
     <div className="blok-zaglavlje">
@@ -123,6 +130,12 @@ export function BlokStruja({ podaci }) {
             {eu && <small>EU: {formatirajBroj(eu.udio_oie, '%')}</small>}
           </div>
         </div>
+        {eu && (
+          <p className="izvor">
+            Prosjek EU: {nazivDana(eu.vrijeme, zona)} {intervalSata(eu.vrijeme, zona)}, izmjereno ({eu.broj_drzava} od 27
+            članica sa podacima za taj sat, ponderisano proizvodnjom).
+          </p>
+        )}
       </div>
 
       {satiDana.length > 0 && <NajcistijeNajprljavije sati={satiDana} struja={struja} dan={dan} zona={zona} />}
@@ -222,7 +235,7 @@ export function BlokUticnica({ podaci }) {
           grami={u.co2_najzeleniji_g} najvise={najvise} boja={BOJA_ZELENI} />}
         {prljavi && <RedUticnice naziv="Najprljaviji sat danas" oznaka={satOznaka(prljavi.vrijeme, zona)}
           grami={u.co2_najprljaviji_g} najvise={najvise} boja={BOJA_PRLJAVI} />}
-        <RedUticnice naziv="U prosjeku EU" oznaka="sada" grami={u.co2_prosjek_eu_g} najvise={najvise} boja="--serija-1" />
+        <RedUticnice naziv="U prosjeku EU" oznaka={struja.prosjek_eu ? satNaziv(struja.prosjek_eu.vrijeme, zona) : null} grami={u.co2_prosjek_eu_g} najvise={najvise} boja="--serija-1" />
       </ul>
 
       <div className="istaknuto usteda">
