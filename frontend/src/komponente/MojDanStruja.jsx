@@ -46,7 +46,7 @@ function NemaStruje({ podaci }) {
       <div className="nema-podatka">nema podatka</div>
       <p>{podaci.struja.napomena}</p>
       <p className="sporedno">Blok „Vazduh" za izabrani grad i dalje radi.</p>
-      <p className="izvor">Izvor: ENTSO-E Transparency Platform.</p>
+      <p className="izvor">Izvor: {podaci.struja.izvor}.</p>
     </div>
   )
 }

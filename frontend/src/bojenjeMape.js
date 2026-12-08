@@ -46,9 +46,16 @@ export function bojenjePuta(put, nazivi = {}) {
 // Struja (udio OIE ili intenzitet): ista divergentna skala prema prosjeku EU kao u godišnjem režimu.
 // Država koja kasni boji se prema posljednjim potpunim podacima, uz napomenu u tooltipu.
 export function bojenjeSada(podaci, nazivi = {}) {
-  const { pokazatelj, prosjek_eu: eu, vrijednosti } = podaci
+  const { pokazatelj, prosjek_eu: eu, vrijednosti, razlozi_bez_podatka: razlozi = [] } = podaci
   const prosjek = eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null
   const drzave = bezPodatka(nazivi)
+  // Zašto država nema podatke (npr. „ENTSO-E ne objavljuje proizvodnju struje za Maltu.")
+  for (const r of razlozi) {
+    drzave[r.iso3] = {
+      boja: null,
+      tooltip: `<strong>${r.naziv}</strong><br>nema podatka<br><span class="tooltip-sporedno">${r.razlog}</span>`,
+    }
+  }
   for (const v of vrijednosti) {
     const klasa = klasaZa(v.vrijednost, prosjek, pokazatelj.vece_je_bolje)
     const kada = v.kasni
@@ -57,7 +64,8 @@ export function bojenjeSada(podaci, nazivi = {}) {
       : `<br>${nazivDana(v.vrijeme, v.vremenska_zona)} ${intervalSata(v.vrijeme, v.vremenska_zona)} (lokalno)`
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',
-      tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)}${kada}`,
+      tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)}${kada}`
+        + (v.napomena ? `<br><span class="tooltip-sporedno">${v.napomena}</span>` : ''),
     }
   }
   return { kljuc: `sada-${pokazatelj.kod}`, drzave }

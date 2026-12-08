@@ -11,10 +11,20 @@ from app.api.sheme import (
 )
 from app.db import daj_sesiju
 from app.modeli import Drzava, GodisnjaVrijednost, Pokazatelj
-from app.pokazatelji import EU_KOD
+from app.pokazatelji import EU_KOD, IZVOR_EUROSTAT
 from app.servisi.poredjenje import odstupanje_od_eu, posljednje_vrijednosti, rangiraj, vrijednost_za_godinu
 
 ruter = APIRouter(prefix="/api/drzave", tags=["države"])
+
+
+EUROSTAT_BEZ_UK = "Eurostat ne objavljuje podatke za UK od 2020"
+
+
+def napomena_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str | None:
+    """Objašnjenje umjesto praznog polja. Eurostat posle Brexita nema UK (u našim tabelama ni ranije godine)."""
+    if drzava.eurostat == "UK" and pokazatelj.izvor.startswith(IZVOR_EUROSTAT):
+        return EUROSTAT_BEZ_UK
+    return None
 
 
 def nadji_drzavu(sesija: Session, iso3: str) -> Drzava:
@@ -67,6 +77,7 @@ def panel_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
             godina=tacka.godina if tacka else None,
             prosjek_eu=None, razlika_posto=None, iznad_prosjeka=None, bolje_od_prosjeka=None,
             rang=None if p.zbirni else rangovi.get(drzava.iso3), broj_drzava=len(posljednje),
+            napomena=None if tacka else napomena_bez_podatka(drzava, p),
         )
         if tacka and not p.zbirni:
             eu = vrijednost_za_godinu(eu_serija, tacka.godina)

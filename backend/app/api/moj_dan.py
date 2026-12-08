@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.drzave import nadji_drzavu
 from app.api.sada import (
-    IZVOR_STRUJE, IZVOR_VAZDUHA, NAPOMENA_STRUJE, NAPOMENA_VAZDUHA, azurirano, kategorije_odgovor, mjera_odgovor,
+    IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, napomena_struje,
     prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
@@ -24,7 +24,7 @@ from app.db import daj_sesiju
 from app.modeli import Grad, Uredjaj
 from app.osvjezavanje import pokreni_ako_zastarjelo
 from app.servisi.struja import (
-    DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, NAJSTARIJI_ZA_USKLADJIVANJE, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil,
+    DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, MIKS, NAJSTARIJI_ZA_USKLADJIVANJE, PREFIKS_MIKSA, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil,
     faktor_uskladjivanja, mala_razlika, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
     uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
@@ -35,6 +35,8 @@ ruter = APIRouter(prefix="/api", tags=["Moj dan"])
 
 PRETPOSTAVKA_PROGNOZA = ("Procjena na osnovu uobičajenog dnevnog ritma elektrana u posljednjih 7 dana i prognoze "
                          "vjetra i sunca.")
+PRETPOSTAVKA_MIKS = ("Procjena iz NESO prognoze miksa proizvodnje po gorivu (do 48 h unaprijed); intenzitet "
+                     "računamo našim emisionim faktorima, bez uvoza.")
 PRETPOSTAVKA_PROFIL = ("Procjena na osnovu uobičajenog dnevnog ritma elektrana u posljednjih 7 dana (za ovu državu "
                        "ENTSO-E nema prognozu vjetra i sunca).")
 USKLADJENO = " Usklađeno sa posljednjim izmjerenim satima."
@@ -127,6 +129,9 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     # sati sa prognozom (dok ne stigne, piše „Prognoza za sjutra stiže popodne"); inače dnevni profil.
     ima_vs_prognozu = any(POTROSNJA in p and any(v in IZVOR_ZA_VRSTU for v in p)
                           for t, p in prognoza.items() if t >= od)
+    # Velika Britanija: prognoza cijelog miksa po gorivu (NESO)
+    ima_miks = any(v.startswith(PREFIKS_MIKSA) for t, p in prognoza.items() if t >= od for v in p)
+    ima_vs_prognozu = ima_vs_prognozu or ima_miks
     neuskladjene = (procijeni_sate(sati_dana(od, kraj_danas), prognoza, profil, faktori, tz)
                     + procijeni_sate(sati_dana(kraj_danas, do), prognoza, profil, faktori, tz,
                                      dozvoli_profil=not ima_vs_prognozu))
@@ -140,7 +145,10 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
 
     # Usklađivanje: šta bi naša metoda dala za posljednje izmjerene sate, u odnosu na izmjereno
     nedavni = [t for t in serija if t >= sada - NAJSTARIJI_ZA_USKLADJIVANJE]
-    procijenjeno = {p.vrijeme: p.intenzitet for p in procijeni_sate(nedavni, prognoza, profil, faktori, tz)}
+    # Bez sati iz NESO prognoze miksa: NESO za protekle sate prognozu zamjenjuje stvarnim miksom, pa bi
+    # „procijenjeno" bilo jednako izmjerenom (faktor uvijek 1) i ne bi imalo smisla pisati „usklađeno"
+    procijenjeno = {p.vrijeme: p.intenzitet for p in procijeni_sate(nedavni, prognoza, profil, faktori, tz)
+                    if p.metoda != MIKS}
     faktor = faktor_uskladjivanja({t: m.intenzitet for t, m in serija.items()}, procijenjeno, sada)
     procjene = uskladi(neuskladjene, faktor)
     po_vremenu = {p.vrijeme: p for p in procjene}
@@ -177,12 +185,6 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
             co2_najprljaviji_g=zaokruzi(najgore_g), usteda_g=zaokruzi(usteda),
             co2_prosjek_eu_g=zaokruzi(co2_grama(u.potrosnja_kwh, eu.intenzitet)) if eu else None))
 
-    if not d.eic:
-        napomena_struje = "Država nema podatke na ENTSO-E platformi."
-    elif not serija:
-        napomena_struje = "ENTSO-E trenutno nema podataka o proizvodnji struje za ovu državu."
-    else:
-        napomena_struje = NAPOMENA_STRUJE
     struja = StrujaMogDanaOdgovor(
         ima_podatke=bool(serija), ima_prognozu=ima_vs_prognozu, ima_prognozu_za_sjutra=ima_sjutra,
         napomena_sjutra=NAPOMENA_SJUTRA if serija and not ima_sjutra else None,
@@ -197,11 +199,12 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         najprljaviji_sat=sat_odgovor(najprljaviji, zeleni, prljavi, sada, serija) if najprljaviji else None,
         mala_razlika=razlika_mala, napomena_razlike=NEMA_VELIKE_RAZLIKE if razlika_mala else None,
         uticnica=uticnica,
-        pretpostavka=(PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL)
+        pretpostavka=(PRETPOSTAVKA_MIKS if ima_miks else PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL)
         + (USKLADJENO if faktor is not None else ""),
         faktor_uskladjivanja=round(faktor, 3) if faktor is not None else None,
-        izvor=IZVOR_STRUJE + "; prognoza potrošnje i vjetra/sunca za dan unaprijed (ENTSO-E)",
-        napomena=napomena_struje,
+        izvor=izvor_struje(d) + ("; prognoza miksa po gorivu (NESO, cijela Velika Britanija)" if ima_miks
+                                 else "; prognoza potrošnje i vjetra/sunca za dan unaprijed (ENTSO-E)"),
+        napomena=napomena_struje(d, bool(serija)),
     )
 
     # ---------- Vazduh ----------

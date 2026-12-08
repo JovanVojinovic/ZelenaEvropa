@@ -22,6 +22,10 @@ class Drzava(Baza):
     status: Mapped[str] = mapped_column(String(20))  # clanica_eu / zapadni_balkan / kandidat / van_eu
     # IANA vremenska zona (npr. Europe/Podgorica): „danas" i prikaz vremena po lokalnom vremenu države
     vremenska_zona: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Odakle stižu podaci o struji uživo: entsoe / neso (Velika Britanija) / None (nema izvora)
+    izvor_struje: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Zašto država nema podatke o struji uživo (prikazuje se umjesto praznog polja); None ako ih ima
+    razlog_bez_struje: Mapped[str | None] = mapped_column(String(256), nullable=True)
 
 
 class Pokazatelj(Baza):

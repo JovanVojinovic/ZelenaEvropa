@@ -53,6 +53,7 @@ class PokazateljDrzave(BaseModel):
     bolje_od_prosjeka: bool | None = Field(description="Da li je odstupanje dobro za Zelenu agendu")
     rang: int | None
     broj_drzava: int = Field(description="Broj država sa podatkom za rang")
+    napomena: str | None = Field(None, description="Zašto nema podatka (npr. Eurostat i UK posle Brexita)")
 
 
 class PanelDrzaveOdgovor(BaseModel):
@@ -221,6 +222,7 @@ class VrijednostSadaOdgovor(BaseModel):
     vrijeme: datetime = Field(description="Sat na koji se vrijednost odnosi (UTC)")
     vremenska_zona: str = Field(description="IANA zona države, za prikaz vremena po lokalnom vremenu")
     kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice: ENTSO-E za državu objavljuje sa zakašnjenjem")
+    napomena: str | None = Field(None, description="Npr. „Velika Britanija, bez Sjeverne Irske.\" (izvor NESO)")
 
 
 class TackaVazduhaOdgovor(BaseModel):
@@ -232,11 +234,19 @@ class TackaVazduhaOdgovor(BaseModel):
     vazduh: VazduhSataOdgovor | None
 
 
+class RazlogBezPodatka(BaseModel):
+    iso3: str
+    naziv: str
+    razlog: str
+
+
 class SadaMapaOdgovor(BaseModel):
     pokazatelj: PokazateljSadaOdgovor
     vrijednosti: list[VrijednostSadaOdgovor] = Field(description="Struja: posljednji potpuni sat po državi")
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek članica EU ponderisan proizvodnjom")
     bez_podatka: list[str] = Field(description="Nazivi država bez podataka")
+    razlozi_bez_podatka: list["RazlogBezPodatka"] = Field(default_factory=list,
+                                                         description="Struja: zašto država nema podatke")
     tacke: list[TackaVazduhaOdgovor] = Field(description="Vazduh: tačka na glavnom gradu svake države")
     kategorije: list[KategorijaVazduhaOdgovor]
     granica_kasnjenja_h: int
@@ -250,7 +260,7 @@ class SadaMapaOdgovor(BaseModel):
 class IzvorStrujeOdgovor(BaseModel):
     izvor: str = Field(description="ENTSO-E šifra, npr. B16")
     naziv: str
-    mw: float = Field(description="Prosjek MW u satu (= MWh)")
+    mw: float | None = Field(description="Prosjek MW u satu (= MWh); None kad izvor daje samo udjele (NESO)")
     udio: float | None = Field(description="Udio u proizvodnji koja ulazi u račun, %; None za izuzete izvore")
     obnovljiv: bool
     ukljucen: bool = Field(description="False: skladištenje i reverzibilne HE, ne ulaze u intenzitet ni udio OIE")

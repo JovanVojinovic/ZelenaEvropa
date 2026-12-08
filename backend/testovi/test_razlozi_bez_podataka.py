@@ -1,0 +1,43 @@
+"""Države bez podataka dobijaju objašnjenje umjesto praznog polja (struja uživo i Eurostat za UK)."""
+from types import SimpleNamespace
+
+from app.api.drzave import EUROSTAT_BEZ_UK, napomena_bez_podatka
+from app.api.sada import NEMA_TRENUTNO, napomena_struje
+from app.referentni_podaci import ucitaj_drzave_iz_csv
+
+DRZAVE = {d["iso3"]: d for d in ucitaj_drzave_iz_csv()}
+
+
+def test_izvor_struje_za_svaku_drzavu():
+    assert DRZAVE["GBR"]["izvor_struje"] == "neso"
+    for d in DRZAVE.values():
+        if d["izvor_struje"] == "entsoe":
+            assert d["eic"], d["iso3"]
+        # država bez izvora mora imati objašnjenje
+        if d["izvor_struje"] is None:
+            assert d["razlog_bez_struje"], d["iso3"]
+
+
+def test_drzave_za_koje_entsoe_ne_objavljuje_proizvodnju_imaju_razlog():
+    for iso3 in ("DNK", "MLT", "UKR", "ISL"):
+        assert DRZAVE[iso3]["razlog_bez_struje"].startswith("ENTSO-E"), iso3
+    assert DRZAVE["MNE"]["razlog_bez_struje"] is None
+
+
+def test_napomena_struje_kad_nema_podataka():
+    malta = SimpleNamespace(**DRZAVE["MLT"])
+    assert napomena_struje(malta, ima_podatke=False) == DRZAVE["MLT"]["razlog_bez_struje"]
+    # država bez upisanog razloga (npr. privremeni prekid): opšta poruka
+    crna_gora = SimpleNamespace(**DRZAVE["MNE"])
+    assert napomena_struje(crna_gora, ima_podatke=False) == NEMA_TRENUTNO
+    assert "Sjeverne Irske" in napomena_struje(SimpleNamespace(**DRZAVE["GBR"]), ima_podatke=True)
+
+
+def test_eurostat_napomena_samo_za_uk_i_eurostat_pokazatelje():
+    uk = SimpleNamespace(**DRZAVE["GBR"])
+    srbija = SimpleNamespace(**DRZAVE["SRB"])
+    eurostat = SimpleNamespace(izvor="Eurostat (env_wasmun)")
+    owid = SimpleNamespace(izvor="Our World in Data, CO₂ and Greenhouse Gas Emissions")
+    assert napomena_bez_podatka(uk, eurostat) == EUROSTAT_BEZ_UK
+    assert napomena_bez_podatka(uk, owid) is None
+    assert napomena_bez_podatka(srbija, eurostat) is None

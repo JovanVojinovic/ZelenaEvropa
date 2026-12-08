@@ -35,6 +35,8 @@ def ucitaj_drzave_iz_csv() -> list[dict]:
     for r in redovi:
         r["eic"] = r["eic"] or None
         r["vremenska_zona"] = r.get("vremenska_zona") or None
+        r["izvor_struje"] = r.get("izvor_struje") or None
+        r["razlog_bez_struje"] = r.get("razlog_bez_struje") or None
     return redovi
 
 
@@ -79,16 +81,29 @@ def ucitaj_ciljeve_iz_csv() -> list[dict]:
 def napravi_tabele() -> None:
     """Pravi tabele koje ne postoje i dodaje nove kolone u postojeće tabele.
 
-    create_all ne mijenja postojeće tabele, pa se nova kolona dodaje sa ALTER TABLE ... ADD COLUMN
-    (ista naredba radi i na SQLite-u i na Postgres-u).
+    create_all ne mijenja postojeće tabele, pa se nova kolona (iz modela) dodaje sa ALTER TABLE ... ADD COLUMN
+    (ista naredba radi i na SQLite-u i na Postgres-u). Dodaju se samo kolone koje smiju biti prazne.
     """
     Baza.metadata.create_all(engine)
-    kolone = {k["name"] for k in inspect(engine).get_columns("drzave")}
-    if "vremenska_zona" not in kolone:
-        with engine.begin() as konekcija:
-            konekcija.execute(text("ALTER TABLE drzave ADD COLUMN vremenska_zona VARCHAR(40)"))
-        log.info("Dodata kolona drzave.vremenska_zona")
+    dodaj_nove_kolone()
     prosiri_tekstualne_kolone()
+
+
+def dodaj_nove_kolone() -> None:
+    """Kolona koja postoji u modelu, a ne u tabeli u bazi, dodaje se (npr. drzave.izvor_struje)."""
+    inspektor = inspect(engine)
+    postojece = set(inspektor.get_table_names())
+    for naziv, tabela in Baza.metadata.tables.items():
+        if naziv not in postojece:
+            continue
+        u_bazi = {k["name"] for k in inspektor.get_columns(naziv)}
+        for kolona in tabela.columns:
+            if kolona.name in u_bazi or not kolona.nullable:
+                continue
+            tip = kolona.type.compile(dialect=engine.dialect)
+            with engine.begin() as konekcija:
+                konekcija.execute(text(f'ALTER TABLE "{naziv}" ADD COLUMN "{kolona.name}" {tip}'))
+            log.info("Dodata kolona %s.%s (%s)", naziv, kolona.name, tip)
 
 
 def prosiri_tekstualne_kolone() -> None:

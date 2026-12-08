@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.drzave import nadji_drzavu
 from app.api.sheme import (
     AzuriranoOdgovor, GradOdgovor, IzvorStrujeOdgovor, KategorijaVazduhaOdgovor, MjeraStrujeOdgovor,
-    PokazateljSadaOdgovor, ProsjekEuSadaOdgovor, SadaDrzavaOdgovor, SadaMapaOdgovor, StanjeOsvjezavanjaOdgovor,
+    PokazateljSadaOdgovor, ProsjekEuSadaOdgovor, RazlogBezPodatka, SadaDrzavaOdgovor, SadaMapaOdgovor, StanjeOsvjezavanjaOdgovor,
     StrujaDrzaveOdgovor, TackaVazduhaOdgovor, VazduhDrzaveOdgovor, VazduhSataOdgovor, VrijednostSadaOdgovor,
 )
 from app.citanje_zivih import (
@@ -22,7 +22,8 @@ from app.citanje_zivih import (
 )
 from app.db import daj_sesiju
 from app.modeli import Drzava, Grad
-from app.osvjezavanje import FUNKCIJE, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
+from app.osvjezavanje import FUNKCIJE, NESO, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
+from app.preuzimanje import neso
 from app.servisi.struja import Mjera, izracunaj_mjeru, prosjek_eu, serija_mjera
 from app.servisi.vazduh import kategorija_za
 from app.vrijeme import pocetak_sata, sada_utc, utc
@@ -34,9 +35,28 @@ IZVOR_STRUJE = ("ENTSO-E Transparency Platform (stvarna proizvodnja po izvorima,
 NAPOMENA_STRUJE = ("Računa se samo proizvodnja u državi, bez uvoza i izvoza struje. Reverzibilne hidroelektrane i "
                    "baterije nisu uračunate. Neke države ne prijavljuju sve izvore (npr. Crna Gora i Srbija ne "
                    "prijavljuju sunce, Kosovo samo lignit).")
+IZVOR_STRUJE_NESO = (f"{neso.IZVOR}: miks proizvodnje po gorivu, po pola sata (svedeno na sat); emisioni faktori: "
+                     "medijane životnog ciklusa IPCC AR5 (data/emisioni_faktori.csv)")
+NAPOMENA_STRUJE_NESO = (f"{neso.NAPOMENA} Računa se samo proizvodnja, bez uvoza struje; intenzitet računamo našim "
+                        "emisionim faktorima (ne NESO-ovim), da bude uporediv sa ostalim državama. NESO daje udjele "
+                        "goriva, ne MW.")
+# Izvor za mapu (sve države): ENTSO-E i, za Veliku Britaniju, NESO
+IZVOR_STRUJE_MAPA = f"{IZVOR_STRUJE}; Velika Britanija (bez Sjeverne Irske): {neso.IZVOR}"
+NEMA_TRENUTNO = "ENTSO-E trenutno nema podataka o proizvodnji struje za ovu državu."
 IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
 NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
                     "može biti potcijenjeno.")
+
+
+def izvor_struje(d: Drzava) -> str:
+    return IZVOR_STRUJE_NESO if d.izvor_struje == NESO else IZVOR_STRUJE
+
+
+def napomena_struje(d: Drzava, ima_podatke: bool) -> str:
+    """Napomena uz struju države; kad nema podataka, razlog (npr. „ENTSO-E ne objavljuje … za Maltu")."""
+    if not ima_podatke:
+        return d.razlog_bez_struje or NEMA_TRENUTNO
+    return NAPOMENA_STRUJE_NESO if d.izvor_struje == NESO else NAPOMENA_STRUJE
 
 
 class PokazateljSada(str, Enum):
@@ -47,12 +67,12 @@ class PokazateljSada(str, Enum):
 
 POKAZATELJI_SADA = {
     PokazateljSada.oie: PokazateljSadaOdgovor(
-        kod="oie", naziv="Udio OIE u struji sada", jedinica="%", vece_je_bolje=True, izvor=IZVOR_STRUJE,
+        kod="oie", naziv="Udio OIE u struji sada", jedinica="%", vece_je_bolje=True, izvor=IZVOR_STRUJE_MAPA,
         opis="Udio obnovljivih izvora (voda, vjetar, sunce, biomasa, geotermalna) u proizvodnji struje u "
              "posljednjem izmjerenom satu."),
     PokazateljSada.intenzitet: PokazateljSadaOdgovor(
         kod="intenzitet", naziv="Ugljenični intenzitet struje sada", jedinica="g CO₂/kWh", vece_je_bolje=False,
-        izvor=IZVOR_STRUJE,
+        izvor=IZVOR_STRUJE_MAPA,
         opis="Koliko grama CO₂ (ekvivalenta, životni ciklus) nastaje po kWh proizvedene struje u posljednjem "
              "izmjerenom satu: Σ(proizvodnja izvora × emisioni faktor) / ukupna proizvodnja."),
     PokazateljSada.vazduh: PokazateljSadaOdgovor(
@@ -114,9 +134,11 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
     pokreni_ako_zastarjelo(sesija)
     sve = list(sesija.scalars(select(Drzava)))
     drzave = {d.iso3: d.naziv for d in sve}
+    po_iso3 = {d.iso3: d for d in sve}
     zone = {d.iso3: d.vremenska_zona or "Europe/Podgorica" for d in sve}
     savjeti = ucitaj_kategorije(sesija)
     vrijednosti, tacke, bez_podatka, prosjek = [], [], [], None
+    razlozi = []
 
     if pokazatelj == PokazateljSada.vazduh:
         kategorije = u_kategorije(savjeti)
@@ -133,17 +155,19 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
             serija = mjere.get(iso3)
             if not serija:
                 bez_podatka.append(naziv)
+                razlozi.append(RazlogBezPodatka(iso3=iso3, naziv=naziv, razlog=napomena_struje(po_iso3[iso3], False)))
                 continue
             sat = max(serija)
             m = serija[sat]
             vrijednosti.append(VrijednostSadaOdgovor(
                 iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], kasni=kasni(sat),
+                napomena=neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None,
                 vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
         prosjek = prosjek_eu_odgovor(sesija, mjere)
 
     return SadaMapaOdgovor(
         pokazatelj=POKAZATELJI_SADA[pokazatelj], vrijednosti=vrijednosti, prosjek_eu=prosjek,
-        bez_podatka=sorted(bez_podatka), tacke=tacke, kategorije=kategorije_odgovor(savjeti),
+        bez_podatka=sorted(bez_podatka), razlozi_bez_podatka=sorted(razlozi, key=lambda r: r.naziv), tacke=tacke, kategorije=kategorije_odgovor(savjeti),
         granica_kasnjenja_h=KASNI_POSLE_SATI, napomena_kasnjenja=NAPOMENA_KASNJENJA,
         napomena=NAPOMENA_VAZDUHA if pokazatelj == PokazateljSada.vazduh else NAPOMENA_STRUJE,
         azurirano=azurirano(sesija),
@@ -175,11 +199,13 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         izvori = nazivi_izvora(sesija)
         miks = sirovo[posljednji]
         ukupno = izracunaj_mjeru(miks, faktori).ukupno_mw
+        je_neso = drzava.izvor_struje == NESO  # NESO daje udjele u %, ne MW
         for sifra, mw in sorted(miks.items(), key=lambda x: -x[1]):
             f = izvori.get(sifra)
             ukljucen = bool(f and f.ukljucen)
+            naziv = neso.NAZIVI.get(sifra) if je_neso else None
             po_izvorima.append(IzvorStrujeOdgovor(
-                izvor=sifra, naziv=f.naziv if f else sifra, mw=round(mw, 1),
+                izvor=sifra, naziv=naziv or (f.naziv if f else sifra), mw=None if je_neso else round(mw, 1),
                 udio=round(100 * max(mw, 0) / ukupno, 1) if ukljucen else None,
                 obnovljiv=bool(f and f.obnovljiv), ukljucen=ukljucen))
     struja = StrujaDrzaveOdgovor(
@@ -189,8 +215,8 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         napomena_kasnjenja=NAPOMENA_KASNJENJA if serija and kasni(posljednji) else None, po_izvorima=po_izvorima,
         serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
         prosjek_eu=prosjek_eu_odgovor(sesija, mjere_svih(sesija, faktori)),
-        izvor=IZVOR_STRUJE,
-        napomena=NAPOMENA_STRUJE if drzava.eic else "Država nema podatke na ENTSO-E platformi.",
+        izvor=izvor_struje(drzava),
+        napomena=napomena_struje(drzava, bool(serija)),
     )
 
     # --- vazduh (glavni grad) ---

@@ -2,7 +2,7 @@ import { formatirajBroj, kadaJe } from '../formati'
 
 // Tabela kao zamjena za boje na mapi u režimu „Sada" (struja: rang po vrijednosti; vazduh: po indeksu)
 export default function TabelaSada({ podaci, naKlik }) {
-  const { pokazatelj, vrijednosti, tacke, bez_podatka: bezPodatka } = podaci
+  const { pokazatelj, vrijednosti, tacke, bez_podatka: bezPodatka, razlozi_bez_podatka: razlozi = [] } = podaci
   if (pokazatelj.kod === 'vazduh') {
     const redovi = tacke.filter((t) => t.vazduh?.european_aqi != null)
       .sort((a, b) => a.vazduh.european_aqi - b.vazduh.european_aqi)
@@ -43,6 +43,9 @@ export default function TabelaSada({ podaci, naKlik }) {
       {bezPodatka.length > 0 && (
         <tfoot>
           <tr><td colSpan={4}>Nema podatka: {bezPodatka.join(', ')}</td></tr>
+          {razlozi.map((r) => (
+            <tr key={r.iso3} className="sporedno"><td colSpan={4}>{r.naziv}: {r.razlog}</td></tr>
+          ))}
         </tfoot>
       )}
     </table>

@@ -15,8 +15,9 @@ const NAZIVI = {
 
 // Proizvodnja po izvorima u posljednjem satu: trake sa udjelom; obnovljivi označeni i tekstom
 function MiksIzvora({ izvori }) {
-  const ukljuceni = izvori.filter((i) => i.ukljucen && i.mw > 0)
-  const izuzeti = izvori.filter((i) => !i.ukljucen && Math.abs(i.mw) > 0)
+  // NESO (Velika Britanija) daje samo udjele, bez MW: tada je mw null
+  const ukljuceni = izvori.filter((i) => i.ukljucen && (i.mw ?? i.udio) > 0)
+  const izuzeti = izvori.filter((i) => !i.ukljucen && Math.abs(i.mw ?? 0) > 0)
   return (
     <section className="podkartica-velika">
       <h3>Proizvodnja po izvorima</h3>
@@ -28,7 +29,9 @@ function MiksIzvora({ izvori }) {
                 {i.naziv}
                 {i.obnovljiv && <span className="oznaka-oie">OIE</span>}
               </span>
-              <span className="sporedno">{formatirajBroj(i.mw, 'MW')} · <strong>{formatirajBroj(i.udio, '%')}</strong></span>
+              <span className="sporedno">
+                {i.mw !== null && <>{formatirajBroj(i.mw, 'MW')} · </>}<strong>{formatirajBroj(i.udio, '%')}</strong>
+              </span>
             </div>
             <div className="miks-traka">
               <span className={i.obnovljiv ? 'obnovljiv' : ''} style={{ width: `${Math.max(i.udio, 0.5)}%` }} />

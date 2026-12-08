@@ -43,7 +43,10 @@ function GlavnaBrojka({ stavka }) {
         {stavka.pokazatelj.naziv}{stavka.godina ? ` · ${stavka.godina}.` : ''}
       </div>
       {cilj === null ? (
-        <div className="nema-podatka">nema podatka</div>
+        <>
+          <div className="nema-podatka">nema podatka</div>
+          {stavka.napomena && <p className="sporedno">{stavka.napomena}.</p>}
+        </>
       ) : (
         <div className="velika-brojka">
           <span className="broj">{formatirajBroj(prikaz, '', decimale)}</span>

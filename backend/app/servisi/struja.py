@@ -44,6 +44,8 @@ FAKTOR_NAJMANJE = 0.7
 FAKTOR_NAJVISE = 1.3
 PROGNOZA = "prognoza"  # procjena iz prognoze vjetra i sunca + dnevnog ritma ostatka miksa
 PROFIL = "profil"  # procjena samo iz dnevnog ritma (država nema prognozu vjetra i sunca)
+MIKS = "miks"  # procjena iz prognoze cijelog miksa po gorivu (NESO, Velika Britanija)
+PREFIKS_MIKSA = "miks_"  # vrsta u tabeli struja_prognoza za prognozu miksa: "miks_" + šifra izvora, npr. miks_B04
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class Mjera:
 class ProcjenaSata:
     vrijeme: datetime  # početak sata, UTC
     intenzitet: float  # procjena g CO₂e/kWh
-    udio_vjetra_i_sunca: float | None  # % prognozirane potrošnje (najviše 100); None kod metode PROFIL
+    udio_vjetra_i_sunca: float | None  # % prognozirane potrošnje (kod MIKS: % miksa); None kod metode PROFIL
     metoda: str = PROGNOZA
 
 
@@ -265,7 +267,9 @@ def procijeni_sate(sati: list[datetime], prognoza: dict[datetime, dict[str, floa
                    faktori: dict[str, Faktor], tz: ZoneInfo, dozvoli_profil: bool = True) -> list[ProcjenaSata]:
     """Procjena intenziteta za zadane sate (UTC).
 
-    Sa prognozom (metoda PROGNOZA):
+    Sa prognozom cijelog miksa po gorivu (metoda MIKS, Velika Britanija): intenzitet tog miksa našim
+        emisionim faktorima (isto kao za izmjereni sat).
+    Sa prognozom vjetra i sunca (metoda PROGNOZA):
         udio vjetra i sunca = (prognoza vjetra + sunca) / prognoza potrošnje (najviše 100 %);
         intenzitet = udio × intenzitet vjetra i sunca + (1 − udio) × intenzitet ostatka miksa,
         gdje je ostatak miksa PROSJEČAN sastav bez vjetra i sunca u ISTOM SATU U DANU (posljednjih 7 dana).
@@ -278,6 +282,12 @@ def procijeni_sate(sati: list[datetime], prognoza: dict[datetime, dict[str, floa
     for sat in sorted(sati):
         h = sat.astimezone(tz).hour
         p = prognoza.get(sat, {})
+        miks = {v[len(PREFIKS_MIKSA):]: mw for v, mw in p.items() if v.startswith(PREFIKS_MIKSA)}
+        m = izracunaj_mjeru(miks, faktori) if miks else None
+        if m is not None:
+            vs = sum(mw for izvor, mw in miks.items() if izvor in VRSTE_PROGNOZE and mw > 0)
+            rezultat.append(ProcjenaSata(sat, m.intenzitet, min(100.0, 100 * vs / m.ukupno_mw), MIKS))
+            continue
         potrosnja = p.get(POTROSNJA)
         ima_vs = any(v in IZVOR_ZA_VRSTU for v in p)
         ostatak = profil.ostatak_u(h)

@@ -6,7 +6,7 @@
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
-| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
+| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a; za Dansku, Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | nije urađeno | |
@@ -22,6 +22,8 @@
 | Hosting (demo link) | djelimično | radi sa podacima uživo (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
+
+- **Danska (struja uživo):** ENTSO-E od 4. 11. 2026. ne objavljuje proizvodnju za Dansku (ni za DK1 i DK2). Tim odlučuje da li da se doda drugi izvor (prijedlog: javni podaci danskog operatora Energinet, Energi Data Service; nije provjereno) ili Danska ostaje „nema podatka" uz objašnjenje.
 
 - **Provjeriti emisione faktore u originalnom IPCC PDF-u.** Vrijednosti u `data/emisioni_faktori.csv` (medijane životnog ciklusa) su prepisane iz reprodukcije tabele IPCC AR5 WGIII, Annex III, Tabela A.III.2 (str. 1335) na Wikipediji, jer se originalni PDF nije mogao automatski pročitati. Tim treba da uporedi brojeve sa PDF-om: https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf
 
@@ -580,3 +582,33 @@
   - Zašto je predugačka vrijednost prošla na SQLite-u, a pala na Postgres-u, i kako test sada to hvata prije deploy-a?
   - Zašto 7 dana prenosimo sa našeg računara, a ne preuzima ih server na Renderu?
   - Šta vidi prvi posjetilac kad besplatni server spava i šta se dešava ako ENTSO-E ne radi?
+
+## Dopuna struje: Velika Britanija (NESO), razlozi bez podataka, Eurostat i UK – urađeno (2026-12-08)
+- Šta radi:
+  - **Velika Britanija** ima struju uživo iz **NESO Carbon Intensity API** (bez ključa, CC BY 4.0): stvarni miks proizvodnje po gorivu (`/generation`) i prognoza miksa za 48 h (`/regional/intensity`, region 18 „GB"). Podaci su po pola sata i svode se na sat (sat se prihvata tek kad stignu obje polovine). Gorivo se prevodi u ENTSO-E šifru, pa intenzitet, udio OIE, potpuni sati, zeleni i najprljaviji sati idu istim kodom kao za ostale države; intenzitet računamo **našim IPCC faktorima i bez uvoza** (NESO-ov intenzitet se ne koristi), da bude uporediv. Na mapi, u panelu i na „Moj dan": izvor „NESO Carbon Intensity API (CC BY 4.0)" i napomena „Velika Britanija, bez Sjeverne Irske".
+  - **Danska, Malta, Ukrajina, Island**: umjesto praznog polja piše zašto nema podataka (panel „Sada", „Moj dan", tabela ispod mape i tooltip na mapi).
+  - **Godišnji panel, UK i Eurostat** (udio OIE u bruto potrošnji, otpad, reciklaža): „Eurostat ne objavljuje podatke za UK od 2020".
+- Šta je provjereno prije izmjena:
+  - Danska: ENTSO-E (A75) nema proizvodnju od **4. 11. 2026. u 07:00 UTC**, ni za cijelu Dansku ni za zone DK1 (`10YDK-1--------W`) i DK2 (`10YDK-2--------M`); ranije (npr. 1. 6. 2026) obje zone imaju sve izvore. Sabiranje zona zato sada ne bi ništa donijelo, pa Danska ne ulazi u prosjek EU. Prognoze potrošnje i vjetra/sunca za Dansku stižu.
+  - Malta: ENTSO-E nema proizvodnju ni za jednu provjerenu godinu (2021, 2023, 2025, 2026). Ukrajina: ima podatke za januar 2022, posle toga nema. Velika Britanija: na ENTSO-E samo do 2021. Island nema EIC kod.
+  - Eurostat: u tabelama `nrg_ind_ren`, `env_wasmun` i `cei_wm011` nema nijednog reda za UK (ni za godine prije 2020), pa naš uvoz tu nije kriv.
+- Glavni fajlovi: `backend/app/preuzimanje/neso.py` (novo), `backend/app/osvjezavanje.py` (`_osvjezi_neso`, ENTSO-E samo za `izvor_struje = entsoe`), `backend/app/servisi/struja.py` (metoda `MIKS`), `backend/app/api/sada.py` (`izvor_struje`, `napomena_struje`, razlozi), `backend/app/api/moj_dan.py`, `backend/app/api/drzave.py` (`napomena_bez_podatka`), `backend/app/referentni_podaci.py` (`dodaj_nove_kolone`), `backend/app/modeli.py`, `data/drzave.csv` (kolone `izvor_struje`, `razlog_bez_struje`), frontend: `PanelSada.jsx`, `PanelDrzave.jsx`, `TabelaSada.jsx`, `MojDanStruja.jsx`, `bojenjeMape.js`.
+- Endpointi (izmjene): `/api/sada/mapa`: `razlozi_bez_podatka` (iso3, naziv, razlog) i `napomena` uz vrijednost; `/api/sada/drzava/{iso3}`: `mw` je `null` za NESO (samo udjeli), napomena = razlog kad nema podataka; `/api/moj-dan`: metoda `miks` po satu, izvor i pretpostavka za NESO; `/api/drzave/{iso3}`: `napomena` po pokazatelju.
+- Odluke i zašto:
+  - **Buduće sate za Veliku Britaniju računamo iz NESO prognoze miksa** (API je daje po gorivu, 48 h unaprijed), a ne iz dnevnog profila: prognoza cijelog miksa je bolja od profila + vjetra/sunca. Tekst pretpostavke: „Procjena iz NESO prognoze miksa proizvodnje po gorivu (do 48 h unaprijed); intenzitet računamo našim emisionim faktorima, bez uvoza."
+  - **Bez usklađivanja za Veliku Britaniju:** NESO za protekle sate prognozu zamjenjuje stvarnim miksom (provjereno: 12–16 h UTC identično), pa bi faktor uvijek bio 1 i tekst „usklađeno" bi bio netačan. Sati iz NESO miksa se ne koriste za faktor.
+  - Goriva -> faktori: biomasa B01, ugalj B05, gas B04, nuklearna B14, hidro B11, sunce B16, vjetar B18, ostalo B20; uvoz se izostavlja. NESO ne razdvaja vjetar na kopnu i moru: koristimo faktor za vjetar na moru (12 g; na kopnu 11 g), uz naziv „vjetar (na kopnu i moru)".
+  - NESO daje **udjele u %, ne MW**: čuvaju se u istoj tabeli (polje `mw`), jer intenzitet i udio OIE zavise samo od odnosa izvora; panel za Veliku Britaniju prikazuje samo udjele. Velika Britanija nije u EU, pa ne ulazi u prosjek EU (gdje se ponderiše sa MW).
+  - Izvor struje i razlog bez podataka su kolone u `data/drzave.csv` (tim ih može mijenjati bez koda). Nove kolone se na Neonu dodaju same pri pokretanju (`dodaj_nove_kolone`, opšte za svaku novu kolonu koja smije biti prazna).
+  - NESO je poseban korak u osvježavanju struje (posle ENTSO-E): dva brza poziva; greška NESO-a se bilježi u izvještaju, a ne zaustavlja ENTSO-E (i obrnuto). Dopuna 7 dana je jedan poziv, pa radi i na besplatnom Renderu.
+- Testovi: `testovi/test_neso.py` (pola sata -> sat, uvoz izostavljen, nepotpun sat preskočen, svako gorivo ima naš faktor, intenzitet našim faktorima, region GB, procjena iz miksa, Velika Britanija ne ide na ENTSO-E, upis proizvodnje i prognoze, NESO greška ne zaustavlja ostalo), `testovi/test_razlozi_bez_podataka.py`. Ukupno 200 testova prolazi.
+- Provjera lokalno (Chrome): mapa „Sada" (Velika Britanija obojena, tooltip „Velika Britanija, bez Sjeverne Irske."), tabela sa razlozima za 4 države, panel „Sada" za Veliku Britaniju (samo udjeli, izvor NESO) i Maltu (razlog), godišnji panel UK za otpad („Eurostat ne objavljuje podatke za UK od 2020."), „Moj dan" za UK / London (danas i sjutra iz NESO miksa); konzola bez grešaka.
+- Ograničenja i poznati problemi:
+  - Velika Britanija bez Sjeverne Irske (ona je u irskom sistemu); mapa boji cijelo Ujedinjeno Kraljevstvo vrijednošću za Veliku Britaniju (piše u tooltipu i napomeni).
+  - NESO „ostalo" (8 % miksa u provjeri) računamo sa našim faktorom za „ostalo" (700 g/kWh), jer NESO ne kaže šta je unutra.
+  - Danska ostaje bez podataka (vidi „Tim mora dopuniti").
+  - Zeleni interval koji prelazi ponoć prikazuje se kao „18–06 h".
+- Za odbranu (2–3 stvari):
+  - Zašto intenzitet za Veliku Britaniju računamo sami, a ne uzimamo NESO-ov broj? (uporedivost: isti IPCC faktori i bez uvoza kao za ostale države)
+  - Kako se dvije polovine sata svode na jedan sat i zašto se sat sa samo jednom polovinom preskače?
+  - Zašto za Veliku Britaniju nema usklađivanja procjene?
