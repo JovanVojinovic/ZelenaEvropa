@@ -619,7 +619,7 @@
 - Glavni fajlovi: `backend/app/config.py` (`_sqlite_od_korijena`), `backend/testovi/test_config.py`.
 - Endpointi: bez izmjena.
 - Provjera „petlje" na frontendu: Chrome bez ekrana, `http://localhost:5173/?drzava=BIH`, 60 sekundi. Svih 15 zahtjeva poslato je u prvoj sekundi i svi su vratili 200, a posle toga nije bilo nijednog. U konzoli nema grešaka. Petlje nema. Duplirani zahtjevi (npr. `/api/drzave/BIH` dvaput) dolaze od React `StrictMode`-a, koji u razvojnom režimu namjerno pokreće efekte dvaput; u verziji za hosting toga nema. Svaki klik na pokazatelj šalje nove zahtjeve za trend i „Vremensku mašinu", pa se dok se klika po praznoj mapi u logu skupi mnogo zahtjeva za istu državu.
-- Ograničenja i poznati problemi: na laptopu je ostao stari fajl `backend\zelena_evropa.db`, koji aplikacija više ne koristi (ne briše se bez pitanja tima). Živi podaci za proteklih 7 dana dopunjavaju se u novu bazu sami pri pokretanju.
+- Ograničenja i poznati problemi: stari fajl `backend\zelena_evropa.db` je na laptopu obrisan uz saglasnost tima. Živi podaci za 7 dana dopunili su se u bazu u korijenu sami pri pokretanju: struja za 36 država, vazduh za 67 gradova u 40 država. Ta prva dopuna je trajala 399 s, a uobičajeno osvježavanje jednom na sat je kraće.
 - Testovi: `test_config.py` (relativna putanja ide u korijen; apsolutna, `:memory:` i Postgres ostaju isti). Ukupno 202 testa prolaze.
 - Za odbranu (2–3 stvari):
   - Zašto relativna putanja u `DATABASE_URL` zavisi od foldera iz kog se pokreće program (trenutni radni direktorijum)?
