@@ -22,8 +22,8 @@ from app.citanje_zivih import (
 )
 from app.db import daj_sesiju
 from app.modeli import Drzava, Grad
-from app.osvjezavanje import FUNKCIJE, NESO, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
-from app.preuzimanje import neso
+from app.osvjezavanje import ENERGINET, FUNKCIJE, NESO, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
+from app.preuzimanje import energinet, neso
 from app.servisi.struja import Mjera, izracunaj_mjeru, prosjek_eu, serija_mjera
 from app.servisi.vazduh import kategorija_za
 from app.vrijeme import pocetak_sata, sada_utc, utc
@@ -40,8 +40,16 @@ IZVOR_STRUJE_NESO = (f"{neso.IZVOR}: miks proizvodnje po gorivu, po pola sata (s
 NAPOMENA_STRUJE_NESO = (f"{neso.NAPOMENA} Računa se samo proizvodnja, bez uvoza struje; intenzitet računamo našim "
                         "emisionim faktorima (ne NESO-ovim), da bude uporediv sa ostalim državama. NESO daje udjele "
                         "goriva, ne MW.")
-# Izvor za mapu (sve države): ENTSO-E i, za Veliku Britaniju, NESO
-IZVOR_STRUJE_MAPA = f"{IZVOR_STRUJE}; Velika Britanija (bez Sjeverne Irske): {neso.IZVOR}"
+IZVOR_STRUJE_ENERGINET = (f"{energinet.IZVOR}: stvarna proizvodnja po gorivu, po satu, zone DK1 i DK2; emisioni "
+                          "faktori: medijane životnog ciklusa IPCC AR5 (data/emisioni_faktori.csv)")
+NAPOMENA_STRUJE_ENERGINET = (f"{energinet.NAPOMENA} ENTSO-E od 4. 11. 2026. ne objavljuje proizvodnju za Dansku, pa "
+                             "podaci dolaze od danskog operatora prenosnog sistema. Računa se samo proizvodnja, bez "
+                             "uvoza i izvoza struje; intenzitet računamo našim emisionim faktorima (ne Energinet-ovim), "
+                             "da bude uporediv sa ostalim državama. Energinet upozorava da sunce ponekad pogrešno "
+                             "prijavljuje proizvodnju noću.")
+# Izvor za mapu (sve države): ENTSO-E, za Veliku Britaniju NESO, za Dansku Energinet
+IZVOR_STRUJE_MAPA = (f"{IZVOR_STRUJE}; Velika Britanija (bez Sjeverne Irske): {neso.IZVOR}; "
+                     f"Danska: {energinet.IZVOR}")
 NEMA_TRENUTNO = "ENTSO-E trenutno nema podataka o proizvodnji struje za ovu državu."
 IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
 NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
@@ -49,14 +57,14 @@ NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokaln
 
 
 def izvor_struje(d: Drzava) -> str:
-    return IZVOR_STRUJE_NESO if d.izvor_struje == NESO else IZVOR_STRUJE
+    return {NESO: IZVOR_STRUJE_NESO, ENERGINET: IZVOR_STRUJE_ENERGINET}.get(d.izvor_struje, IZVOR_STRUJE)
 
 
 def napomena_struje(d: Drzava, ima_podatke: bool) -> str:
     """Napomena uz struju države; kad nema podataka, razlog (npr. „ENTSO-E ne objavljuje … za Maltu")."""
     if not ima_podatke:
         return d.razlog_bez_struje or NEMA_TRENUTNO
-    return NAPOMENA_STRUJE_NESO if d.izvor_struje == NESO else NAPOMENA_STRUJE
+    return {NESO: NAPOMENA_STRUJE_NESO, ENERGINET: NAPOMENA_STRUJE_ENERGINET}.get(d.izvor_struje, NAPOMENA_STRUJE)
 
 
 class PokazateljSada(str, Enum):
@@ -203,7 +211,7 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         for sifra, mw in sorted(miks.items(), key=lambda x: -x[1]):
             f = izvori.get(sifra)
             ukljucen = bool(f and f.ukljucen)
-            naziv = neso.NAZIVI.get(sifra) if je_neso else None
+            naziv = {NESO: neso.NAZIVI, ENERGINET: energinet.NAZIVI}.get(drzava.izvor_struje, {}).get(sifra)
             po_izvorima.append(IzvorStrujeOdgovor(
                 izvor=sifra, naziv=naziv or (f.naziv if f else sifra), mw=None if je_neso else round(mw, 1),
                 udio=round(100 * max(mw, 0) / ukupno, 1) if ukljucen else None,

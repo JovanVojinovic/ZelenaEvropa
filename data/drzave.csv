@@ -5,7 +5,7 @@ BGR,BG,Bugarska,BG,BGR,BGR,BGR,10YCA-BULGARIA-R,clanica_eu,Europe/Sofia,entsoe,
 HRV,HR,Hrvatska,HR,HRV,HRV,HRV,10YHR-HEP------M,clanica_eu,Europe/Zagreb,entsoe,
 CYP,CY,Kipar,CY,CYP,CYP,CYP,10YCY-1001A0003J,clanica_eu,Asia/Nicosia,entsoe,
 CZE,CZ,Češka,CZ,CZE,CZE,CZE,10YCZ-CEPS-----N,clanica_eu,Europe/Prague,entsoe,
-DNK,DK,Danska,DK,DNK,DNK,DNK,10Y1001A1001A65H,clanica_eu,Europe/Copenhagen,entsoe,ENTSO-E od 4. 11. 2026. ne objavljuje proizvodnju struje za Dansku (ni za zone DK1 i DK2).
+DNK,DK,Danska,DK,DNK,DNK,DNK,10Y1001A1001A65H,clanica_eu,Europe/Copenhagen,energinet,
 EST,EE,Estonija,EE,EST,EST,EST,10Y1001A1001A39I,clanica_eu,Europe/Tallinn,entsoe,
 FIN,FI,Finska,FI,FIN,FIN,FIN,10YFI-1--------U,clanica_eu,Europe/Helsinki,entsoe,
 FRA,FR,Francuska,FR,FRA,FRA,FRA,10YFR-RTE------C,clanica_eu,Europe/Paris,entsoe,

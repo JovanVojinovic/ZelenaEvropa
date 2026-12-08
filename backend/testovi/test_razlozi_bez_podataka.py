@@ -10,6 +10,7 @@ DRZAVE = {d["iso3"]: d for d in ucitaj_drzave_iz_csv()}
 
 def test_izvor_struje_za_svaku_drzavu():
     assert DRZAVE["GBR"]["izvor_struje"] == "neso"
+    assert DRZAVE["DNK"]["izvor_struje"] == "energinet" and DRZAVE["DNK"]["eic"]  # eic: prognoze sa ENTSO-E
     for d in DRZAVE.values():
         if d["izvor_struje"] == "entsoe":
             assert d["eic"], d["iso3"]
@@ -19,9 +20,10 @@ def test_izvor_struje_za_svaku_drzavu():
 
 
 def test_drzave_za_koje_entsoe_ne_objavljuje_proizvodnju_imaju_razlog():
-    for iso3 in ("DNK", "MLT", "UKR", "ISL"):
+    for iso3 in ("MLT", "UKR", "ISL"):
         assert DRZAVE[iso3]["razlog_bez_struje"].startswith("ENTSO-E"), iso3
     assert DRZAVE["MNE"]["razlog_bez_struje"] is None
+    assert DRZAVE["DNK"]["razlog_bez_struje"] is None  # Danska ima podatke preko Energinet-a
 
 
 def test_napomena_struje_kad_nema_podataka():
@@ -31,6 +33,7 @@ def test_napomena_struje_kad_nema_podataka():
     crna_gora = SimpleNamespace(**DRZAVE["MNE"])
     assert napomena_struje(crna_gora, ima_podatke=False) == NEMA_TRENUTNO
     assert "Sjeverne Irske" in napomena_struje(SimpleNamespace(**DRZAVE["GBR"]), ima_podatke=True)
+    assert "DK1 i DK2" in napomena_struje(SimpleNamespace(**DRZAVE["DNK"]), ima_podatke=True)
 
 
 def test_eurostat_napomena_samo_za_uk_i_eurostat_pokazatelje():

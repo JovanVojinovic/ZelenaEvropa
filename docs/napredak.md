@@ -6,7 +6,7 @@
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
-| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a; za Dansku, Maltu, Ukrajinu i Island piše zašto nema podataka |
+| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | nije urađeno | |
@@ -22,8 +22,6 @@
 | Hosting (demo link) | djelimično | radi sa podacima uživo (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
-
-- **Danska (struja uživo):** ENTSO-E od 4. 11. 2026. ne objavljuje proizvodnju za Dansku (ni za DK1 i DK2). Tim odlučuje da li da se doda drugi izvor (prijedlog: javni podaci danskog operatora Energinet, Energi Data Service; nije provjereno) ili Danska ostaje „nema podatka" uz objašnjenje.
 
 - **Provjeriti emisione faktore u originalnom IPCC PDF-u.** Vrijednosti u `data/emisioni_faktori.csv` (medijane životnog ciklusa) su prepisane iz reprodukcije tabele IPCC AR5 WGIII, Annex III, Tabela A.III.2 (str. 1335) na Wikipediji, jer se originalni PDF nije mogao automatski pročitati. Tim treba da uporedi brojeve sa PDF-om: https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf
 
@@ -625,3 +623,26 @@
   - Zašto relativna putanja u `DATABASE_URL` zavisi od foldera iz kog se pokreće program (trenutni radni direktorijum)?
   - Zašto je backend vraćao 200 iako podataka nije bilo (prazna lista je ispravan odgovor, a ne greška)?
   - Zašto React u razvojnom režimu šalje isti zahtjev dvaput (`StrictMode`) i zašto to nije petlja?
+
+## Danska preko Energinet-a (struja uživo) – urađeno (2026-12-08)
+- Šta radi: Danska ima struju uživo iz **Energinet, Energi Data Service** (javni API, bez ključa, licenca **CC BY 4.0**). Skup „Generation per Production Type and Exchange" (`GenerationProdTypeExchange`) daje stvarnu proizvodnju po gorivu, po satu, za zone DK1 i DK2; zone se sabiraju u Dansku. Gorivo se prevodi u ENTSO-E šifru, pa intenzitet, udio OIE, zeleni sati i „Moj dan" idu istim kodom kao za ostale države. Danska je sada obojena na mapi „Sada" i **ulazi u prosjek EU** (22 države umjesto 21).
+- Glavni fajlovi: `backend/app/preuzimanje/energinet.py` (novo), `backend/app/osvjezavanje.py` (`_osvjezi_energinet`; za Dansku se ENTSO-E pita samo za prognoze), `backend/app/api/sada.py` (izvor i napomena za Dansku), `data/drzave.csv` (Danska: `izvor_struje = energinet`, bez razloga), `backend/testovi/test_energinet.py`, `backend/testovi/test_razlozi_bez_podataka.py`.
+- Endpointi: bez novih. `/api/sada/drzava/DNK` i `/api/moj-dan` za Dansku: izvor „Energinet, Energi Data Service (CC BY 4.0, www.energidataservice.dk)" i napomena; izvor mape navodi i Dansku.
+- Odluke i zašto:
+  - **Samo proizvodnja od Energinet-a, prognoze i dalje sa ENTSO-E.** ENTSO-E za Dansku od 4. 11. 2026. ne daje proizvodnju, ali prognoze potrošnje i vjetra/sunca daje. Zato je procjena za „Moj dan" ista kao za ostale države (dnevni ritam + prognoza vjetra i sunca, usklađena sa posljednjim izmjerenim satima).
+  - Stari Energinet skup `ElectricityBalanceNonv` je ugašen 6. 1. 2026, pa se koristi njegova zamjena.
+  - Kolone -> šifre: biomasa i biogas B01, gas B04, kameni ugalj B05, nafta B06, hidro B11, sunce B16, otpad B17, vjetar na moru B18, vjetar na kopnu B19. Izostavljeno: razmjena sa susjedima (uvoz/izvoz), potrošnja, `SolarPowerSelfCon` (procjena sunca koje se ne isporučuje u mrežu) i Energinet-ov intenzitet `CO2PerkWh`. Intenzitet računamo **našim IPCC faktorima i bez uvoza**, kao za ostale države.
+  - Energinet daje MWh po satu = prosječna snaga u MW (kao ENTSO-E), pa panel prikazuje i MW. Sat se upisuje samo kad stignu obje zone.
+  - Biogas povremeno ima malo negativnu vrijednost (sopstvena potrošnja elektrane, npr. −5 MW): računa se kao 0.
+  - Dopuna 7 dana je jedan poziv (336 redova), pa radi i na besplatnom Renderu.
+- Provjera (8. 12. 2026, lokalno): 166 sati za 7 dana; 17:00 UTC: 266 g CO₂/kWh, OIE 79,2 % (biomasa i biogas 53 %, vjetar na moru 19 %, kameni ugalj 8 %); prosjek EU 313 g, Danska 15,1 % ispod. Panel „Sada" u Chrome-u bez ekrana, konzola bez grešaka. „Moj dan" za Dansku: procjena 48 sati.
+- Ograničenja i poznati problemi:
+  - Energinet upozorava da sunce ponekad pogrešno prijavljuje proizvodnju noću (piše u napomeni uz Dansku). Ne ispravljamo to.
+  - Najnovija verzija podataka je „Initial" (iz SCADA sistema, greške se ne ispravljaju); tačniji podaci („Preliminary") stižu tek posle 8–10 dana.
+  - Energinet ima ograničenje broja zahtjeva (HTTP 429 posle nekoliko brzih poziva). Aplikacija zove jednom na sat, a greška se bilježi u izvještaju osvježavanja i ne zaustavlja ostale izvore.
+  - Danska ima mnogo razmjene struje sa susjedima; bez uvoza intenzitet pokazuje samo domaću proizvodnju (isto ograničenje kao za sve države).
+- Testovi: `test_energinet.py` (zbir zona bez razmjene, biogas u biomasu i negativno = 0, sat sa jednom zonom se preskače, prazne vrijednosti i sopstveno sunce se preskaču, sve kolone imaju naš faktor, intenzitet našim faktorima, proizvodnja za Dansku ne ide na ENTSO-E a prognoze idu, upis 7 dana, greška 429 se bilježi). Ukupno 211 testova prolazi.
+- Za odbranu (2–3 stvari):
+  - Zašto za Dansku proizvodnju uzimamo od Energinet-a, a prognoze i dalje sa ENTSO-E?
+  - Zašto se DK1 i DK2 sabiraju i zašto se sat sa samo jednom zonom preskače?
+  - Zašto ne koristimo Energinet-ov broj `CO2PerkWh`, nego intenzitet računamo sami?

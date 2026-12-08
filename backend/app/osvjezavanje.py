@@ -1,4 +1,4 @@
-"""Osvježavanje živih podataka (struja sa ENTSO-E, vazduh sa Open-Meteo).
+"""Osvježavanje živih podataka (struja sa ENTSO-E, NESO za Veliku Britaniju i Energinet za Dansku; vazduh sa Open-Meteo).
 
 Ovo su JEDINA mjesta gdje aplikacija zove eksterne API-je za žive podatke. Funkcije su obične, pa ih
 pozivaju (vidi CLAUDE.md, pravilo 4):
@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SesijaLokalna
 from app.modeli import Drzava, Grad, Osvjezavanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu
-from app.preuzimanje import entsoe, neso, openmeteo
+from app.preuzimanje import energinet, entsoe, neso, openmeteo
 from app.servisi.struja import PREFIKS_MIKSA, POTROSNJA, VRSTE_PROGNOZE, u_satne_prosjeke
 from app.vrijeme import pocetak_sata, sada_utc, utc
 
@@ -87,7 +87,8 @@ PROGNOZA_VS = "prognoza_vjetra_i_sunca"
 PROGNOZA_MIKSA = "prognoza_miksa"  # NESO: prognoza miksa po gorivu (Velika Britanija)
 VRSTE_U_UPITU = {PROGNOZA_POTROSNJE: [POTROSNJA], PROGNOZA_VS: list(VRSTE_PROGNOZE.values()),
                  PROGNOZA_MIKSA: [PREFIKS_MIKSA + sifra for sifra in neso.GORIVO_U_SIFRU.values()]}
-ENTSOE, NESO = "entsoe", "neso"  # vrijednosti drzave.izvor_struje
+# vrijednosti drzave.izvor_struje; za Energinet (Danska) proizvodnja dolazi od Energinet-a, prognoze sa ENTSO-E
+ENTSOE, NESO, ENERGINET = "entsoe", "neso", "energinet"
 PROGNOZA_MIKSA_UNAZAD = timedelta(hours=24)  # i za protekle sate (usklađivanje procjene)
 PROGNOZA_MIKSA_UNAPRIJED = timedelta(hours=48)
 PROGNOZA_VAZI = timedelta(hours=6)  # prognoza koja već pokriva sjutra preuzima se ponovo tek posle 6 sati
@@ -139,8 +140,8 @@ def _napravi_upite(sesija: Session, sada: datetime) -> list[tuple[str, str, str,
     dana): preskaču se ako u bazi već pokrivaju sjutrašnji dan i preuzete su u posljednjih 6 sati
     (ENTSO-E je spor, a prognoza za dan unaprijed se objavljuje jednom dnevno).
     """
-    drzave = sesija.execute(select(Drzava.iso3, Drzava.eic)
-                            .where(Drzava.eic.is_not(None), Drzava.izvor_struje == ENTSOE)).all()
+    drzave = sesija.execute(select(Drzava.iso3, Drzava.eic, Drzava.izvor_struje)
+                            .where(Drzava.eic.is_not(None), Drzava.izvor_struje.in_((ENTSOE, ENERGINET)))).all()
     posljednji = dict(sesija.execute(select(StrujaProizvodnja.iso3, func.max(StrujaProizvodnja.vrijeme))
                                      .group_by(StrujaProizvodnja.iso3)).all())
     pokrivenost: dict[tuple[str, str], datetime] = {}
@@ -154,8 +155,9 @@ def _napravi_upite(sesija: Session, sada: datetime) -> list[tuple[str, str, str,
     sjutra_pokriveno_od = p_do - timedelta(hours=3)  # posljednji sat sjutrašnjeg dana i u istočnijim zonama
 
     upiti = []
-    for iso3, eic in drzave:
-        upiti.append((iso3, PROIZVODNJA, eic, _od_kada(posljednji.get(iso3), sada), sada))
+    for iso3, eic, izvor in drzave:
+        if izvor == ENTSOE:  # Danska: proizvodnja sa Energinet-a (_osvjezi_energinet), prognoze odavde
+            upiti.append((iso3, PROIZVODNJA, eic, _od_kada(posljednji.get(iso3), sada), sada))
         for upit in (PROGNOZA_POTROSNJE, PROGNOZA_VS):
             pokriveno = pokrivenost.get((iso3, upit), p_od) >= sjutra_pokriveno_od
             preuzeto = _preuzete_prognoze.get((iso3, upit))
@@ -207,8 +209,34 @@ def _osvjezi_neso(sada: datetime) -> tuple[list[str], list[str]]:
     return sa_proizvodnjom, greske
 
 
+def _osvjezi_energinet(sada: datetime) -> tuple[list[str], list[str]]:
+    """Države sa izvorom Energinet (Danska): stvarna proizvodnja od posljednjeg sačuvanog sata (uz
+    preklapanje od 6 h; bez podataka: 7 dana unazad). Jedan poziv; greška ne zaustavlja ostale izvore.
+    Vraća (države sa novom proizvodnjom, greške)."""
+    with SesijaLokalna() as s:
+        drzave = list(s.scalars(select(Drzava.iso3).where(Drzava.izvor_struje == ENERGINET)))
+        posljednji = dict(s.execute(select(StrujaProizvodnja.iso3, func.max(StrujaProizvodnja.vrijeme))
+                                    .where(StrujaProizvodnja.iso3.in_(drzave)).group_by(StrujaProizvodnja.iso3)).all())
+    sa_proizvodnjom, greske = [], []
+    for iso3 in drzave:  # Energinet pokriva samo Dansku; petlja je radi opšteg slučaja
+        try:
+            podaci = u_satne_prosjeke(energinet.preuzmi_proizvodnju(_od_kada(posljednji.get(iso3), sada), sada))
+            if podaci:
+                with SesijaLokalna() as s:
+                    _upisi(s, iso3, PROIZVODNJA, podaci)
+                    s.commit()
+                sa_proizvodnjom.append(iso3)
+        except energinet.GreskaEnerginet as e:
+            log.info("Energinet %s: %s", iso3, e)
+            greske.append(f"{iso3} {PROIZVODNJA} (Energinet): {e}")
+        except Exception:
+            log.exception("Energinet %s nije uspio", iso3)
+            greske.append(f"{iso3} {PROIZVODNJA} (Energinet): greška")
+    return sa_proizvodnjom, greske
+
+
 def osvjezi_struju() -> str:
-    """Preuzima struju (ENTSO-E za države sa EIC kodom, NESO za Veliku Britaniju) i upisuje u bazu. Vraća izvještaj.
+    """Preuzima struju (ENTSO-E za države sa EIC kodom, NESO za Veliku Britaniju, Energinet za Dansku) i upisuje u bazu. Vraća izvještaj.
 
     Upiti idu paralelno (ENTSO-E na jedan upit često odgovara 20 s); upis u bazu je u glavnoj niti,
     za svaki upit u posebnoj transakciji, pa greška jedne države ne poništava ostale.
@@ -288,6 +316,10 @@ def osvjezi_struju() -> str:
         neso_drzave, neso_greske = _osvjezi_neso(sada)
         sa_proizvodnjom += neso_drzave
         greske += neso_greske
+        # Danska (Energinet): proizvodnja
+        dk_drzave, dk_greske = _osvjezi_energinet(sada)
+        sa_proizvodnjom += dk_drzave
+        greske += dk_greske
 
         with SesijaLokalna() as s:
             _obrisi_stare(s, StrujaProizvodnja)
