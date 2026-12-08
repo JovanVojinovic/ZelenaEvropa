@@ -29,11 +29,15 @@ PRAG_PADA_ZBIRA = 0.6
 SUNCE = "B16"
 # Prosjek EU „sada" se računa za posljednji sat za koji podatke ima bar ovoliko članica EU
 NAJMANJE_CLANICA_ZA_PROSJEK = 20
-# Zeleni sat: udio vjetra i sunca u prognozi je među 25 % najvećih tog dana i iznad dnevnog prosjeka
-PERCENTIL_ZELENIH = 75
+# Zeleni sat: procijenjeni intenzitet je među 25 % najnižih tog dana i ispod dnevnog prosjeka
+PERCENTIL_ZELENIH = 25
 NAJMANJE_SATI_ZA_DAN = 6
-# Koliko posljednjih izmjerenih sati se koristi za sastav miksa bez vjetra i sunca
-SATI_ZA_SASTAV_OSTATKA = 6
+# Dnevni ritam elektrana se računa iz posljednjih 7 dana izmjerenih (potpunih) sati
+DANA_ZA_PROFIL = 7
+# Ako je najzeleniji sat manje od 5 % čistiji od „sada", ne prikazuje se ušteda u gramima
+PRAG_MALE_RAZLIKE = 0.05
+PROGNOZA = "prognoza"  # procjena iz prognoze vjetra i sunca + dnevnog ritma ostatka miksa
+PROFIL = "profil"  # procjena samo iz dnevnog ritma (država nema prognozu vjetra i sunca)
 
 
 @dataclass(frozen=True)
@@ -54,8 +58,9 @@ class Mjera:
 @dataclass(frozen=True)
 class ProcjenaSata:
     vrijeme: datetime  # početak sata, UTC
-    udio_vjetra_i_sunca: float  # % prognozirane potrošnje (najviše 100)
-    intenzitet: float | None  # procjena g CO₂e/kWh (None ako nema izmjerenog miksa)
+    intenzitet: float  # procjena g CO₂e/kWh
+    udio_vjetra_i_sunca: float | None  # % prognozirane potrošnje (najviše 100); None kod metode PROFIL
+    metoda: str = PROGNOZA
 
 
 # ---------- Satni prosjeci iz ENTSO-E tačaka ----------
@@ -194,50 +199,98 @@ def prosjek_eu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
 
 # ---------- Procjena za naredne sate (zeleni sati, utičnica) ----------
 
-def intenzitet_ostatka(posljednji_sati: list[dict[str, float]], faktori: dict[str, Faktor]) -> float | None:
-    """Intenzitet dijela miksa BEZ vjetra i sunca, iz zbira posljednjih izmjerenih sati.
+@dataclass(frozen=True)
+class DnevniProfil:
+    """Uobičajeni dnevni ritam elektrana države: intenzitet po lokalnom satu u danu (0–23).
 
-    Pretpostavka procjene: taj dio miksa (hidro, ugalj, gas, nuklearna...) zadržava isti sastav.
+    `ostatak` je dio miksa BEZ vjetra i sunca (hidro, ugalj, gas, nuklearna…), `ukupno` cijeli miks.
+    Sat koji nema podatke uzima prosjek svih sati.
     """
-    zbir: dict[str, float] = defaultdict(float)
-    for sat in posljednji_sati:
-        for izvor, mw in sat.items():
+    ostatak: dict[int, float]
+    ukupno: dict[int, float]
+    ostatak_prosjek: float | None
+    ukupno_prosjek: float | None
+    broj_sati: int
+
+    def ostatak_u(self, sat_u_danu: int) -> float | None:
+        return self.ostatak.get(sat_u_danu, self.ostatak_prosjek)
+
+    def ukupno_u(self, sat_u_danu: int) -> float | None:
+        return self.ukupno.get(sat_u_danu, self.ukupno_prosjek)
+
+
+def dnevni_profil(sati: dict[datetime, dict[str, float]], faktori: dict[str, Faktor], tz: ZoneInfo) -> DnevniProfil | None:
+    """Prosječan sastav miksa za svaki sat u danu (lokalno vrijeme), iz izmjerenih potpunih sati.
+
+    Prosjek je ponderisan proizvodnjom: MW istog izvora se saberu za sve dane u tom satu, pa se iz zbira
+    računa intenzitet (Σ emisija / Σ proizvodnja), kao i za jedan sat.
+    """
+    if not sati:
+        return None
+    ostatak: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    ukupno: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for t, miks in sati.items():
+        h = t.astimezone(tz).hour
+        for izvor, mw in miks.items():
+            ukupno[h][izvor] += mw
             if izvor not in VRSTE_PROGNOZE:
-                zbir[izvor] += mw
-    m = izracunaj_mjeru(zbir, faktori)
-    return m.intenzitet if m else None
+                ostatak[h][izvor] += mw
+
+    def po_satu(zbirovi):
+        rezultat = {}
+        for h, zbir in zbirovi.items():
+            m = izracunaj_mjeru(zbir, faktori)
+            if m is not None:
+                rezultat[h] = m.intenzitet
+        return rezultat
+
+    def prosjek(zbirovi):
+        svi: dict[str, float] = defaultdict(float)
+        for zbir in zbirovi.values():
+            for izvor, mw in zbir.items():
+                svi[izvor] += mw
+        m = izracunaj_mjeru(svi, faktori)
+        return m.intenzitet if m else None
+
+    return DnevniProfil(po_satu(ostatak), po_satu(ukupno), prosjek(ostatak), prosjek(ukupno), len(sati))
 
 
-def procijeni_sate(prognoza: dict[datetime, dict[str, float]], intenzitet_bez_vs: float | None,
-                   faktori: dict[str, Faktor]) -> list[ProcjenaSata]:
-    """Procjena za svaki sat sa prognozom potrošnje i prognozom vjetra/sunca.
+def procijeni_sate(sati: list[datetime], prognoza: dict[datetime, dict[str, float]], profil: DnevniProfil | None,
+                   faktori: dict[str, Faktor], tz: ZoneInfo, dozvoli_profil: bool = True) -> list[ProcjenaSata]:
+    """Procjena intenziteta za zadane sate (UTC).
 
-    udio vjetra i sunca = (vjetar + sunce) / potrošnja (najviše 100 %);
-    intenzitet = udio × intenzitet vjetra i sunca + (1 − udio) × intenzitet ostatka miksa.
+    Sa prognozom (metoda PROGNOZA):
+        udio vjetra i sunca = (prognoza vjetra + sunca) / prognoza potrošnje (najviše 100 %);
+        intenzitet = udio × intenzitet vjetra i sunca + (1 − udio) × intenzitet ostatka miksa,
+        gdje je ostatak miksa PROSJEČAN sastav bez vjetra i sunca u ISTOM SATU U DANU (posljednjih 7 dana).
+    Bez prognoze (metoda PROFIL, samo ako `dozvoli_profil`): prosječan intenzitet cijelog miksa u tom satu.
+    Sat za koji se ne može procijeniti se izostavlja.
     """
     rezultat = []
-    for sat in sorted(prognoza):
-        p = prognoza[sat]
+    if profil is None:
+        return rezultat
+    for sat in sorted(sati):
+        h = sat.astimezone(tz).hour
+        p = prognoza.get(sat, {})
         potrosnja = p.get(POTROSNJA)
-        vs = {v: mw for v, mw in p.items() if v in IZVOR_ZA_VRSTU and mw > 0}
         ima_vs = any(v in IZVOR_ZA_VRSTU for v in p)
-        if not potrosnja or potrosnja <= 0 or not ima_vs:
-            continue
-        ukupno_vs = sum(vs.values())
-        udio = min(ukupno_vs / potrosnja, 1.0)
-        intenzitet = None
-        if intenzitet_bez_vs is not None:
+        ostatak = profil.ostatak_u(h)
+        if potrosnja and potrosnja > 0 and ima_vs and ostatak is not None:
+            vs = {v: mw for v, mw in p.items() if v in IZVOR_ZA_VRSTU and mw > 0}
+            ukupno_vs = sum(vs.values())
+            udio = min(ukupno_vs / potrosnja, 1.0)
             intenzitet_vs = (sum(mw * faktori[IZVOR_ZA_VRSTU[v]].g_co2_po_kwh for v, mw in vs.items()) / ukupno_vs
                              if ukupno_vs > 0 else 0.0)
-            intenzitet = udio * intenzitet_vs + (1 - udio) * intenzitet_bez_vs
-        rezultat.append(ProcjenaSata(vrijeme=sat, udio_vjetra_i_sunca=100 * udio, intenzitet=intenzitet))
+            rezultat.append(ProcjenaSata(sat, udio * intenzitet_vs + (1 - udio) * ostatak, 100 * udio, PROGNOZA))
+        elif dozvoli_profil and profil.ukupno_u(h) is not None:
+            rezultat.append(ProcjenaSata(sat, profil.ukupno_u(h), None, PROFIL))
     return rezultat
 
 
 def zeleni_sati(procjene: list[ProcjenaSata], tz: ZoneInfo) -> set[datetime]:
-    """Zeleni sati: po lokalnom danu, sati u kojima je udio vjetra i sunca među 25 % najvećih tog dana
-    (75. percentil) i iznad dnevnog prosjeka. Dan sa manje od 6 sati prognoze ili bez vjetra i sunca
-    nema zelenih sati.
+    """Zeleni sati: po lokalnom danu, sati čiji je procijenjeni intenzitet među 25 % najnižih tog dana
+    (25. percentil) i ispod dnevnog prosjeka. Dan sa manje od 6 procijenjenih sati nema zelenih sati;
+    dan u kojem su svi sati jednaki takođe nema.
     """
     po_danu: dict = defaultdict(list)
     for p in procjene:
@@ -246,19 +299,26 @@ def zeleni_sati(procjene: list[ProcjenaSata], tz: ZoneInfo) -> set[datetime]:
     for sati in po_danu.values():
         if len(sati) < NAJMANJE_SATI_ZA_DAN:
             continue
-        udjeli = np.array([p.udio_vjetra_i_sunca for p in sati])
-        prag = float(np.percentile(udjeli, PERCENTIL_ZELENIH))
-        prosjek = float(udjeli.mean())
-        zeleni |= {p.vrijeme for p in sati if p.udio_vjetra_i_sunca >= prag and p.udio_vjetra_i_sunca > prosjek}
+        intenziteti = np.array([p.intenzitet for p in sati])
+        prag = float(np.percentile(intenziteti, PERCENTIL_ZELENIH))
+        prosjek = float(intenziteti.mean())
+        zeleni |= {p.vrijeme for p in sati if p.intenzitet <= prag and p.intenzitet < prosjek}
     return zeleni
 
 
 def najzeleniji_sat(procjene: list[ProcjenaSata], od: datetime) -> ProcjenaSata | None:
     """Sat sa najmanjim procijenjenim intenzitetom od `od` nadalje (kod jednakih, raniji)."""
-    kandidati = [p for p in procjene if p.vrijeme >= pocetak_sata(od) and p.intenzitet is not None]
+    kandidati = [p for p in procjene if p.vrijeme >= pocetak_sata(od)]
     if not kandidati:
         return None
     return min(kandidati, key=lambda p: (round(p.intenzitet, 6), p.vrijeme))
+
+
+def mala_razlika(intenzitet_sada: float, intenzitet_najbolji: float) -> bool:
+    """Da li je najzeleniji sat manje od 5 % čistiji od „sada" (tada se ušteda ne prikazuje u gramima)."""
+    if intenzitet_sada <= 0:
+        return True
+    return (intenzitet_sada - intenzitet_najbolji) / intenzitet_sada < PRAG_MALE_RAZLIKE
 
 
 def co2_grama(kwh: float, intenzitet: float) -> float:

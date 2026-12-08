@@ -49,6 +49,10 @@ Za Neon bazu: u `.env` privremeno upiši Neon `DATABASE_URL` i pokreni istu skri
 Ako PowerShell ne dozvoljava aktivaciju (`Activate.ps1 cannot be loaded`), jednom pokreni:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
+Ako `python pokreni.py` ispiše **„Nedostaju Python paketi"**:
+- `.venv` nije aktiviran (na početku reda u terminalu nema `(.venv)`): pokreni `.venv\Scripts\Activate.ps1`, pa ponovo `python pokreni.py`;
+- `.venv` je aktiviran, ali paketi nisu instalirani ili je neko dopunio `backend\requirements.txt` (npr. posle `git pull`): pokreni `pip install -r backend\requirements.txt`.
+
 ## Svakodnevno pokretanje
 
 ```powershell

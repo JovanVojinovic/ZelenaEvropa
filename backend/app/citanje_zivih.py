@@ -11,9 +11,11 @@ from app.servisi.struja import Faktor, Mjera, serija_mjera
 from app.servisi.vazduh import Kategorija
 from app.vrijeme import sada_utc, utc
 
-# Izmjereni sat stariji od ovoga ne prikazuje se kao „sada" (npr. Albanija i Sj. Makedonija
-# objavljuju proizvodnju jednom dnevno, za prethodni dan)
-ZASTARJELO_SATI = 6
+# Ako je posljednji potpuni izmjereni sat stariji od ovoga, država „kasni": ENTSO-E za nju objavljuje
+# podatke sa zakašnjenjem (npr. Albanija i Sj. Makedonija jednom dnevno, Crna Gora hidro i lignit ~15 h).
+# Prikazuje se kao informacija („Posljednji potpuni podaci: juče u 23:00"), ne kao greška.
+KASNI_POSLE_SATI = 6
+NAPOMENA_KASNJENJA = "ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem."
 
 
 def ucitaj_faktore(sesija: Session) -> dict[str, Faktor]:
@@ -86,5 +88,5 @@ def vazduh_u_satu(sesija: Session, sat: datetime) -> dict[tuple[str, str], SatVa
     )}
 
 
-def zastarjelo(vrijeme: datetime | None) -> bool:
-    return vrijeme is None or sada_utc() - utc(vrijeme) > timedelta(hours=ZASTARJELO_SATI)
+def kasni(vrijeme: datetime | None) -> bool:
+    return vrijeme is None or sada_utc() - utc(vrijeme) > timedelta(hours=KASNI_POSLE_SATI)

@@ -4,8 +4,11 @@ Ovo su JEDINA mjesta gdje aplikacija zove eksterne API-je za žive podatke. Funk
 pozivaju (vidi CLAUDE.md, pravilo 4):
   - APScheduler jednom na sat i pri pokretanju (app/main.py);
   - zaštićeni endpoint POST /api/osvjezi (spoljni okidač);
-  - provjera zastarjelosti pri zahtjevu (`pokreni_ako_zastarjelo`): ako su podaci stariji od 1 sata,
-    osvježavanje se pokreće u pozadini, a korisnik odmah dobija posljednje sačuvane podatke.
+  - provjera zastarjelosti pri zahtjevu (`pokreni_ako_zastarjelo`): ako je POSLJEDNJE PREUZIMANJE starije
+    od 1 sata, osvježavanje se pokreće u pozadini, a korisnik odmah dobija posljednje sačuvane podatke.
+    (Ne gleda se posljednji izmjereni sat: Crna Gora kasni ~15 h, pa bi inače svaki zahtjev pokretao
+    osvježavanje.)
+Isto osvježavanje se nikad ne pokreće dvaput istovremeno (brava po izvoru).
 
 Otpornost: greška jedne države ili jednog izvora ne zaustavlja ostale; stari podaci ostaju u bazi.
 """
@@ -31,13 +34,18 @@ VAZDUH = "vazduh"
 CUVAJ_DANA = 10  # starije satne podatke brišemo (Neon baza je mala)
 DOPUNA_DANA = 7  # pri pokretanju se dopunjava najviše 7 dana unazad
 PREKLAPANJE = timedelta(hours=6)  # posljednjih 6 sati se preuzima ponovo (izvori dopunjuju i ispravljaju)
-# Istovremeni upiti ka ENTSO-E: odgovor često traje ~20 s, a ograničenje je 400 upita u minuti
-# (20 niti ≈ 60 upita u minuti). Povremeni HTTP 599 rješavaju ponovni pokušaji u entsoe.py.
-NAJVISE_NITI_ENTSOE = 20
+# Istovremeni upiti ka ENTSO-E: najviše 5, da ne preopteretimo servis (ograničenje je 400 upita u minuti,
+# ali pri većem broju istovremenih upita ENTSO-E češće vraća HTTP 599 connectTimeout).
+NAJVISE_NITI_ENTSOE = 5
+# „Prekidač": ako ovoliko prvih upita zaredom padne na privremenoj grešci (a nijedan ne uspije), ENTSO-E
+# očigledno ne radi, pa se preostali upiti otkazuju i pokušava se ponovo za 10 minuta.
+PREKIDAC_POSLE_GRESAKA = 6
 ZASTARJELO_POSLE = timedelta(hours=1)
 NE_POKUSAVAJ_PONOVO_PRIJE = timedelta(minutes=10)  # ako izvor ne radi, ne pokušavaj pri svakom zahtjevu
 
 _brave = {STRUJA: threading.Lock(), VAZDUH: threading.Lock()}
+PRIVREMENA = "privremena greška"
+OTKAZAN = "otkazan"  # upit nije poslat jer je prekidač uključen
 
 
 # ---------- Zapis o osvježavanju ----------
@@ -98,6 +106,8 @@ def _izvrsi_upit(iso3: str, upit: str, eic: str, od: datetime, do: datetime) -> 
         }, None
     except entsoe.NemaPodataka:
         return iso3, upit, None, "nema podataka"
+    except entsoe.PrivremenaGreska as e:
+        return iso3, upit, None, f"{PRIVREMENA} ({str(e)[:120]})"
     except (entsoe.GreskaEntsoe, ValueError) as e:
         return iso3, upit, None, f"greška ({e})"
 
@@ -167,13 +177,35 @@ def osvjezi_struju() -> str:
 
         sa_proizvodnjom, greske = [], []
         bez_proizvodnje = []
+        uspjelih, privremenih_zaredom, otkazano = 0, 0, 0
+        prekinuto = threading.Event()
+
+        def zadatak(u):
+            # nit provjeri prekidač prije slanja upita
+            return (u[0], u[1], None, OTKAZAN) if prekinuto.is_set() else _izvrsi_upit(*u)
+
         with ThreadPoolExecutor(max_workers=NAJVISE_NITI_ENTSOE) as izvrsilac:
-            buduci = [izvrsilac.submit(_izvrsi_upit, *u) for u in upiti]
+            buduci = [izvrsilac.submit(zadatak, u) for u in upiti]
             for b in as_completed(buduci):
+                if b.cancelled():
+                    continue
                 iso3, upit, podaci, napomena = b.result()
+                if napomena == OTKAZAN:
+                    otkazano += 1
+                    continue
+                if napomena and napomena.startswith(PRIVREMENA):
+                    privremenih_zaredom += 1
+                    if uspjelih == 0 and privremenih_zaredom >= PREKIDAC_POSLE_GRESAKA and not prekinuto.is_set():
+                        prekinuto.set()
+                        otkazano += sum(x.cancel() for x in buduci)
+                        log.warning("ENTSO-E ne odgovara (%d upita zaredom): preostali upiti se otkazuju",
+                                    privremenih_zaredom)
+                else:
+                    uspjelih += 1
+                    privremenih_zaredom = 0
                 if napomena:
                     log.info("ENTSO-E %s %s: %s", iso3, upit, napomena)
-                    if napomena.startswith("greška"):
+                    if napomena.startswith(("greška", PRIVREMENA)):
                         greske.append(f"{iso3} {upit}: {napomena}")
                     elif upit == PROIZVODNJA:
                         bez_proizvodnje.append(iso3)
@@ -200,9 +232,11 @@ def osvjezi_struju() -> str:
             s.commit()
 
         trajanje = (sada_utc() - sada).total_seconds()
+        greske_kratko = "; ".join(greske[:5]) + (f"; … još {len(greske) - 5}" if len(greske) > 5 else "")
         izvjestaj = (f"struja: {len(upiti)} upita, novi podaci o proizvodnji za {len(sa_proizvodnjom)} država; "
                      f"bez novih podataka: {', '.join(sorted(bez_proizvodnje)) or '-'}; "
-                     f"greške: {'; '.join(greske) or '-'}; trajanje {trajanje:.0f} s")
+                     + (f"ENTSO-E ne odgovara: otkazano {otkazano} upita; " if otkazano else "")
+                     + f"greške ({len(greske)}): {greske_kratko or '-'}; trajanje {trajanje:.0f} s")
         _zabiljezi(STRUJA, uspjeh=sada if sa_proizvodnjom else None, poruka=izvjestaj)
         log.info(izvjestaj)
         return izvjestaj
@@ -271,23 +305,35 @@ def osvjezi_zive_podatke() -> list[str]:
     return [osvjezi_vazduh(), osvjezi_struju()]
 
 
-def radi(izvor: str) -> bool:
+def u_toku(izvor: str) -> bool:
+    """Da li osvježavanje izvora upravo traje (brava je zauzeta)."""
     return _brave[izvor].locked()
 
 
 def pokreni_u_pozadini(izvori: list[str]) -> list[str]:
-    """Pokreće osvježavanje u posebnoj niti (korisnik ne čeka). Vraća izvore koji su stvarno pokrenuti."""
+    """Pokreće osvježavanje u posebnoj niti (korisnik ne čeka). Vraća izvore koji su stvarno pokrenuti;
+    izvor čije osvježavanje već traje se preskače (a i sama funkcija osvježavanja to provjerava bravom)."""
     pokrenuti = []
     for izvor in izvori:
-        if not radi(izvor):
+        if not u_toku(izvor):
             threading.Thread(target=FUNKCIJE[izvor], name=f"osvjezi-{izvor}", daemon=True).start()
             pokrenuti.append(izvor)
     return pokrenuti
 
 
+def treba_osvjeziti(posljednji_uspjeh: datetime | None, posljednji_pokusaj: datetime | None,
+                    sada: datetime) -> bool:
+    """Uslov zastarjelosti: posljednje USPJEŠNO PREUZIMANJE je starije od 1 sata (ili ga nije bilo),
+    a posljednji pokušaj je bio prije više od 10 minuta (izvor koji ne radi ne dobija upit pri svakom
+    zahtjevu). Koliko kasne sami podaci (npr. Crna Gora ~15 h) ovdje se ne gleda."""
+    zastarjelo = posljednji_uspjeh is None or sada - posljednji_uspjeh > ZASTARJELO_POSLE
+    nedavno_pokusano = posljednji_pokusaj is not None and sada - posljednji_pokusaj <= NE_POKUSAVAJ_PONOVO_PRIJE
+    return zastarjelo and not nedavno_pokusano
+
+
 def pokreni_ako_zastarjelo(sesija: Session) -> None:
-    """Provjera pri zahtjevu: ako je posljednje uspješno osvježavanje starije od 1 sata, pokreni ga u
-    pozadini (ne češće od jednom u 10 minuta, da izvor koji ne radi ne dobija upit pri svakom zahtjevu)."""
+    """Provjera pri zahtjevu: ako je posljednje preuzimanje starije od 1 sata, pokreni osvježavanje u
+    pozadini (korisnik ne čeka; ako osvježavanje već traje, ne pokreće se ponovo)."""
     try:
         sada = sada_utc()
         stanje = stanje_osvjezavanja(sesija)
@@ -296,8 +342,7 @@ def pokreni_ako_zastarjelo(sesija: Session) -> None:
             r = stanje.get(izvor)
             uspjeh = utc(r.posljednji_uspjeh) if r and r.posljednji_uspjeh else None
             pokusaj = utc(r.posljednji_pokusaj) if r and r.posljednji_pokusaj else None
-            if (uspjeh is None or sada - uspjeh > ZASTARJELO_POSLE) and \
-                    (pokusaj is None or sada - pokusaj > NE_POKUSAVAJ_PONOVO_PRIJE):
+            if treba_osvjeziti(uspjeh, pokusaj, sada):
                 zastarjeli.append(izvor)
         if zastarjeli:
             log.info("Živi podaci zastarjeli (%s): osvježavanje u pozadini", ", ".join(zastarjeli))

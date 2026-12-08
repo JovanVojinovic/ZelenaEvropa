@@ -219,7 +219,8 @@ class VrijednostSadaOdgovor(BaseModel):
     naziv: str
     vrijednost: float
     vrijeme: datetime = Field(description="Sat na koji se vrijednost odnosi (UTC)")
-    zastarjelo: bool = Field(description="Posljednji izmjereni sat je stariji od granice (npr. država objavljuje jednom dnevno)")
+    vremenska_zona: str = Field(description="IANA zona države, za prikaz vremena po lokalnom vremenu")
+    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice: ENTSO-E za državu objavljuje sa zakašnjenjem")
 
 
 class TackaVazduhaOdgovor(BaseModel):
@@ -238,7 +239,8 @@ class SadaMapaOdgovor(BaseModel):
     bez_podatka: list[str] = Field(description="Nazivi država bez podataka")
     tacke: list[TackaVazduhaOdgovor] = Field(description="Vazduh: tačka na glavnom gradu svake države")
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_zastarjelosti_h: int
+    granica_kasnjenja_h: int
+    napomena_kasnjenja: str
     napomena: str
     azurirano: AzuriranoOdgovor
 
@@ -256,8 +258,9 @@ class IzvorStrujeOdgovor(BaseModel):
 
 class StrujaDrzaveOdgovor(BaseModel):
     ima_podatke: bool
-    posljednji_sat: MjeraStrujeOdgovor | None
-    zastarjelo: bool
+    posljednji_sat: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
+    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
+    napomena_kasnjenja: str | None = Field(description="Tekst za prikaz kad država kasni")
     po_izvorima: list[IzvorStrujeOdgovor] = Field(description="Proizvodnja po izvorima u posljednjem satu")
     serija: list[MjeraStrujeOdgovor] = Field(description="Posljednjih 7 dana, po satu")
     prosjek_eu: ProsjekEuSadaOdgovor | None
@@ -281,7 +284,7 @@ class SadaDrzavaOdgovor(BaseModel):
     struja: StrujaDrzaveOdgovor
     vazduh: VazduhDrzaveOdgovor
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_zastarjelosti_h: int
+    granica_kasnjenja_h: int
     azurirano: AzuriranoOdgovor
 
 
@@ -289,8 +292,11 @@ class SadaDrzavaOdgovor(BaseModel):
 
 class SatPrognozeStrujeOdgovor(BaseModel):
     vrijeme: datetime = Field(description="Početak sata (UTC)")
-    udio_vjetra_i_sunca: float = Field(description="Procjena: (vjetar + sunce) / potrošnja iz prognoze, %")
-    intenzitet: float | None = Field(description="Procjena intenziteta, g CO₂e/kWh")
+    intenzitet: float = Field(description="Procjena intenziteta, g CO₂e/kWh")
+    udio_vjetra_i_sunca: float | None = Field(description="Prognoza: (vjetar + sunce) / potrošnja, %; None kod metode „profil“")
+    metoda: str = Field(description="prognoza = prognoza vjetra i sunca + dnevni ritam ostatka miksa; "
+                                    "profil = samo dnevni ritam (država nema prognozu vjetra i sunca)")
+    izmjereno: float | None = Field(description="Izmjereni intenzitet za sat koji je prošao (ako postoji)")
     zeleni: bool
     proslo: bool = Field(description="Sat je već prošao")
 
@@ -310,18 +316,25 @@ class UredjajOdgovor(BaseModel):
     co2_sada_g: float | None = Field(description="kWh × intenzitet sada")
     co2_najzeleniji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najzelenijem satu")
     usteda_g: float | None = Field(description="Ušteda ako se sačeka najzeleniji sat (0 ako je sada najbolje)")
+    co2_prosjek_eu_g: float | None = Field(description="kWh × prosječan intenzitet EU (posljednji sat sa podacima)")
 
 
 class StrujaMogDanaOdgovor(BaseModel):
     ima_podatke: bool = Field(description="Ima izmjerenu proizvodnju")
-    ima_prognozu: bool = Field(description="Ima prognozu potrošnje i vjetra/sunca")
-    sada: MjeraStrujeOdgovor | None = Field(description="Posljednji izmjereni potpuni sat")
-    zastarjelo: bool
-    intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: izmjeren, ili procjena ako je mjerenje zastarjelo")
+    ima_prognozu: bool = Field(description="Država ima prognozu vjetra i sunca na ENTSO-E")
+    ima_prognozu_za_sjutra: bool = Field(description="Procjena postoji i za sjutrašnji dan")
+    napomena_sjutra: str | None = Field(description="Tekst kad sjutrašnja prognoza još nije stigla")
+    sada: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
+    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
+    napomena_kasnjenja: str | None
+    intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: izmjeren, ili procjena za tekući sat ako država kasni")
     intenzitet_sada_je_procjena: bool
-    prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas i sjutra po lokalnom vremenu")
-    zeleni_intervali: list[IntervalOdgovor]
-    najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja sjutrašnjeg dana")
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU za poređenje (posljednji sat sa podacima bar 20 članica)")
+    prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas (i sjutra, ako ima procjenu) po lokalnom vremenu")
+    zeleni_intervali: list[IntervalOdgovor] = Field(description="Uzastopni zeleni sati spojeni u intervale")
+    najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja procjene (sjutra, ako postoji)")
+    mala_razlika: bool = Field(description="Najzeleniji sat je manje od 5 % čistiji od sada: ušteda se ne prikazuje u gramima")
+    napomena_razlike: str | None
     uticnica: list[UredjajOdgovor]
     pretpostavka: str
     izvor: str
@@ -361,7 +374,7 @@ class MojDanOdgovor(BaseModel):
     struja: StrujaMogDanaOdgovor
     vazduh: VazduhMogDanaOdgovor
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_zastarjelosti_h: int
+    granica_kasnjenja_h: int
     azurirano: AzuriranoOdgovor
 
 
@@ -372,7 +385,8 @@ class StanjeOsvjezavanjaOdgovor(BaseModel):
     posljednji_pokusaj: datetime | None
     posljednji_uspjeh: datetime | None
     poruka: str
-    radi: bool = Field(description="Osvježavanje upravo radi")
+    u_toku: bool = Field(description="Osvježavanje upravo traje")
+    uspjesno: bool | None = Field(description="Posljednji završeni pokušaj je uspio (None dok traje ili ako pokušaja nije bilo)")
 
 
 class OsvjeziOdgovor(BaseModel):

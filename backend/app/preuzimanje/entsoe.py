@@ -53,13 +53,17 @@ class GreskaEntsoe(Exception):
     """Greška pri pozivu ENTSO-E (poruka nikad ne sadrži token)."""
 
 
+class PrivremenaGreska(GreskaEntsoe):
+    """ENTSO-E privremeno ne odgovara (mrežna greška, HTTP 429 ili 5xx) ni posle ponovnih pokušaja."""
+
+
 class NemaPodataka(GreskaEntsoe):
     """ENTSO-E je odgovorio, ali za tu oblast i period nema podataka („No matching data found")."""
 
 
 # Ponovni pokušaji samo za privremene greške (mreža, HTTP 429 i 5xx, npr. 599 „connectTimeout")
 BROJ_POKUSAJA = 3
-PAUZA_IZMEDJU_POKUSAJA_S = 3
+PAUZA_IZMEDJU_POKUSAJA_S = 2  # pauza raste: 2 s, pa 4 s
 
 
 @dataclass
@@ -112,7 +116,7 @@ def posalji_upit(parametri: dict, pocetak: datetime, kraj: datetime, timeout: in
                 raise NemaPodataka(razlog)
             raise GreskaEntsoe(razlog)
         return odgovor.content
-    raise GreskaEntsoe(f"{greska} (posle {BROJ_POKUSAJA} pokušaja)")
+    raise PrivremenaGreska(f"{greska} (posle {BROJ_POKUSAJA} pokušaja)")
 
 
 def _razlog(xml: bytes) -> str:

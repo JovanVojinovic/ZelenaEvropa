@@ -5,10 +5,12 @@ Upotreba (iz korijena repozitorijuma, sa aktiviranim .venv):
 Zaustavljanje: Ctrl+C
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
+from importlib import metadata
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent
@@ -27,7 +29,43 @@ def nadji_npm() -> str:
     sys.exit("Nije pronađen npm. Instaliraj Node.js (https://nodejs.org) pa pokušaj ponovo.")
 
 
+def u_venv() -> bool:
+    return sys.prefix != sys.base_prefix
+
+
+def provjeri_python_pakete() -> None:
+    """Ako nedostaju paketi iz backend/requirements.txt, ispiši jasno šta treba uraditi (umjesto da se
+    backend samo ugasi sa greškom „No module named uvicorn")."""
+    nedostaju = []
+    for red in (BACKEND / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        red = red.split("#")[0].strip()
+        if not red:
+            continue
+        naziv = re.split(r"[\[<>=!~; ]", red, maxsplit=1)[0]
+        try:
+            metadata.version(naziv)
+        except metadata.PackageNotFoundError:
+            nedostaju.append(naziv)
+    if not nedostaju:
+        return
+    print(f"\nNedostaju Python paketi: {', '.join(nedostaju)}\n")
+    if not u_venv() and (KORIJEN / ".venv").exists():
+        print("Virtuelno okruženje (.venv) postoji, ali nije aktivirano. Aktiviraj ga pa pokreni ponovo:")
+        print(r"    .venv\Scripts\Activate.ps1")
+        print("    python pokreni.py\n")
+    elif not u_venv():
+        print("Napravi virtuelno okruženje, aktiviraj ga i instaliraj pakete:")
+        print("    python -m venv .venv")
+        print(r"    .venv\Scripts\Activate.ps1")
+        print(r"    pip install -r backend\requirements.txt")
+    else:
+        print("Okruženje je aktivno, ali paketi nisu instalirani (ili je requirements.txt dopunjen). Pokreni:")
+        print(r"    pip install -r backend\requirements.txt")
+    sys.exit(1)
+
+
 def main() -> None:
+    provjeri_python_pakete()
     npm = nadji_npm()
     okruzenje = os.environ.copy()
     # npm.cmd poziva node, pa folder sa Node-om mora biti na PATH-u
@@ -51,6 +89,9 @@ def main() -> None:
     try:
         while all(p.poll() is None for p in procesi):
             time.sleep(1)
+        for naziv, p in zip(("Backend", "Frontend"), procesi):
+            if p.poll() is not None:
+                print(f"\n{naziv} se ugasio (kod {p.returncode}). Grešku vidiš iznad; zaustavljam i drugi dio.")
     except KeyboardInterrupt:
         pass
     finally:

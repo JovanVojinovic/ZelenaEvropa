@@ -7,8 +7,9 @@ import pytest
 
 from app.preuzimanje.entsoe import Tacka
 from app.servisi.struja import (
-    POTROSNJA, Faktor, Mjera, ProcjenaSata, co2_grama, intenzitet_ostatka, izracunaj_mjeru, najzeleniji_sat,
-    potpuni_sati, procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke, usteda_ako_se_saceka, zeleni_sati,
+    POTROSNJA, PROFIL, PROGNOZA, Faktor, Mjera, ProcjenaSata, co2_grama, dnevni_profil, izracunaj_mjeru,
+    mala_razlika, najzeleniji_sat, potpuni_sati, procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke,
+    usteda_ako_se_saceka, zeleni_sati,
 )
 
 UTC = timezone.utc
@@ -201,67 +202,95 @@ def test_prosjek_eu_nema_rezultata_bez_dovoljno_clanica():
     assert prosjek_eu({"AAA": {T0: Mjera(100, 50, 1000)}}, {"AAA"}, najmanje=2) is None
 
 
-# ---------- procjena za naredne sate ----------
+def test_prosjek_eu_ne_ukljucuje_drzave_bez_podatka_za_taj_sat():
+    # država koja kasni (npr. Bugarska) nema podatak za posljednji sat, pa ne ulazi u prosjek
+    t1 = T0 + timedelta(hours=1)
+    mjere = {"AAA": {T0: Mjera(100, 50, 1000), t1: Mjera(100, 50, 1000)},
+             "BBB": {T0: Mjera(300, 20, 1000), t1: Mjera(300, 20, 1000)},
+             "KAS": {T0: Mjera(900, 0, 5000)}}
+    sat, m, broj = prosjek_eu(mjere, {"AAA", "BBB", "KAS"}, najmanje=2)
+    assert sat == t1 and broj == 2 and m.intenzitet == pytest.approx(200)
 
-def test_intenzitet_ostatka_ne_racuna_vjetar_i_sunce():
+
+# ---------- dnevni profil i procjena za naredne sate ----------
+
+PONOC = datetime(2026, 12, 7, 23, tzinfo=UTC)  # ponoć 8. 12. po lokalnom vremenu (CET)
+
+
+def test_dnevni_profil_prosjek_po_satu_u_danu_ponderisan_proizvodnjom():
+    # isti lokalni sat (ponoć) dva dana: 100 MW lignita, pa 300 MW HE -> (100·820 + 300·24) / 400 = 223
+    sati = {PONOC: {"B02": 100}, PONOC + timedelta(days=1): {"B12": 300}}
+    profil = dnevni_profil(sati, FAKTORI, CET)
+    assert profil.ukupno_u(0) == pytest.approx((100 * 820 + 300 * 24) / 400)
+
+
+def test_dnevni_profil_ostatak_ne_racuna_vjetar_i_sunce():
     # ostatak: 300 MW lignita + 100 MW HE -> (300·820 + 100·24) / 400 = 621
-    posljednji = [{"B02": 300, "B12": 100, "B19": 500, "B16": 50}]
-    assert intenzitet_ostatka(posljednji, FAKTORI) == pytest.approx(621)
+    profil = dnevni_profil({PONOC: {"B02": 300, "B12": 100, "B19": 500, "B16": 50}}, FAKTORI, CET)
+    assert profil.ostatak_u(0) == pytest.approx(621)
+    # sat bez podataka uzima prosjek svih sati
+    assert profil.ostatak_u(13) == pytest.approx(621)
 
 
-def test_procjena_sata_mijesa_vjetar_i_sunce_sa_ostatkom():
-    # potrošnja 1000, vjetar 200 + sunce 50 -> udio 25 %
-    # intenzitet vjetra i sunca = (200·11 + 50·48) / 250 = 18,4
-    # procjena = 0,25·18,4 + 0,75·621 = 470,35
-    prognoza = {T0: {POTROSNJA: 1000, "vjetar_kopno": 200, "sunce": 50}}
-    [p] = procijeni_sate(prognoza, 621, FAKTORI)
-    assert p.udio_vjetra_i_sunca == pytest.approx(25)
-    assert p.intenzitet == pytest.approx(0.25 * 18.4 + 0.75 * 621)
+def test_procjena_sata_mijesa_vjetar_i_sunce_sa_ostatkom_istog_sata_u_danu():
+    # noću (ponoć) samo lignit, u 18 h lignit + HE
+    profil = dnevni_profil({PONOC: {"B02": 200}, PONOC + timedelta(hours=18): {"B02": 200, "B12": 600}}, FAKTORI, CET)
+    prognoza = {t: {POTROSNJA: 1000, "vjetar_kopno": 200, "sunce": 50} for t in (PONOC, PONOC + timedelta(hours=18))}
+    nocu, uvece = procijeni_sate(sorted(prognoza), prognoza, profil, FAKTORI, CET)
+    # udio 25 %, intenzitet vjetra i sunca = (200·11 + 50·48) / 250 = 18,4
+    assert nocu.udio_vjetra_i_sunca == pytest.approx(25) and nocu.metoda == PROGNOZA
+    assert nocu.intenzitet == pytest.approx(0.25 * 18.4 + 0.75 * 820)
+    assert uvece.intenzitet == pytest.approx(0.25 * 18.4 + 0.75 * (200 * 820 + 600 * 24) / 800)
 
 
 def test_udio_vjetra_i_sunca_najvise_100_posto():
-    prognoza = {T0: {POTROSNJA: 100, "vjetar_kopno": 300}}
-    [p] = procijeni_sate(prognoza, 621, FAKTORI)
+    profil = dnevni_profil({PONOC: {"B02": 100}}, FAKTORI, CET)
+    [p] = procijeni_sate([PONOC], {PONOC: {POTROSNJA: 100, "vjetar_kopno": 300}}, profil, FAKTORI, CET)
     assert p.udio_vjetra_i_sunca == 100
     assert p.intenzitet == pytest.approx(11)
 
 
-def test_sat_bez_potrosnje_ili_bez_prognoze_vjetra_i_sunca_se_preskace():
-    prognoza = {T0: {"vjetar_kopno": 300}, T0 + timedelta(hours=1): {POTROSNJA: 500}}
-    assert procijeni_sate(prognoza, 621, FAKTORI) == []
+def test_bez_prognoze_koristi_se_dnevni_profil():
+    profil = dnevni_profil({PONOC: {"B02": 100, "B19": 100}}, FAKTORI, CET)
+    [p] = procijeni_sate([PONOC], {}, profil, FAKTORI, CET)
+    assert p.metoda == PROFIL and p.udio_vjetra_i_sunca is None
+    assert p.intenzitet == pytest.approx((100 * 820 + 100 * 11) / 200)
 
 
-def test_bez_izmjerenog_miksa_procjena_ima_udio_ali_ne_i_intenzitet():
-    [p] = procijeni_sate({T0: {POTROSNJA: 1000, "sunce": 100}}, None, FAKTORI)
-    assert p.udio_vjetra_i_sunca == pytest.approx(10)
-    assert p.intenzitet is None
+def test_bez_prognoze_i_bez_dozvole_za_profil_sat_se_izostavlja():
+    # npr. sjutra, prije nego što ENTSO-E objavi prognozu vjetra i sunca
+    profil = dnevni_profil({PONOC: {"B02": 100}}, FAKTORI, CET)
+    prognoza = {PONOC: {POTROSNJA: 500}}  # samo potrošnja
+    assert procijeni_sate([PONOC], prognoza, profil, FAKTORI, CET, dozvoli_profil=False) == []
+
+
+def test_bez_izmjerenih_sati_nema_procjene():
+    assert dnevni_profil({}, FAKTORI, CET) is None
+    assert procijeni_sate([PONOC], {PONOC: {POTROSNJA: 1000, "sunce": 100}}, None, FAKTORI, CET) == []
 
 
 # ---------- zeleni sati ----------
 
-def dan_procjena(udjeli, pocetak=datetime(2026, 12, 7, 23, tzinfo=UTC)):  # ponoć po lokalnom vremenu (CET)
-    return [ProcjenaSata(pocetak + timedelta(hours=i), u, None) for i, u in enumerate(udjeli)]
+def dan_procjena(intenziteti, pocetak=PONOC):
+    return [ProcjenaSata(pocetak + timedelta(hours=i), v, None, PROFIL) for i, v in enumerate(intenziteti)]
 
 
-def test_zeleni_sati_su_najvecih_25_posto_dana():
-    udjeli = [10] * 18 + [40, 50, 60, 70, 80, 90]
-    procjene = dan_procjena(udjeli)
-    zeleni = zeleni_sati(procjene, CET)
-    # 75. percentil = 17,5, prosjek = 23,75: zeleno je 6 sati (25 % dana) sa udjelom 40–90 %
-    assert zeleni == {p.vrijeme for p in procjene if p.udio_vjetra_i_sunca >= 40}
+def test_zeleni_sati_su_25_posto_najnizeg_intenziteta_dana():
+    procjene = dan_procjena([400] * 18 + [300, 250, 200, 150, 100, 50])
+    # 25. percentil = 400, prosjek = 354: zeleno je 6 sati sa intenzitetom ispod prosjeka (50–300)
+    assert zeleni_sati(procjene, CET) == {p.vrijeme for p in procjene if p.intenzitet <= 300}
 
 
-def test_dan_bez_vjetra_i_sunca_nema_zelenih_sati():
-    assert zeleni_sati(dan_procjena([0] * 24), CET) == set()
+def test_dan_sa_jednakim_satima_nema_zelenih_sati():
+    assert zeleni_sati(dan_procjena([300] * 24), CET) == set()
 
 
-def test_dan_sa_premalo_sati_prognoze_nema_zelenih_sati():
-    assert zeleni_sati(dan_procjena([0, 0, 0, 90, 90]), CET) == set()
+def test_dan_sa_premalo_sati_nema_zelenih_sati():
+    assert zeleni_sati(dan_procjena([500, 500, 500, 100, 100]), CET) == set()
 
 
 def test_zeleni_sati_se_racunaju_po_lokalnom_danu():
-    # 23:00 UTC 7. 12. je ponoć 8. 12. po lokalnom vremenu: dva dana po 24 sata
-    procjene = dan_procjena([10] * 23 + [90] + [5] * 23 + [70])
+    procjene = dan_procjena([400] * 23 + [100] + [500] * 23 + [200])
     zeleni = zeleni_sati(procjene, CET)
     assert procjene[23].vrijeme in zeleni and procjene[47].vrijeme in zeleni
 
@@ -269,11 +298,17 @@ def test_zeleni_sati_se_racunaju_po_lokalnom_danu():
 # ---------- najzeleniji sat i utičnica ----------
 
 def test_najzeleniji_sat_trazi_samo_od_sadasnjeg_sata():
-    procjene = [ProcjenaSata(T0 + timedelta(hours=i), 0, v) for i, v in enumerate([100, 300, 200, 200])]
+    procjene = [ProcjenaSata(T0 + timedelta(hours=i), v, 0) for i, v in enumerate([100, 300, 200, 200])]
     assert najzeleniji_sat(procjene, T0 + timedelta(minutes=30)).vrijeme == T0
     # posle 1:30 najmanji je 200 u 2:00 (raniji od dva jednaka)
     assert najzeleniji_sat(procjene, T0 + timedelta(hours=1, minutes=30)).vrijeme == T0 + timedelta(hours=2)
     assert najzeleniji_sat(procjene, T0 + timedelta(hours=9)) is None
+
+
+def test_mala_razlika_ispod_5_posto():
+    assert mala_razlika(200, 191)       # 4,5 % čistije
+    assert not mala_razlika(200, 189)   # 5,5 % čistije
+    assert mala_razlika(200, 250)       # sada je već najbolje
 
 
 def test_co2_i_usteda_uticnice():
