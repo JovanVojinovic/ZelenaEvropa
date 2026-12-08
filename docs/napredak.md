@@ -8,7 +8,7 @@
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
-| „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka |
+| „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
@@ -509,7 +509,7 @@
 - Odluke (korak 3):
   - Grafik vazduha prikazuje samo današnji dan (kao i „najbolji vazduh danas"); prognoza za sjutra postoji u API-ju, ali bi grafik od 48 sati u uskoj kartici bio nečitljiv.
   - Prošli i tekući sat se određuju po vremenu iz podataka (`sada.vrijeme`), ne po satu na uređaju.
-- Otvoreno pitanje za tim (korak 2): procjena za Srbiju danas preko dana precjenjuje ~25 % (npr. 9 h: procjena 495, izmjereno 361 g/kWh), jer je hidroelektrana danas više nego prosječno u prethodnih 7 dana. Zato je velika brojka (izmjereno 392 g/kWh u 11 h) vidljivo niža od „sada" u utičnici (procjena 499 g/kWh). Moguće rješenje: procjenu pomnožiti faktorom izmjereno/procijenjeno iz posljednjih izmjerenih sati (ne mijenja koji su sati zeleni ni odnos, samo grame). Čeka odluku tima.
+- ~~Otvoreno pitanje za tim (korak 2)~~ **riješeno:** procjena za Srbiju je preko dana precjenjivala ~25 % (npr. 9 h: procjena 495, izmjereno 361 g/kWh), jer je hidroelektrana bilo više nego prosječno u prethodnih 7 dana. Tim je odlučio da se uvede usklađivanje, vidi „Usklađivanje procjene struje" ispod.
 - Popravka usput: test prekidača (`test_kad_entsoe_ne_odgovara_preostali_upiti_se_otkazuju`) je povremeno padao (12 upita umjesto najviše 11): greške su se brojale u glavnoj niti, pa su slobodne niti stizale da pošalju nove upite. Brojanje je premješteno u same niti (pod bravom), pa se prekidač uključi odmah posle 6. greške; test prolazi 25/25 puta sa strožom granicom (najviše 10 upita).
 - Šta radi (korak 4):
   - Red „Nove vijesti za [državu] →" postoji, ali je sakriven (konstanta `VIJESTI_SPREMNE = false` u `StranicaMojDan.jsx`); uključuje se kad budu gotove vijesti (korak 6).
@@ -518,7 +518,7 @@
 - Provjera u pregledaču (Chrome, 8. 12. 2026): Crna Gora / Pljevlja, Srbija / Beograd, Danska (bez struje, vazduh radi), Kosovo (samo profil, „Danas/Sjutra"), Njemačka; svih 6 uređaja; obje teme; uski prikaz 375 px (u okviru te širine, jer se prozor pregledača nije mogao suziti, a DevTools režim uređaja nije dostupan iz ekstenzije): blokovi jedan ispod drugog, bez bočnog skrola; konzola bez grešaka; `localStorage`: oštećen JSON, nepoznata država i grad iz druge države → podrazumijevano.
 - Ograničenja i poznati problemi:
   - Struja je na nivou cijele države (ENTSO-E), vazduh na nivou grada (model CAMS); vazduh je procjena modela i lokalno zagađenje od grijanja (npr. Pljevlja zimi) može biti potcijenjeno.
-  - Procjena budućih sati može imati stalno odstupanje u danu (Srbija 8. 12.: ~25 % iznad izmjerenog), vidi „Otvoreno pitanje za tim" gore.
+  - Procjena budućih sati može imati stalno odstupanje u danu (Srbija 8. 12.: ~25 % iznad izmjerenog); smanjeno usklađivanjem, vidi „Usklađivanje procjene struje" ispod.
   - ENTSO-E od ~14:05 UTC ne odgovara, pa su podaci o struji iz posljednjeg uspješnog preuzimanja (13:45 UTC); stranica to pokazuje vremenom preuzimanja.
   - Izbor uređaja u utičnici se ne pamti (pamti se samo država i grad).
   - Pri razvoju: kad se backend fajl izmijeni dok traje osvježavanje sa ENTSO-E (koji ne odgovara), automatsko ponovno pokretanje (`--reload`) jednom je zastalo, a jednom se ugasilo; tada pomaže ponovno `python pokreni.py`. Na hostingu nema `--reload`.
@@ -526,3 +526,24 @@
   - Zašto je u Crnoj Gori struja čistija uveče nego noću? (Termoelektrana Pljevlja na lignit radi stalno, ~200 MW, a hidroelektrane (Perućica, Piva) rade najviše u vršnim satima popodne i uveče, kad je potrošnja i cijena najveća. Noću je udio lignita u proizvodnji najveći, pa je CO₂ po kWh skoro duplo veći.)
   - Zašto utičnica za „sada" koristi procjenu, a ne izmjereni sat, i zašto se najprljaviji sat traži u cijelom današnjem danu, a najzeleniji samo od sada nadalje?
   - Gdje aplikacija čuva izabrani grad, šta tačno briše „Obriši moje podatke" i zašto nam za to nije trebao nalog ni baza?
+
+## Usklađivanje procjene struje sa izmjerenim satima – urađeno (2026-12-08)
+- Šta radi: procjena intenziteta po satu (grafik, „sada" u utičnici, najzeleniji i najprljaviji sat, grami CO₂) množi se **faktorom usklađivanja**, da bude bliža onome što je stvarno izmjereno danas.
+  - Faktor = prosjek (izmjereno ÷ procijenjeno) za **posljednjih do 6 potpunih izmjerenih sati**, gdje je „procijenjeno" ono što bi naša metoda (dnevni ritam 7 dana + prognoza vjetra i sunca) dala za te iste sate.
+  - Faktor je ograničen na **0,7–1,3**, da jedan neobičan sat ne iskrivi sve.
+  - Ako je posljednji potpuni sat **stariji od 12 h** (npr. Crna Gora, gdje ENTSO-E unaprijed šalje nule pa je posljednji potpuni sat od prethodne večeri), **nema usklađivanja** (faktor 1): ti sati su iz drugog dijela dana. Sati stariji od 12 h se ne koriste ni kad postoji noviji.
+  - Uz grafik, u tekstu pretpostavke piše: „… Usklađeno sa posljednjim izmjerenim satima." (samo kad je usklađivanje primijenjeno).
+- Primjer (Srbija, 8. 12. 2026, 16:34 UTC): faktor 0,85. Za posljednjih 6 sati prosječna greška procjene pala je sa ~77 na ~31 g/kWh (npr. 14 h UTC: izmjereno 344, procjena 502, usklađeno 426). Njemačka 0,93, Poljska 0,96, Francuska 1,10; Crna Gora bez usklađivanja.
+- Glavni fajlovi: `backend/app/servisi/struja.py` (`faktor_uskladjivanja`, `uskladi`, konstante `SATI_ZA_USKLADJIVANJE`, `NAJSTARIJI_ZA_USKLADJIVANJE`, `FAKTOR_NAJMANJE`, `FAKTOR_NAJVISE`), `backend/app/api/moj_dan.py`, `backend/app/api/sheme.py`, testovi `testovi/test_struja.py`, `testovi/test_procjena_stvarni_podaci.py`, novi snimak stvarnih podataka `testovi/podaci/struja_SRB_2026-12-08.json` (iz lokalne baze, ENTSO-E).
+- Endpointi: `GET /api/moj-dan`: novo polje `struja.faktor_uskladjivanja` (null = bez usklađivanja); `intenzitet` po satu, `intenzitet_sada`, `najzeleniji_sat`, `najprljaviji_sat` i grami u utičnici su usklađeni; `izmjereno` po satu ostaje kako je izmjereno.
+- Odluke i zašto:
+  - **Množenje, a ne sabiranje razlike**: množenje pozitivnim brojem ne mijenja redosljed sati, pa **zeleni i najprljaviji sati ostaju isti**, kao i odnos „najprljavija je skoro duplo više"; mijenjaju se samo grami. Zeleni i najprljaviji sati se svejedno biraju iz neusklađene procjene, da ni zaokruživanje ne može ništa da promijeni.
+  - Prosjek odnosa iz više sati (do 6), a ne samo posljednji sat, jer pojedinačan sat može biti neobičan; granice 0,7–1,3 iz istog razloga.
+  - Granica od 12 h: usklađivanje ima smisla samo ako su izmjereni sati iz istog dijela dana kao procjena; stari sati (npr. noćni) imaju drugačiji miks.
+  - Faktor važi za cijeli prikazani period (i za sjutra, ako ima procjenu); to je pretpostavka da odstupanje potraje, pa se prikazuje uz oznaku „procjena".
+- Testovi: faktor je prosjek posljednjih 6 sati; granice 0,7 i 1,3 (i jedan neobičan sat); bez usklađivanja kad je posljednji sat stariji od 12 h ili nema podataka; usklađivanje ne mijenja zelene ni prljave sate; na stvarnim podacima: Crna Gora bez usklađivanja, Srbija sa faktorom ispod 0,95 i procjenom bližom izmjerenom (i za posljednji sat), zeleni i prljavi sati u Srbiji isti. Ukupno 179 testova prolazi.
+- Ograničenja i poznati problemi: faktor je isti za sve sate, a stvarno odstupanje se tokom dana mijenja (npr. hidroelektrane se uključe samo uveče); za države koje kasne više od 12 h (Crna Gora) procjena ostaje neusklađena.
+- Za odbranu (2–3 stvari):
+  - Zašto usklađivanje ne mijenja koji su sati zeleni? (Svaki sat se množi istim pozitivnim brojem, pa redosljed sati i odnos najprljavijih prema zelenim ostaju isti; mijenjaju se samo grami.)
+  - Zašto je faktor ograničen na 0,7–1,3 i zašto se ne usklađuje kad je posljednji izmjereni sat stariji od 12 h?
+  - Kako se računa „procijenjeno" za sate koji su već izmjereni? (Istom metodom kao za buduće sate: dnevni ritam iz 7 dana + prognoza vjetra i sunca za taj sat.)

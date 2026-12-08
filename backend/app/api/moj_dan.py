@@ -24,8 +24,9 @@ from app.db import daj_sesiju
 from app.modeli import Grad, Uredjaj
 from app.osvjezavanje import pokreni_ako_zastarjelo
 from app.servisi.struja import (
-    DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil, mala_razlika,
-    najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera, usteda_ako_se_saceka, zeleni_sati,
+    DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, NAJSTARIJI_ZA_USKLADJIVANJE, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil,
+    faktor_uskladjivanja, mala_razlika, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
+    uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
 from app.servisi.vazduh import TOLERANCIJA_AQI, kategorija_za, najbolji_vazduh
 from app.vrijeme import SAT, granice_dana, lokalni_dan, pocetak_sata, sada_utc, zona
@@ -36,6 +37,7 @@ PRETPOSTAVKA_PROGNOZA = ("Procjena na osnovu uobičajenog dnevnog ritma elektran
                          "vjetra i sunca.")
 PRETPOSTAVKA_PROFIL = ("Procjena na osnovu uobičajenog dnevnog ritma elektrana u posljednjih 7 dana (za ovu državu "
                        "ENTSO-E nema prognozu vjetra i sunca).")
+USKLADJENO = " Usklađeno sa posljednjim izmjerenim satima."
 NAPOMENA_SJUTRA = "Prognoza za sjutra stiže popodne."
 NEMA_VELIKE_RAZLIKE = "Danas nema velike razlike između sati."
 OSJETLJIVE_GRUPE = "odrasli i djeca sa problemima disanja i odrasli sa srčanim oboljenjima"
@@ -82,7 +84,9 @@ def sat_odgovor(p: ProcjenaSata, zeleni: set, prljavi: set, sada, izmjereno: dic
         "zelenim satima (25 % najnižeg intenziteta u danu) i najprljavijim satima (25 % najvišeg), najzeleniji sat "
         "(od sada nadalje), najprljaviji sat današnjeg dana i „Tvoja utičnica\" (CO₂ radnje sada, u najzelenijem i "
         "najprljavijem satu, ušteda i poređenje sa prosjekom EU). Procjena: dio miksa bez vjetra i sunca ima prosječan "
-        "sastav istog sata u danu iz posljednjih 7 dana; udio vjetra i sunca je iz prognoze ENTSO-E. Vazduh (izabrani grad): evropski indeks i PM2.5 za tekući sat, savjet EEA za "
+        "sastav istog sata u danu iz posljednjih 7 dana; udio vjetra i sunca je iz prognoze ENTSO-E. Procjene se množe "
+        "faktorom usklađivanja: prosjek (izmjereno ÷ procijenjeno) za posljednjih do 6 potpunih izmjerenih sati, "
+        "ograničen na 0,7–1,3; bez usklađivanja ako je posljednji potpuni sat stariji od 12 h. Vazduh (izabrani grad): evropski indeks i PM2.5 za tekući sat, savjet EEA za "
         "opštu populaciju i osjetljive grupe, prognoza po satu i „najbolji vazduh danas\" (uzastopni sati sa indeksom "
         f"najviše {TOLERANCIJA_AQI} iznad najnižeg u ostatku dana). Bez `grad` uzima se glavni grad."
     ),
@@ -116,20 +120,32 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     serija = serija_mjera(sirovo, faktori)
     posljednji = max(serija) if serija else None
     profil = dnevni_profil({s: sirovo[s] for s in serija}, faktori, tz)
-    prognoza = prognoza_drzave(sesija, d.iso3, od, do)
+    # prognoza i za protekle sate (do 12 h unazad, i od juče), jer trebaju za usklađivanje
+    prognoza = prognoza_drzave(sesija, d.iso3, min(od, pocetak_sata(sada) - NAJSTARIJI_ZA_USKLADJIVANJE), do)
     # Država „ima prognozu" ako ENTSO-E za nju objavljuje prognozu vjetra i sunca (bar za danas)
-    ima_vs_prognozu = any(POTROSNJA in p and any(v in IZVOR_ZA_VRSTU for v in p) for p in prognoza.values())
     # Danas: prognoza gdje postoji, inače dnevni profil. Sjutra: ako država ima prognozu vjetra i sunca, samo
     # sati sa prognozom (dok ne stigne, piše „Prognoza za sjutra stiže popodne"); inače dnevni profil.
-    procjene = (procijeni_sate(sati_dana(od, kraj_danas), prognoza, profil, faktori, tz)
-                + procijeni_sate(sati_dana(kraj_danas, do), prognoza, profil, faktori, tz,
-                                 dozvoli_profil=not ima_vs_prognozu))
-    ima_sjutra = any(p.vrijeme >= kraj_danas for p in procjene)
-    zeleni = zeleni_sati(procjene, tz)
-    prljavi = prljavi_sati(procjene, tz)
-    najzeleniji = najzeleniji_sat(procjene, sada)
+    ima_vs_prognozu = any(POTROSNJA in p and any(v in IZVOR_ZA_VRSTU for v in p)
+                          for t, p in prognoza.items() if t >= od)
+    neuskladjene = (procijeni_sate(sati_dana(od, kraj_danas), prognoza, profil, faktori, tz)
+                    + procijeni_sate(sati_dana(kraj_danas, do), prognoza, profil, faktori, tz,
+                                     dozvoli_profil=not ima_vs_prognozu))
+    ima_sjutra = any(p.vrijeme >= kraj_danas for p in neuskladjene)
+    # Zeleni i najprljaviji sati se biraju prije usklađivanja (množenje ih ionako ne mijenja)
+    zeleni = zeleni_sati(neuskladjene, tz)
+    prljavi = prljavi_sati(neuskladjene, tz)
+    najzeleniji = najzeleniji_sat(neuskladjene, sada)
     # najprljaviji sat cijelog današnjeg dana (i sati koji su prošli), da se razlika vidi u svako doba dana
-    najprljaviji = najprljaviji_sat(procjene, od, kraj_danas)
+    najprljaviji = najprljaviji_sat(neuskladjene, od, kraj_danas)
+
+    # Usklađivanje: šta bi naša metoda dala za posljednje izmjerene sate, u odnosu na izmjereno
+    nedavni = [t for t in serija if t >= sada - NAJSTARIJI_ZA_USKLADJIVANJE]
+    procijenjeno = {p.vrijeme: p.intenzitet for p in procijeni_sate(nedavni, prognoza, profil, faktori, tz)}
+    faktor = faktor_uskladjivanja({t: m.intenzitet for t, m in serija.items()}, procijenjeno, sada)
+    procjene = uskladi(neuskladjene, faktor)
+    po_vremenu = {p.vrijeme: p for p in procjene}
+    najzeleniji = po_vremenu[najzeleniji.vrijeme] if najzeleniji else None
+    najprljaviji = po_vremenu[najprljaviji.vrijeme] if najprljaviji else None
     d_kasni = bool(serija) and kasni(posljednji)
 
     # Intenzitet „sada" za utičnicu: procjena za tekući sat, istom metodom kao najzeleniji i najprljaviji sat,
@@ -181,7 +197,9 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         najprljaviji_sat=sat_odgovor(najprljaviji, zeleni, prljavi, sada, serija) if najprljaviji else None,
         mala_razlika=razlika_mala, napomena_razlike=NEMA_VELIKE_RAZLIKE if razlika_mala else None,
         uticnica=uticnica,
-        pretpostavka=PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL,
+        pretpostavka=(PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL)
+        + (USKLADJENO if faktor is not None else ""),
+        faktor_uskladjivanja=round(faktor, 3) if faktor is not None else None,
         izvor=IZVOR_STRUJE + "; prognoza potrošnje i vjetra/sunca za dan unaprijed (ENTSO-E)",
         napomena=napomena_struje,
     )

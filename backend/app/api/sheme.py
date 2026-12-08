@@ -342,6 +342,10 @@ class StrujaMogDanaOdgovor(BaseModel):
     napomena_razlike: str | None
     uticnica: list[UredjajOdgovor]
     pretpostavka: str
+    faktor_uskladjivanja: float | None = Field(
+        description="Procjene su pomnožene ovim faktorom: prosjek (izmjereno ÷ procijenjeno) za posljednjih do 6 "
+                    "potpunih izmjerenih sati, ograničen na 0,7–1,3. None: bez usklađivanja (posljednji potpuni sat "
+                    "stariji od 12 h ili nema podataka)")
     izvor: str
     napomena: str
 

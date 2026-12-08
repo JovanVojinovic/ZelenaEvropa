@@ -6,7 +6,7 @@ Sve funkcije su čiste (bez baze i mreže), pa se mogu testirati.
 Ograničenje (važi za sve): računa se samo proizvodnja u državi, bez uvoza i izvoza struje.
 """
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -37,6 +37,11 @@ NAJMANJE_SATI_ZA_DAN = 6
 DANA_ZA_PROFIL = 7
 # Ako je najzeleniji sat manje od 5 % čistiji od „sada", ne prikazuje se ušteda u gramima
 PRAG_MALE_RAZLIKE = 0.05
+# Usklađivanje procjene sa posljednjim izmjerenim satima (vidi faktor_uskladjivanja)
+SATI_ZA_USKLADJIVANJE = 6  # koristi se do 6 posljednjih potpunih izmjerenih sati
+NAJSTARIJI_ZA_USKLADJIVANJE = timedelta(hours=12)  # stariji sati su iz drugog dijela dana, ne koriste se
+FAKTOR_NAJMANJE = 0.7
+FAKTOR_NAJVISE = 1.3
 PROGNOZA = "prognoza"  # procjena iz prognoze vjetra i sunca + dnevnog ritma ostatka miksa
 PROFIL = "profil"  # procjena samo iz dnevnog ritma (država nema prognozu vjetra i sunca)
 
@@ -286,6 +291,38 @@ def procijeni_sate(sati: list[datetime], prognoza: dict[datetime, dict[str, floa
         elif dozvoli_profil and profil.ukupno_u(h) is not None:
             rezultat.append(ProcjenaSata(sat, profil.ukupno_u(h), None, PROFIL))
     return rezultat
+
+
+def faktor_uskladjivanja(izmjereno: dict[datetime, float], procijenjeno: dict[datetime, float],
+                         sada: datetime) -> float | None:
+    """Faktor kojim se množe procjene, da se približe onome što je stvarno izmjereno.
+
+    izmjereno: intenzitet potpunih izmjerenih sati; procijenjeno: šta naša metoda daje za te iste sate.
+    Faktor = prosjek (izmjereno ÷ procijenjeno) za posljednjih do 6 potpunih sati koji imaju i procjenu,
+    ograničen na 0,7–1,3 (da jedan neobičan sat ne iskrivi sve).
+    Vraća None (= bez usklađivanja, faktor 1) ako je posljednji potpuni sat stariji od 12 h (ti sati su iz
+    drugog dijela dana, npr. Crna Gora) ili nema nijednog sata sa obje vrijednosti.
+    Sati stariji od 12 h se ne koriste ni kad postoji noviji (može biti rupa u podacima).
+    """
+    if not izmjereno:
+        return None
+    granica = sada - NAJSTARIJI_ZA_USKLADJIVANJE
+    if max(izmjereno) < granica:
+        return None
+    parovi = [(izmjereno[t], procijenjeno[t]) for t in sorted(izmjereno, reverse=True)
+              if t >= granica and procijenjeno.get(t, 0) > 0][:SATI_ZA_USKLADJIVANJE]
+    if not parovi:
+        return None
+    faktor = float(np.mean([i / p for i, p in parovi]))
+    return min(max(faktor, FAKTOR_NAJMANJE), FAKTOR_NAJVISE)
+
+
+def uskladi(procjene: list[ProcjenaSata], faktor: float | None) -> list[ProcjenaSata]:
+    """Procjene pomnožene faktorom. Množenje pozitivnim brojem ne mijenja redosljed sati, pa zeleni i
+    najprljaviji sati ostaju isti; mijenjaju se samo grami."""
+    if faktor is None:
+        return list(procjene)
+    return [replace(p, intenzitet=p.intenzitet * faktor) for p in procjene]
 
 
 def _sati_po_percentilu(procjene: list[ProcjenaSata], tz: ZoneInfo, percentil: float, najnizi: bool) -> set[datetime]:

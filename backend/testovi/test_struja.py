@@ -7,9 +7,9 @@ import pytest
 
 from app.preuzimanje.entsoe import Tacka
 from app.servisi.struja import (
-    POTROSNJA, PROFIL, PROGNOZA, Faktor, Mjera, ProcjenaSata, co2_grama, dnevni_profil, izracunaj_mjeru,
-    mala_razlika, najzeleniji_sat, potpuni_sati, procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke,
-    usteda_ako_se_saceka, zeleni_sati,
+    FAKTOR_NAJMANJE, FAKTOR_NAJVISE, POTROSNJA, PROFIL, PROGNOZA, Faktor, Mjera, ProcjenaSata, co2_grama,
+    dnevni_profil, faktor_uskladjivanja, izracunaj_mjeru, mala_razlika, najzeleniji_sat, potpuni_sati, prljavi_sati,
+    procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke, uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
 
 UTC = timezone.utc
@@ -316,3 +316,56 @@ def test_co2_i_usteda_uticnice():
     assert co2_grama(0.8, 500) == pytest.approx(400)
     assert usteda_ako_se_saceka(0.8, 500, 300) == pytest.approx(160)
     assert usteda_ako_se_saceka(0.8, 300, 500) == 0
+
+
+# ---------- usklađivanje procjene sa izmjerenim satima ----------
+
+def sati_unazad(vrijednosti, sada):
+    """Vrijednosti za posljednje sate, redom od najstarijeg do sata prije `sada`."""
+    n = len(vrijednosti)
+    return {sada - timedelta(hours=n - i): v for i, v in enumerate(vrijednosti)}
+
+
+def test_faktor_je_prosjek_odnosa_posljednjih_6_sati():
+    sada = T0
+    # 8 sati; koriste se samo posljednjih 6 (odnosi 0,9 i 1,1 naizmjenično -> prosjek 1,0)
+    izmjereno = sati_unazad([500, 500, 90, 110, 90, 110, 90, 110], sada)
+    procijenjeno = sati_unazad([100] * 8, sada)
+    assert faktor_uskladjivanja(izmjereno, procijenjeno, sada) == pytest.approx(1.0)
+    izmjereno = sati_unazad([80, 80, 80], sada)
+    assert faktor_uskladjivanja(izmjereno, procijenjeno, sada) == pytest.approx(0.8)
+
+
+def test_faktor_je_u_granicama_07_do_13():
+    sada = T0
+    procijenjeno = sati_unazad([100] * 6, sada)
+    assert faktor_uskladjivanja(sati_unazad([10] * 6, sada), procijenjeno, sada) == FAKTOR_NAJMANJE == 0.7
+    assert faktor_uskladjivanja(sati_unazad([500] * 6, sada), procijenjeno, sada) == FAKTOR_NAJVISE == 1.3
+    # jedan neobičan sat ne iskrivi sve: 5 × 1,0 i jednom 3,0 -> 1,33 -> ograničeno na 1,3
+    assert faktor_uskladjivanja(sati_unazad([100] * 5 + [300], sada), procijenjeno, sada) == 1.3
+
+
+def test_bez_uskladjivanja_ako_je_posljednji_sat_stariji_od_12_h():
+    sada = T0
+    izmjereno = {sada - timedelta(hours=13): 300, sada - timedelta(hours=14): 300}
+    procijenjeno = {t: 200 for t in izmjereno}
+    assert faktor_uskladjivanja(izmjereno, procijenjeno, sada) is None
+    # posljednji sat od prije 12 h se još koristi, stariji od toga ne
+    izmjereno[sada - timedelta(hours=12)] = 220
+    procijenjeno[sada - timedelta(hours=12)] = 200
+    assert faktor_uskladjivanja(izmjereno, procijenjeno, sada) == pytest.approx(1.1)
+
+
+def test_bez_uskladjivanja_kad_nema_podataka_ili_procjene():
+    assert faktor_uskladjivanja({}, {}, T0) is None
+    assert faktor_uskladjivanja({T0 - timedelta(hours=1): 300}, {}, T0) is None
+    assert faktor_uskladjivanja({T0 - timedelta(hours=1): 300}, {T0 - timedelta(hours=1): 0}, T0) is None
+
+
+def test_uskladjivanje_mijenja_grame_ali_ne_zelene_ni_prljave_sate():
+    procjene = dan_procjena([400, 380, 200, 150, 160, 300, 420, 450, 390, 250, 180, 330])
+    uskladjene = uskladi(procjene, 0.85)
+    assert [p.intenzitet for p in uskladjene] == pytest.approx([p.intenzitet * 0.85 for p in procjene])
+    assert zeleni_sati(uskladjene, CET) == zeleni_sati(procjene, CET)
+    assert prljavi_sati(uskladjene, CET) == prljavi_sati(procjene, CET)
+    assert uskladi(procjene, None) == procjene

@@ -2,17 +2,19 @@
 
 Crna Gora: lignit radi stalno, a hidroelektrane se uključuju u vršnim satima (popodne i uveče),
 pa je struja najčistija popodne/uveče, a najprljavija noću. Njemačka: sati sa najviše vjetra
-su najčistiji.
+su najčistiji. Srbija (snimak u 16:34 UTC): procjena za protekle sate je bila previsoka (više
+hidroelektrana nego prosječno u prethodnoj sedmici), pa je usklađivanje spušta prema izmjerenom.
 """
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 
 from app.referentni_podaci import ucitaj_emisione_faktore_iz_csv
 from app.servisi.struja import (
-    PROGNOZA, Faktor, dnevni_profil, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
+    FAKTOR_NAJMANJE, FAKTOR_NAJVISE, NAJSTARIJI_ZA_USKLADJIVANJE, PROGNOZA, Faktor, dnevni_profil,
+    faktor_uskladjivanja, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera, uskladi,
     zeleni_sati,
 )
 from app.vrijeme import zona
@@ -90,3 +92,57 @@ def test_njemacka_najcistiji_sati_su_oni_sa_najvise_vjetra():
     assert zeleni and all(p.udio_vjetra_i_sunca >= prag for p in procjene if p.vrijeme in zeleni)
     assert len(procjene) == 24  # procjena za svaki sat današnjeg dana
     assert max(udjeli) > 55  # noć 7./8. 12. je bila vjetrovita
+
+
+# ---------- usklađivanje sa posljednjim izmjerenim satima ----------
+
+def faktor_za(iso3):
+    """Faktor usklađivanja kao u ruti /api/moj-dan: procjena naše metode za nedavne izmjerene sate."""
+    d = json.loads((PODACI / f"struja_{iso3}_2026-12-08.json").read_text(encoding="utf-8"))
+    tz = zona(d["vremenska_zona"])
+    sada = vrijeme(d["sada"])
+    proizvodnja = {vrijeme(k): v for k, v in d["proizvodnja"].items()}
+    prognoza = {vrijeme(k): v for k, v in d["prognoza"].items()}
+    serija = serija_mjera(proizvodnja, FAKTORI)
+    profil = dnevni_profil({t: proizvodnja[t] for t in serija}, FAKTORI, tz)
+    nedavni = [t for t in serija if t >= sada - NAJSTARIJI_ZA_USKLADJIVANJE]
+    procijenjeno = {p.vrijeme: p.intenzitet for p in procijeni_sate(nedavni, prognoza, profil, FAKTORI, tz)}
+    izmjereno = {t: m.intenzitet for t, m in serija.items()}
+    return faktor_uskladjivanja(izmjereno, procijenjeno, sada), izmjereno, procijenjeno, sada
+
+
+def test_crna_gora_bez_uskladjivanja_jer_su_izmjereni_sati_stari():
+    # ENTSO-E za Crnu Goru danas šalje nule unaprijed, pa je posljednji potpuni sat od prethodne večeri
+    faktor, izmjereno, _, sada = faktor_za("MNE")
+    assert sada - max(izmjereno) > timedelta(hours=12)
+    assert faktor is None
+
+
+def test_srbija_uskladjena_procjena_je_bliza_izmjerenom():
+    faktor, izmjereno, procijenjeno, sada = faktor_za("SRB")
+    assert faktor is not None and FAKTOR_NAJMANJE <= faktor <= FAKTOR_NAJVISE
+    assert faktor < 0.95  # procjena je bila previsoka, pa se spušta
+    zajednicki = sorted(t for t in procijenjeno if t in izmjereno)[-6:]
+    assert len(zajednicki) == 6
+    greska_prije = np.mean([abs(procijenjeno[t] - izmjereno[t]) for t in zajednicki])
+    greska_posle = np.mean([abs(procijenjeno[t] * faktor - izmjereno[t]) for t in zajednicki])
+    assert greska_posle < greska_prije
+    # posljednji izmjereni sat je bliži usklađenoj procjeni nego neusklađenoj
+    posljednji = max(zajednicki)
+    assert abs(procijenjeno[posljednji] * faktor - izmjereno[posljednji]) < abs(procijenjeno[posljednji] - izmjereno[posljednji])
+
+
+def test_srbija_uskladjivanje_ne_mijenja_zelene_ni_prljave_sate():
+    faktor, _, _, sada = faktor_za("SRB")
+    d = json.loads((PODACI / "struja_SRB_2026-12-08.json").read_text(encoding="utf-8"))
+    tz = zona(d["vremenska_zona"])
+    proizvodnja = {vrijeme(k): v for k, v in d["proizvodnja"].items()}
+    prognoza = {vrijeme(k): v for k, v in d["prognoza"].items()}
+    serija = serija_mjera(proizvodnja, FAKTORI)
+    profil = dnevni_profil({t: proizvodnja[t] for t in serija}, FAKTORI, tz)
+    danas = [t for t in prognoza if t.astimezone(tz).date() == sada.astimezone(tz).date()]
+    procjene = procijeni_sate(danas, prognoza, profil, FAKTORI, tz)
+    assert len(procjene) == 24
+    uskladjene = uskladi(procjene, faktor)
+    assert zeleni_sati(uskladjene, tz) == zeleni_sati(procjene, tz) != set()
+    assert prljavi_sati(uskladjene, tz) == prljavi_sati(procjene, tz) != set()
