@@ -19,7 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Hosting (demo link) | djelimično | radi sa podacima uživo, provjereno i posle uvođenja Danske (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
+| Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
 
@@ -736,6 +736,10 @@
   - Ozon: „POZIV za učešće u LAG-u Gorska Vila"
 - Glavni fajlovi: `data/vijesti_preskoci.csv`, `backend/app/servisi/vijesti.py` (`obrazac_preskoka`, `nije_vijest`), `backend/app/osvjezavanje.py` (`ukloni_preskocene`), `backend/app/modeli.py` (`VijestPreskok`), `backend/testovi/test_vijesti_preskoci.py` (15 naslova koji se preskaču, 9 koji ostaju, preskakanje pri preuzimanju i brisanje iz baze).
 - Njemačka: 0 vijesti je posljedica izvora (EK i EEA pišu o cijeloj EU; Euractiv-ove vijesti o Njemačkoj u prvim danima nisu bile o temi), feedovi rade. Clean Energy Wire je provjeren kao zamjena i odbijen (1 vijest u 60 dana). **Provjeriti broj vijesti za Njemačku za 1–2 sedmice** (oko 22. 12. 2026).
+
+### Provjera na hostingu (8. 12. 2026, posle push-a)
+- Deploy za ~40 s; prvo preuzimanje vijesti na hostingu (baza vijesti kreće od nule): 9/9 izvora, 72 vijesti za 8 s. Javni pozivi i čestitke nisu ni upisani (Agencija 5, Ozon 6).
+- U pregledaču (https://zelena-evropa.onrender.com): „Vijesti" bez izbora → Crna Gora (22); Srbija (4); Njemačka (0, poruka); „Sve države" u tamnoj temi (grupe Crna Gora / Zapadni Balkan / Evropa, „Prikaži još" 30 → 60); panel Crne Gore i Njemačke; „Moj dan" Crna Gora (7 novih), Srbija (1), Njemačka (nema novih); telefon bez vodoravnog prelivanja. Konzola bez grešaka (osim namjernog 404 za nepoznatu državu XYZ).
 
 ### Korak 4: provjera
 - Testovi (pytest, ukupno 296 posle dopune):
