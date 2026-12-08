@@ -5,20 +5,20 @@
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
-| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
+| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
-| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
+| „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh", red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
-| Vijesti (RSS) | djelimično | koraci 1–2 urađeni: 9 RSS izvora, preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi); prikaz slijedi |
+| Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan" |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
 | „Šta ti možeš da uradiš" | nije urađeno | |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
-| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti u koraku 6; godišnji podaci ručno skriptom |
+| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
-| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje; ostale stranice „uskoro" |
+| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
 | Hosting (demo link) | djelimično | radi sa podacima uživo, provjereno i posle uvođenja Danske (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -657,7 +657,7 @@
   - Konzola bez grešaka i bez neuspjelih zahtjeva na svim stranicama.
 - Ograničenja i poznati problemi: kad se aplikacija lokalno pokrene u pozadini, bez prozora terminala, uvicorn `--reload` posle izmjene koda može da ostane na „Reloading..." i nastavi da radi sa starim kodom (na Windows-u gasi stari proces signalom Ctrl+C). Tada treba ugasiti `pokreni.py` i pokrenuti ga ponovo. U običnom terminalu to radi kako treba.
 
-## Vijesti (korak 6) – djelimično (2026-12-08)
+## Vijesti (korak 6) – urađeno (2026-12-08)
 
 ### Korak 1: izvori i preuzimanje
 - Šta radi: backend preuzima vijesti iz 9 RSS feedova (bez API ključeva) na 3 sata i 10 s posle pokretanja, čuva naslov, kratak opis iz RSS-a, link, izvor, jezik i datum (nikad cijeli tekst članka), uklanja duplikate i briše vijesti starije od 60 dana.
@@ -702,3 +702,32 @@
   - Označavanje po oblasti Zelene agende se ne radi (moguće proširenje).
 - Ograničenja: označavanje gleda da li se država **pominje**, ne o čemu je vijest (npr. „wars in Iran and Ukraine" u opisu vijesti o Grčkoj označi i Ukrajinu; „IMO u Londonu" označi Ujedinjeno Kraljevstvo); vlastito ime napisano SVIM VELIKIM SLOVIMA ili riječ na početku rečenice može promaći ili se pogrešno prepoznati; feed sa skraćenim naslovom daje manje teksta za pretragu.
 - Testovi: `test_vijesti_oznacavanje.py` (14 primjera prepoznavanja, 14 lažnih pogodaka: Georgia Power, Atlanta, US state of Georgia, Australia, Copenhagen Offshore Partners, Northern Ireland, Brussels, Paris Agreement, Western Macedonia, malta, island, slovenski, poljski radovi; crnogorski izvor bez države; redosljed grupa; ponovno označavanje u bazi) i `test_vijesti_obrada.py`. Ukupno 265 testova prolazi.
+
+### Korak 3: prikaz (stranica „Vijesti", panel države, „Moj dan")
+- Šta radi:
+  - Stranica **„Vijesti"** (`/vijesti`, umjesto „uskoro"): filter po državi (padajuća lista sa „Sve države" i 40 država). Podrazumijevano je država izabrana u „Moj dan" (iz `lib/lokalno.js`, inače Crna Gora); izbor se upisuje u adresu (`/vijesti?drzava=SRB`, `?drzava=sve`), pa se link može podijeliti. Za „Sve države" vijesti su pod naslovima „Crna Gora", „Ostatak Zapadnog Balkana", „Evropa". Po 30 vijesti, dugme „Prikaži još".
+  - Svaka vijest prikazuje **samo**: izvor, datum („prije 3 h" ili „7. 12. 2026."), naslov (link), kratak opis (~200 znakova, bez HTML-a), oznaku jezika (EN / SR / CG) i „Pročitaj na sajtu izvora" (nova kartica). Bez slika i punog teksta. Za „Sve države" uz izvor stoje i države iz vijesti.
+  - Na dnu: „Prikazujemo samo naslov i kratak opis; cijela vijest je na sajtu izvora.", lista izvora sa linkovima, napomena da se država određuje automatski i vrijeme ažuriranja.
+  - Prazna stanja: „Za državu Njemačka nema vijesti u posljednjih 60 dana…" sa dugmetom „Prikaži sve države"; nepoznata država u adresi; server ne odgovara; kostur (skeleton) dok se učitava; „Server se pokreće…" posle 4 s.
+  - **Panel države** (mapa): na dnu sekcija „Vijesti" sa posljednje 3 vijesti (naslov, izvor, datum, jezik) i „Sve vijesti →" (stranica filtrirana na tu državu); ako nema: „Nema vijesti o ovoj državi u posljednjih 60 dana."
+  - **„Moj dan"**: red „Crna Gora: 9 novih vijesti u posljednjih 7 dana →" (ili „nema novih vijesti"), vodi na `/vijesti?drzava=MNE`. Množina: 1 nova vijest, 2–4 nove vijesti, 5+ novih vijesti (11–14 novih).
+- Glavni fajlovi: `frontend/src/stranice/StranicaVijesti.jsx`, `frontend/src/komponente/Vijesti.jsx` (`KarticaVijesti`, `RedVijesti`, `VijestiDrzave`, `RedNovihVijesti`, `OznakaJezika`), `frontend/src/lib/vijesti.js` (datum, množina, napomena), `frontend/src/komponente/PanelDrzave.jsx`, `frontend/src/stranice/StranicaMojDan.jsx`, `frontend/src/App.jsx`, `frontend/src/App.css` (odjeljak „Vijesti").
+- Endpointi: koriste se `GET /api/vijesti` (`limit=3` za panel, `limit=1` za broj u „Moj dan": dovoljno je polje `novih_7_dana`) i `GET /api/vijesti/izvori`.
+- Odluke:
+  - Naziv države je u nominativu (iz baze), pa red u „Moj dan" glasi „Crna Gora: 9 novih vijesti…" umjesto „… za Crnu Goru" (bez padeža nema gramatičke greške).
+  - Red u „Moj dan" se učitava posebno od struje i vazduha (ne usporava ih); ako vijesti nisu dostupne, red se ne prikazuje.
+  - Emodži iz opisa izvora (📢 ✅ 💚 kod nekih crnogorskih portala) uklanjaju se pri čišćenju teksta, jer je interfejs bez emodžija (`docs/dizajn.md`).
+  - Vijesti nemaju oznaku oblasti (energija, vazduh…) jer se to za sada ne radi (vidi korak 2); umjesto oblasti, uz izvor stoje države.
+  - Oznaka jezika „CG" za crnogorski (kod `cnr`); puni naziv („na crnogorskom") je u opisu za čitač ekrana i u oblačiću.
+- Ograničenja: „prije 3 h" se računa po satu na računaru korisnika; neki izvori (EEA, Agencija) objavljuju samo datum, pa je vrijeme ponoć; grupa „Evropa" uključuje i vijesti bez ijedne države (opšte vijesti o EU).
+
+### Korak 4: provjera
+- Testovi (pytest, ukupno 269):
+  - `test_vijesti_oznacavanje.py`: prepoznavanje država (14 primjera) i lažni pogoci (14: Georgia Power, Atlanta, Australia, Brussels, Paris Agreement, Western Macedonia, malta, poljski…), crnogorski izvor bez države → Crna Gora, redosljed grupa, ponovno označavanje u bazi.
+  - `test_vijesti_obrada.py`: čišćenje HTML-a i WordPress podnožja, emodži, skraćivanje, duplikati po linku i po naslovu (i protiv vijesti u bazi), filter tema, datumi.
+  - `test_vijesti_api.py` (novo): `GET /api/vijesti` na probnoj bazi u memoriji: redosljed Crna Gora → Zapadni Balkan → Evropa i po datumu, filter po državi, `novih_7_dana`, stranice (`limit`/`offset`), država bez vijesti, 404 za nepoznatu državu.
+- U pregledaču (Chrome bez ekrana, lokalno, 76 stvarnih vijesti): „Vijesti" bez izbora → Crna Gora (26); Srbija (5); Njemačka (0, poruka i dugme „Prikaži sve države"); „Sve države" u tamnoj temi (grupe Crna Gora 26 / Zapadni Balkan 2 / Evropa 48, „Prikaži još" 30 → 60); korisnik sa izabranom Srbijom → podrazumijevano Srbija; panel Crne Gore i Njemačke; „Moj dan" za Crnu Goru (9), Srbiju (1), Njemačku (nema novih); telefon (390 px) bez vodoravnog prelivanja. Konzola bez grešaka (jedini 404 je namjerna provjera nepoznate države).
+- Za odbranu (2–3 stvari):
+  - Tok vijesti: APScheduler (na 3 h) → `osvjezi_vijesti()` → RSS (feedparser) → čišćenje i skraćivanje → duplikati → baza → označavanje po državi → `GET /api/vijesti` čita samo iz baze. Korisnik nikad ne čeka RSS izvor.
+  - Zašto „cijele riječi" i izuzeci: „Georgia" je i američka savezna država, „Austria" je dio „Australia", „malta" je i građevinski materijal. Primjeri su u testovima.
+  - Zašto samo naslov i kratak opis: autorska prava izvora; cijela vijest ostaje na sajtu izvora, a mi samo upućujemo na nju (link, izvor, datum).

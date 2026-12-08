@@ -8,6 +8,7 @@ import { KRATKI_NAZIVI, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } fr
 import GrafikTrenda from './GrafikTrenda'
 import PutDo2030, { PutRed } from './PutDo2030'
 import VremenskaMasina from './VremenskaMasina'
+import { VijestiDrzave } from './Vijesti'
 
 const NAJVISE_ZA_POREDJENJE = 2
 // Kviz je odložen do kraja projekta: dugme „Kviz o ovoj državi" se ne prikazuje (kod ostaje)
@@ -230,6 +231,8 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori }) {
         )}
 
         <OstaliPokazatelji pokazatelji={pokazatelji} put={put} izabrani={pokazatelj} naIzbor={naIzbor} />
+
+        <VijestiDrzave iso3={drzava.iso3} />
       </div>
 
       {PRIKAZI_KVIZ && (

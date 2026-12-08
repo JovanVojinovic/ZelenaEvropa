@@ -4,11 +4,11 @@ import Podnozje from './komponente/Podnozje'
 import StranicaMapa from './stranice/StranicaMapa'
 import StranicaMojDan from './stranice/StranicaMojDan'
 import StranicaUskoro from './stranice/StranicaUskoro'
+import StranicaVijesti from './stranice/StranicaVijesti'
 import './App.css'
 
 // Stranice koje još nisu napravljene: u meniju postoje, a prikazuju natpis „uskoro"
 const USKORO = [
-  { putanja: '/vijesti', natpis: 'Vijesti', naslov: 'Vijesti o Zelenoj agendi', opis: 'Naslovi i kratki opisi iz regiona i Evrope, sa linkom ka izvornom članku.' },
   { putanja: '/zagonetka', natpis: 'Zagonetka', naslov: 'Pogodi državu', opis: 'Svakog dana nova država koju pogađaš po njenim pokazateljima.' },
   { putanja: '/lekcije', natpis: 'Lekcije', naslov: 'Lekcije o Zelenoj agendi', opis: 'Pet kratkih lekcija o oblastima Zelene agende.' },
   { putanja: '/kviz', natpis: 'Kviz', naslov: 'Kviz', opis: 'Pitanja napravljena iz stvarnih podataka sa mape. Kviz je odložen do kraja projekta.' },
@@ -24,6 +24,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<StranicaMapa />} />
           <Route path="/moj-dan" element={<StranicaMojDan />} />
+          <Route path="/vijesti" element={<StranicaVijesti />} />
           {USKORO.map((s) => (
             <Route key={s.putanja} path={s.putanja} element={<StranicaUskoro key={s.putanja} {...s} />} />
           ))}

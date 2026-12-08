@@ -1596,3 +1596,216 @@ select {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ---------- Vijesti ---------- */
+.stranica-vijesti {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.stranica-vijesti .naslov-stranice {
+  padding-bottom: 8px;
+}
+.vijesti-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+  padding: 16px 20px;
+}
+.vijesti-broj {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+.vijesti-grupa h2 {
+  margin: 16px 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.vijesti-mreza {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.vijest-kartica {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+.vijest-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.vijest-meta b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.vijest-meta time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.vijest-naslov {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.vijest-naslov a {
+  color: var(--text);
+  text-decoration: none;
+}
+.vijest-naslov a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.vijest-opis {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vijest-dno {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+.vijest-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+.vijest-link:hover {
+  text-decoration: underline;
+}
+.oznaka-jezik {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.vijesti-prazno {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+}
+.vijesti-prazno p {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 640px;
+}
+.vijesti-jos {
+  display: flex;
+  justify-content: center;
+}
+.vijesti-napomena {
+  padding: 16px 20px;
+  margin-top: 8px;
+}
+.vijesti-napomena p {
+  margin: 0;
+}
+.vijesti-napomena .izvor {
+  margin-top: 8px;
+}
+/* Panel države */
+.vijesti-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.vijesti-panel-vrh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vijesti-sve {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+.vijesti-sve:hover {
+  text-decoration: underline;
+}
+.lista-vijesti-panel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.red-vijesti-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.red-vijesti-panel > a {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.red-vijesti-panel > a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.red-vijesti-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.red-vijesti-dodatak {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .vijest-kartica:hover,
+  .red-vijesti:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--senka-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vijest-kartica:hover,
+  .red-vijesti:hover {
+    transform: none;
+  }
+}
+@media (max-width: 640px) {
+  .vijesti-mreza {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vijesti-filter .polje,
+  .vijesti-filter .polje select {
+    width: 100%;
+    min-width: 0;
+  }
+  .vijest-dno {
+    flex-wrap: wrap;
+  }
+}

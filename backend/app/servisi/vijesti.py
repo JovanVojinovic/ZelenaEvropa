@@ -28,6 +28,10 @@ _RAZMACI = re.compile(r"\s+")
 _SAMO_DATUM = re.compile(r"^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\.?\s*$")
 
 
+# Emodži i slični piktogrami (npr. 📢 ✅ 💚 iz opisa crnogorskih portala): interfejs je bez emodžija (docs/dizajn.md)
+_EMODZI = re.compile("[🀀-🫿☀-➿⬀-⯿️‍]")
+
+
 def ocisti_html(tekst: str | None) -> str:
     """HTML iz RSS opisa -> običan tekst (bez oznaka, slika i entiteta), jedan red, bez WordPress podnožja."""
     if not tekst:
@@ -42,6 +46,7 @@ def ocisti_html(tekst: str | None) -> str:
             tekst = re.sub(r"<[^>]+>", " ", tekst)
     tekst = html.unescape(tekst).replace(" ", " ")
     tekst = _WORDPRESS_PODNOZJE.sub("", tekst)
+    tekst = _EMODZI.sub(" ", tekst)
     tekst = _RAZMACI.sub(" ", tekst).strip()
     return _ZAGRADA_NASTAVKA.sub("", tekst).strip()
 

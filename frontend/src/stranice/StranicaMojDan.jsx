@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, MapPin, Newspaper, Trash2 } from 'lucide-react'
+import { MapPin, Trash2 } from 'lucide-react'
 import { preuzmi } from '../api'
 import { BlokStruja, BlokUticnica } from '../komponente/MojDanStruja'
 import { BlokVazduh } from '../komponente/MojDanVazduh'
 import Pojava from '../komponente/Pojava'
+import { RedNovihVijesti } from '../komponente/Vijesti'
 import { obrisiMojePodatke, PODRAZUMIJEVANO_MJESTO, procitajMjesto, sacuvajMjesto } from '../lib/lokalno'
 
 // Podaci uživo se na serveru osvježavaju jednom na sat; stranica ih ponovo učita svakih 10 minuta
 const OSVJEZI_PRIKAZ_MS = 10 * 60 * 1000
-// Red „Nove vijesti za [državu] →" se prikazuje tek kad budu gotove vijesti (korak 6)
-const VIJESTI_SPREMNE = false
 
 const poAzbuci = (a, b) => a.naziv.localeCompare(b.naziv, 'sr-Latn')
 
@@ -177,13 +175,7 @@ export default function StranicaMojDan() {
           </>
         )}
         {!podaci && !tekuci?.greska && [0, 1, 2].map((r) => <KosturBloka key={r} red={r} />)}
-        {podaci && VIJESTI_SPREMNE && (
-          <Link to={`/vijesti?drzava=${podaci.drzava.iso3}`} className="kartica red-vijesti">
-            <Newspaper size={18} strokeWidth={2} aria-hidden="true" />
-            <span>Nove vijesti za {podaci.drzava.naziv}</span>
-            <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
-          </Link>
-        )}
+        {podaci && <RedNovihVijesti iso3={podaci.drzava.iso3} naziv={podaci.drzava.naziv} />}
         {!podaci && tekuci?.greska && (
           <div className="kartica blok-greska" role="alert">Podaci trenutno nisu dostupni. Pokušaj ponovo za nekoliko minuta.</div>
         )}

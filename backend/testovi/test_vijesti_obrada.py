@@ -135,3 +135,8 @@ def test_rss_se_cita_i_stavke_bez_linka_preskacu():
     stavke = procitaj(xml)
     assert len(stavke) == 1 and stavke[0].naslov == "Prva"
     assert stavke[0].objavljeno == datetime(2026, 12, 8, 19, 30, tzinfo=UTC)  # pretvoreno u UTC
+
+
+def test_emodzi_se_uklanjaju():
+    assert sv.ocisti_html("📢 U novom broju čitajte: ✅ Završna radionica 💚") == "U novom broju čitajte: Završna radionica"
+    assert sv.ocisti_html("„Ekolog“ – broj 40, 25 °C, CO₂") == "„Ekolog“ – broj 40, 25 °C, CO₂"  # obični znaci ostaju
