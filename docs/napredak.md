@@ -7,7 +7,7 @@
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
-| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint `/api/moj-dan` urađen (dio A); stranica je dio C; vijesti u koraku 6 |
+| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada urađen; vijesti u koraku 6 |
 | „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
@@ -470,3 +470,20 @@
   - Zašto je vazduh prikazan kružićem na glavnom gradu, a struja bojom cijele države?
   - Zašto je Crna Gora obojena iako kasni, i zašto ipak ne ulazi u prosjek EU za posljednji sat?
   - Odakle frontend dobija podatke kad korisnik otvori režim „Sada" (baza ili ENTSO-E) i koliko često se oni mijenjaju?
+
+## Stranica „Moj dan" (korak 5, dio C) – djelimično (2026-12-08)
+- Dokle se stiglo:
+  - [x] Korak 1: lokalna podešavanja (`lokalno.js`), izbor države i grada, „Obriši moje podatke"
+  - [ ] Korak 2: blok „Struja" i „Tvoja utičnica"
+  - [ ] Korak 3: blok „Vazduh"
+  - [ ] Korak 4: završna provjera u pregledaču
+- Šta radi (korak 1):
+  - Stranica `/moj-dan` (više nije „uskoro"): izbor države (samo države sa gradom na listi, abecedno) i grada (samo gradovi te države iz `/api/gradovi`; glavni grad prvi). Podrazumijevano Crna Gora / Podgorica; pri promjeni države bira se njen glavni grad.
+  - Izbor se pamti u pregledaču. **`frontend/src/lib/lokalno.js` je jedini modul koji čita i piše `localStorage`**: jedan ključ sa verzijom `ze_v1` (JSON `{drzava, grad}`; kasnije i zagonetka), sve u `try/catch`, provjera vrijednosti. Oštećen JSON, nepoznata država ili grad iz druge države → podrazumijevano (provjereno u pregledaču).
+  - Dugme **„Obriši moje podatke"** briše sve što aplikacija čuva u pregledaču (mjesto i temu) i vraća Crnu Goru / Podgoricu, bez iskačućeg prozora; ispod piše šta je obrisano.
+  - Stranica ponovo učitava `/api/moj-dan` svakih 10 minuta.
+- Glavni fajlovi: `frontend/src/lib/lokalno.js`, `frontend/src/stranice/StranicaMojDan.jsx`, `frontend/src/tema.js`, `frontend/src/App.jsx`, `frontend/src/App.css`.
+- Odluke i zašto:
+  - Tema se sada takođe čita i piše preko `lokalno.js`, ali pod svojim ključem `tema`: mala skripta u `index.html` mora da je pročita prije učitavanja aplikacije (da nema bljeska svijetle teme), a ta skripta ne može da uveze modul. To je jedino drugo mjesto koje čita `localStorage` (samo čitanje).
+  - „Obriši moje podatke" briše i temu, jer je i to podatak koji aplikacija čuva o korisniku; posle brisanja tema prati podešavanje sistema.
+  - Bez potvrde u iskačućem prozoru: brisanje je bezopasno (samo izbor grada i tema) i lako se ponovo izabere.

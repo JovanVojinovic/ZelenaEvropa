@@ -1,7 +1,7 @@
 // Svijetla/tamna tema: atribut data-theme na <html> (postavlja ga već index.html prije prikaza)
 import { useSyncExternalStore } from 'react'
+import { procitajTemu, sacuvajTemu } from './lib/lokalno'
 
-const KLJUC = 'tema'
 const slusaoci = new Set()
 
 function obavijesti() {
@@ -14,22 +14,14 @@ export function trenutnaTema() {
 
 export function postaviTemu(tema) {
   document.documentElement.dataset.theme = tema
-  try {
-    localStorage.setItem(KLJUC, tema)
-  } catch {
-    // privatni prozor ili blokiran localStorage: tema radi, samo se ne pamti
-  }
+  // ako se ne može sačuvati (privatni prozor), tema radi, samo se ne pamti
+  sacuvajTemu(tema)
   obavijesti()
 }
 
 // Dok korisnik nije sam izabrao temu, prati promjenu podešavanja sistema
 function korisnikJeIzabrao() {
-  try {
-    const t = localStorage.getItem(KLJUC)
-    return t === 'light' || t === 'dark'
-  } catch {
-    return false
-  }
+  return procitajTemu() !== null
 }
 if (typeof window !== 'undefined' && window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {

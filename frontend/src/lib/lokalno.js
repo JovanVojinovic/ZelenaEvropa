@@ -1,0 +1,76 @@
+// Jedino mjesto u aplikaciji koje čita i piše localStorage (podešavanja ostaju u pregledaču korisnika).
+// Bez naloga: na server se ništa ne čuva. Sve je u try/catch: u privatnom prozoru ili kad je
+// localStorage blokiran aplikacija radi sa podrazumijevanim vrijednostima, samo ništa ne pamti.
+
+// Jedan ključ sa verzijom: ako se oblik podataka promijeni, nova verzija dobija novi ključ (ze_v2)
+const KLJUC = 'ze_v1'
+// Tema je pod posebnim ključem jer je čita i mala skripta u index.html prije učitavanja aplikacije
+// (da nema bljeska svijetle teme), a ta skripta ne može da uveze ovaj modul.
+const KLJUC_TEME = 'tema'
+
+export const PODRAZUMIJEVANO_MJESTO = Object.freeze({ drzava: 'MNE', grad: 'Podgorica' })
+
+function procitajSve() {
+  try {
+    const tekst = localStorage.getItem(KLJUC)
+    if (!tekst) return {}
+    const podaci = JSON.parse(tekst)
+    return podaci && typeof podaci === 'object' && !Array.isArray(podaci) ? podaci : {}
+  } catch {
+    return {}
+  }
+}
+
+function dopuni(izmjene) {
+  try {
+    localStorage.setItem(KLJUC, JSON.stringify({ ...procitajSve(), ...izmjene }))
+    return true
+  } catch {
+    return false
+  }
+}
+
+const jeIso3 = (v) => typeof v === 'string' && /^[A-Z]{3}$/.test(v)
+const jeNaziv = (v) => typeof v === 'string' && v.length > 0 && v.length <= 80
+
+// Izabrana država (ISO3) i grad; neispravna ili nepostojeća vrijednost → podrazumijevano
+export function procitajMjesto() {
+  const { drzava, grad } = procitajSve()
+  if (!jeIso3(drzava)) return { ...PODRAZUMIJEVANO_MJESTO }
+  return { drzava, grad: jeNaziv(grad) ? grad : null }
+}
+
+export function sacuvajMjesto({ drzava, grad }) {
+  if (!jeIso3(drzava)) return false
+  return dopuni({ drzava, grad: jeNaziv(grad) ? grad : null })
+}
+
+// Tema: 'light', 'dark' ili null (korisnik nije birao, prati se sistem)
+export function procitajTemu() {
+  try {
+    const t = localStorage.getItem(KLJUC_TEME)
+    return t === 'light' || t === 'dark' ? t : null
+  } catch {
+    return null
+  }
+}
+
+export function sacuvajTemu(tema) {
+  try {
+    localStorage.setItem(KLJUC_TEME, tema)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// „Obriši moje podatke": briše sve što aplikacija čuva u ovom pregledaču (mjesto, tema, kasnije zagonetka)
+export function obrisiMojePodatke() {
+  try {
+    localStorage.removeItem(KLJUC)
+    localStorage.removeItem(KLJUC_TEME)
+    return true
+  } catch {
+    return false
+  }
+}

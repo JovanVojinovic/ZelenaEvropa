@@ -604,6 +604,82 @@
   height: 200px;
 }
 
+/* ---------- Moj dan ---------- */
+.izbor-mjesta {
+  padding: 16px 20px;
+}
+.izbor-polja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.polje {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.polje select {
+  min-width: 220px;
+  min-height: 42px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.dugme-obrisi {
+  margin-left: auto;
+  min-height: 42px;
+}
+.izbor-napomena {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.mjesto-naslov {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 24px 0 12px;
+  font-weight: 600;
+}
+.moj-dan-mreza {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+.blok-moj-dan {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.blok-greska {
+  padding: 16px 20px;
+  color: var(--text-muted);
+}
+.moj-dan-mreza .blok-greska {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .moj-dan-mreza {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .polje,
+  .polje select,
+  .dugme-obrisi {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+}
+
 /* ---------- Kvadrati legende, izvor ---------- */
 .kvadrat {
   width: 14px;
