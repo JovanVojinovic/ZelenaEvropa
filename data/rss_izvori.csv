@@ -1,0 +1,10 @@
+naziv,url,sajt,jezik,drzava_izvora,opsti,napomena
+Balkan Green Energy News,https://balkangreenenergynews.com/feed/,https://balkangreenenergynews.com,en,,ne,"Regionalni portal o energiji i klimi (Jugoistočna Evropa), na engleskom."
+Balkan Green Energy News (srpski),https://balkangreenenergynews.com/rs/feed/,https://balkangreenenergynews.com/rs,sr,,ne,"Isti portal, izdanje na srpskom."
+Evropska komisija (press-centar),https://ec.europa.eu/commission/presscorner/api/rss?language=en&pagesize=50,https://ec.europa.eu/commission/presscorner,en,,da,"Sva saopštenja Komisije (posljednjih 50); uzimaju se samo ona koja prođu filter tema (data/vijesti_teme.csv). Tematski feedovi Komisije (newsroom clima/ener/env) imaju uglavnom događaje i pozive, pa se ne koriste."
+Evropska agencija za životnu sredinu (EEA),https://www.eea.europa.eu/en/newsroom/news/rss.xml,https://www.eea.europa.eu,en,,ne,
+Euractiv,https://www.euractiv.com/feed/,https://www.euractiv.com,en,,da,"Opšti feed (sve teme); tematski feedovi Euractiv-a odbijaju automatske zahtjeve (HTTP 403)."
+Vijesti,https://www.vijesti.me/rss,https://www.vijesti.me,cnr,MNE,da,"Opšti crnogorski portal: samo vijesti koje prođu filter tema. Naslovi u feedu su ponekad skraćeni („…“)."
+Green Home,https://greenhome.co.me/feed/,https://www.greenhome.co.me,cnr,MNE,ne,"Crnogorska nevladina organizacija za zaštitu životne sredine."
+Agencija za zaštitu životne sredine,https://epa.org.me/feed/,https://epa.org.me,cnr,MNE,ne,"Objave čiji je naslov samo datum (pravna obavještenja o procjeni uticaja) se preskaču."
+Ozon,https://ozon.org.me/feed/,https://www.ozon.org.me,cnr,MNE,ne,"Crnogorska ekološka nevladina organizacija (Nikšić)."

@@ -1,4 +1,5 @@
-"""Osvježavanje živih podataka (struja sa ENTSO-E, NESO za Veliku Britaniju i Energinet za Dansku; vazduh sa Open-Meteo).
+"""Osvježavanje živih podataka (struja sa ENTSO-E, NESO za Veliku Britaniju i Energinet za Dansku; vazduh sa
+Open-Meteo) i vijesti (RSS).
 
 Ovo su JEDINA mjesta gdje aplikacija zove eksterne API-je za žive podatke. Funkcije su obične, pa ih
 pozivaju (vidi CLAUDE.md, pravilo 4):
@@ -22,8 +23,9 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.db import SesijaLokalna
-from app.modeli import Drzava, Grad, Osvjezavanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu
-from app.preuzimanje import energinet, entsoe, neso, openmeteo
+from app.modeli import Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest, VijestTema
+from app.preuzimanje import energinet, entsoe, neso, openmeteo, rss
+from app.servisi import vijesti as sv
 from app.servisi.struja import PREFIKS_MIKSA, POTROSNJA, VRSTE_PROGNOZE, u_satne_prosjeke
 from app.vrijeme import pocetak_sata, sada_utc, utc
 
@@ -31,6 +33,7 @@ log = logging.getLogger(__name__)
 
 STRUJA = "struja"
 VAZDUH = "vazduh"
+VIJESTI = "vijesti"
 CUVAJ_DANA = 10  # starije satne podatke brišemo (Neon baza je mala)
 DOPUNA_DANA = 7  # pri pokretanju se dopunjava najviše 7 dana unazad
 PREKLAPANJE = timedelta(hours=6)  # posljednjih 6 sati se preuzima ponovo (izvori dopunjuju i ispravljaju)
@@ -41,9 +44,12 @@ NAJVISE_NITI_ENTSOE = 5
 # očigledno ne radi, pa se preostali upiti otkazuju i pokušava se ponovo za 10 minuta.
 PREKIDAC_POSLE_GRESAKA = 6
 ZASTARJELO_POSLE = timedelta(hours=1)
+# Vijesti se osvježavaju na 3 h, pa su zastarjele tek posle 3 h
+ZASTARJELO_PO_IZVORU = {VIJESTI: timedelta(hours=3)}
+NAJVISE_NITI_RSS = 5
 NE_POKUSAVAJ_PONOVO_PRIJE = timedelta(minutes=10)  # ako izvor ne radi, ne pokušavaj pri svakom zahtjevu
 
-_brave = {STRUJA: threading.Lock(), VAZDUH: threading.Lock()}
+_brave = {STRUJA: threading.Lock(), VAZDUH: threading.Lock(), VIJESTI: threading.Lock()}
 PRIVREMENA = "privremena greška"
 OTKAZAN = "otkazan"  # upit nije poslat jer je prekidač uključen
 
@@ -390,9 +396,69 @@ def osvjezi_vazduh() -> str:
         _brave[VAZDUH].release()
 
 
+# ---------- Vijesti (RSS) ----------
+
+def osvjezi_vijesti() -> str:
+    """Preuzima sve RSS izvore iz baze (paralelno), upisuje nove vijesti i briše starije od 60 dana.
+
+    Izvor koji ne radi se bilježi u izvještaju, a ostali se ipak obrade. Ništa se ne briše ako nijedan
+    izvor ne odgovori (stare vijesti ostaju).
+    """
+    if not _brave[VIJESTI].acquire(blocking=False):
+        return "vijesti: osvježavanje već radi"
+    try:
+        sada = sada_utc()
+        _zabiljezi(VIJESTI, pocetak=sada)
+        with SesijaLokalna() as s:
+            izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
+            obrazac_teme = sv.spoji_obrasce(list(s.scalars(select(VijestTema.izraz))))
+            poznati_linkovi = set(s.scalars(select(Vijest.link)))
+            poznati_kljucevi = set(s.scalars(select(Vijest.naslov_kljuc)))
+
+        with ThreadPoolExecutor(max_workers=NAJVISE_NITI_RSS) as izvrsilac:
+            buduci = {naziv: izvrsilac.submit(rss.preuzmi, url) for naziv, url, _, _ in izvori}
+
+        novih, greske, uspjelih = {}, [], 0
+        with SesijaLokalna() as s:
+            for naziv, _, jezik, opsti in izvori:  # redom iz CSV-a: kod duplikata ostaje vijest ranijeg izvora
+                try:
+                    stavke = buduci[naziv].result()
+                except rss.GreskaRss as e:
+                    greske.append(f"{naziv}: {e}")
+                    continue
+                except Exception as e:
+                    log.exception("RSS %s nije uspio", naziv)
+                    greske.append(f"{naziv}: greška ({type(e).__name__})")
+                    continue
+                uspjelih += 1
+                redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
+                                         poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada)
+                if redovi:
+                    s.execute(insert(Vijest), redovi)
+                novih[naziv] = len(redovi)
+            if uspjelih:
+                s.execute(delete(Vijest).where(Vijest.objavljeno < sada - timedelta(days=sv.CUVAJ_DANA)))
+            s.commit()
+            ukupno = s.scalar(select(func.count()).select_from(Vijest))
+
+        izvjestaj = (f"vijesti: {uspjelih}/{len(izvori)} izvora, novih {sum(novih.values())} "
+                     f"({', '.join(f'{k} {v}' for k, v in novih.items() if v) or '-'}), ukupno {ukupno}; "
+                     f"greške ({len(greske)}): {'; '.join(greske) or '-'}; "
+                     f"trajanje {(sada_utc() - sada).total_seconds():.0f} s")
+        _zabiljezi(VIJESTI, uspjeh=sada if uspjelih else None, poruka=izvjestaj)
+        log.info(izvjestaj)
+        return izvjestaj
+    except Exception as e:
+        log.exception("Osvježavanje vijesti nije uspjelo")
+        _zabiljezi(VIJESTI, poruka=f"greška: {e}")
+        return f"vijesti: greška ({e})"
+    finally:
+        _brave[VIJESTI].release()
+
+
 # ---------- Zajedničko ----------
 
-FUNKCIJE = {STRUJA: osvjezi_struju, VAZDUH: osvjezi_vazduh}
+FUNKCIJE = {STRUJA: osvjezi_struju, VAZDUH: osvjezi_vazduh, VIJESTI: osvjezi_vijesti}
 
 
 def osvjezi_zive_podatke() -> list[str]:
@@ -417,17 +483,17 @@ def pokreni_u_pozadini(izvori: list[str]) -> list[str]:
 
 
 def treba_osvjeziti(posljednji_uspjeh: datetime | None, posljednji_pokusaj: datetime | None,
-                    sada: datetime) -> bool:
+                    sada: datetime, granica: timedelta = ZASTARJELO_POSLE) -> bool:
     """Uslov zastarjelosti: posljednje USPJEŠNO PREUZIMANJE je starije od 1 sata (ili ga nije bilo),
     a posljednji pokušaj je bio prije više od 10 minuta (izvor koji ne radi ne dobija upit pri svakom
     zahtjevu). Koliko kasne sami podaci (npr. Crna Gora ~15 h) ovdje se ne gleda."""
-    zastarjelo = posljednji_uspjeh is None or sada - posljednji_uspjeh > ZASTARJELO_POSLE
+    zastarjelo = posljednji_uspjeh is None or sada - posljednji_uspjeh > granica
     nedavno_pokusano = posljednji_pokusaj is not None and sada - posljednji_pokusaj <= NE_POKUSAVAJ_PONOVO_PRIJE
     return zastarjelo and not nedavno_pokusano
 
 
 def pokreni_ako_zastarjelo(sesija: Session) -> None:
-    """Provjera pri zahtjevu: ako je posljednje preuzimanje starije od 1 sata, pokreni osvježavanje u
+    """Provjera pri zahtjevu: ako je posljednje preuzimanje starije od 1 sata (vijesti: 3 sata), pokreni osvježavanje u
     pozadini (korisnik ne čeka; ako osvježavanje već traje, ne pokreće se ponovo)."""
     try:
         sada = sada_utc()
@@ -437,10 +503,10 @@ def pokreni_ako_zastarjelo(sesija: Session) -> None:
             r = stanje.get(izvor)
             uspjeh = utc(r.posljednji_uspjeh) if r and r.posljednji_uspjeh else None
             pokusaj = utc(r.posljednji_pokusaj) if r and r.posljednji_pokusaj else None
-            if treba_osvjeziti(uspjeh, pokusaj, sada):
+            if treba_osvjeziti(uspjeh, pokusaj, sada, ZASTARJELO_PO_IZVORU.get(izvor, ZASTARJELO_POSLE)):
                 zastarjeli.append(izvor)
         if zastarjeli:
-            log.info("Živi podaci zastarjeli (%s): osvježavanje u pozadini", ", ".join(zastarjeli))
+            log.info("Podaci zastarjeli (%s): osvježavanje u pozadini", ", ".join(zastarjeli))
             pokreni_u_pozadini(zastarjeli)
     except Exception:
         log.exception("Provjera zastarjelosti nije uspjela")

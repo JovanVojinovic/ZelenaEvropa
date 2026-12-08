@@ -9,10 +9,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada
+from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada, vijesti
 from app.config import FRONTEND_URL, OSVJEZAVANJE_U_POZADINI
 from app.db import SesijaLokalna
-from app.osvjezavanje import osvjezi_zive_podatke
+from app.osvjezavanje import osvjezi_vijesti, osvjezi_zive_podatke
 from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele
 from app.vrijeme import sada_utc
 
@@ -38,8 +38,11 @@ async def zivotni_ciklus(app: FastAPI):
         raspored = BackgroundScheduler(timezone="UTC")
         raspored.add_job(osvjezi_zive_podatke, "cron", minute=20, id="zivi_podaci", max_instances=1, coalesce=True)
         raspored.add_job(osvjezi_zive_podatke, "date", run_date=sada_utc() + timedelta(seconds=5), id="zivi_na_startu")
+        # Vijesti (RSS): na 3 sata i jednom posle pokretanja (brzo, ~10 s)
+        raspored.add_job(osvjezi_vijesti, "cron", hour="*/3", minute=40, id="vijesti", max_instances=1, coalesce=True)
+        raspored.add_job(osvjezi_vijesti, "date", run_date=sada_utc() + timedelta(seconds=10), id="vijesti_na_startu")
         raspored.start()
-        log.info("Raspored osvježavanja živih podataka pokrenut")
+        log.info("Raspored osvježavanja živih podataka i vijesti pokrenut")
     yield
     if raspored:
         raspored.shutdown(wait=False)
@@ -65,6 +68,7 @@ app.include_router(drzave.ruter)
 app.include_router(put_i_masina.ruter)
 app.include_router(sada.ruter)
 app.include_router(moj_dan.ruter)
+app.include_router(vijesti.ruter)
 app.include_router(osvjezi.ruter)
 
 

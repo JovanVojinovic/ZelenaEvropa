@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import PUTANJA_DATA
 from app.db import Baza, engine
-from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, Uredjaj
+from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Uredjaj, VijestTema
 from app.pokazatelji import POKAZATELJI, REDOSLJED_MAPE
 
 log = logging.getLogger(__name__)
@@ -62,6 +62,18 @@ def ucitaj_aqi_savjete_iz_csv() -> list[dict]:
                  aqi_do=_broj(r["aqi_do"]), savjet_opsta_populacija=r["savjet_opsta_populacija"],
                  savjet_osjetljive_grupe=r["savjet_osjetljive_grupe"], izvor=r["izvor"],
                  izvor_granica=r["izvor_granica"]) for r in _procitaj("aqi_savjeti.csv")]
+
+
+def ucitaj_rss_izvore_iz_csv() -> list[dict]:
+    """RSS izvori vijesti; kolona napomena je samo za tim (ne ide u bazu)."""
+    return [dict(naziv=r["naziv"], url=r["url"], sajt=r["sajt"], jezik=r["jezik"],
+                 drzava_izvora=r["drzava_izvora"].strip() or None, opsti=_da(r["opsti"]), redosljed=i)
+            for i, r in enumerate(_procitaj("rss_izvori.csv"))]
+
+
+def ucitaj_teme_vijesti_iz_csv() -> list[dict]:
+    """Izrazi za filter tema (vijesti iz opštih izvora)."""
+    return [dict(izraz=r["izraz"].strip()) for r in _procitaj("vijesti_teme.csv") if r["izraz"].strip()]
 
 
 def ucitaj_ciljeve_iz_csv() -> list[dict]:
@@ -137,7 +149,8 @@ def sinhronizuj_referentne_tabele(sesija: Session) -> None:
         sesija.merge(Cilj(**r))
     # Male tabele za žive podatke se upisuju iznova, da red obrisan iz CSV-a nestane i iz baze
     for model, redovi in ((Grad, ucitaj_gradove_iz_csv()), (EmisioniFaktor, ucitaj_emisione_faktore_iz_csv()),
-                          (Uredjaj, ucitaj_uredjaje_iz_csv()), (AqiSavjet, ucitaj_aqi_savjete_iz_csv())):
+                          (Uredjaj, ucitaj_uredjaje_iz_csv()), (AqiSavjet, ucitaj_aqi_savjete_iz_csv()),
+                          (RssIzvor, ucitaj_rss_izvore_iz_csv()), (VijestTema, ucitaj_teme_vijesti_iz_csv())):
         sesija.execute(delete(model))
         sesija.add_all(model(**r) for r in redovi)
     for i, p in enumerate(POKAZATELJI):

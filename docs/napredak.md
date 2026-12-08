@@ -9,7 +9,7 @@
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
-| Vijesti (RSS) | nije urađeno | |
+| Vijesti (RSS) | djelimično | korak 1 urađen: 9 RSS izvora, preuzimanje na 3 h, duplikati, filter tema za opšte portale; označavanje po državi i prikaz slijede |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
@@ -656,3 +656,34 @@
   - Crna Gora i Srbija rade („Sada" i godišnji panel; Crna Gora sa napomenom o kašnjenju ENTSO-E).
   - Konzola bez grešaka i bez neuspjelih zahtjeva na svim stranicama.
 - Ograničenja i poznati problemi: kad se aplikacija lokalno pokrene u pozadini, bez prozora terminala, uvicorn `--reload` posle izmjene koda može da ostane na „Reloading..." i nastavi da radi sa starim kodom (na Windows-u gasi stari proces signalom Ctrl+C). Tada treba ugasiti `pokreni.py` i pokrenuti ga ponovo. U običnom terminalu to radi kako treba.
+
+## Vijesti (korak 6) – djelimično (2026-12-08)
+
+### Korak 1: izvori i preuzimanje
+- Šta radi: backend preuzima vijesti iz 9 RSS feedova (bez API ključeva) na 3 sata i 10 s posle pokretanja, čuva naslov, kratak opis iz RSS-a, link, izvor, jezik i datum (nikad cijeli tekst članka), uklanja duplikate i briše vijesti starije od 60 dana.
+- Konačna lista izvora (`data/rss_izvori.csv`, provjereno 8. 12. 2026):
+  | Izvor | Feed | Jezik | Opšti (filter tema) |
+  |---|---|---|---|
+  | Balkan Green Energy News | balkangreenenergynews.com/feed/ | en | ne |
+  | Balkan Green Energy News (srpski) | balkangreenenergynews.com/rs/feed/ | sr | ne |
+  | Evropska komisija (press-centar) | ec.europa.eu/commission/presscorner/api/rss?language=en&pagesize=50 | en | da |
+  | Evropska agencija za životnu sredinu (EEA) | eea.europa.eu/en/newsroom/news/rss.xml | en | ne |
+  | Euractiv | euractiv.com/feed/ | en | da |
+  | Vijesti (Crna Gora) | vijesti.me/rss | cnr | da |
+  | Green Home (Crna Gora) | greenhome.co.me/feed/ | cnr | ne |
+  | Agencija za zaštitu životne sredine (Crna Gora) | epa.org.me/feed/ | cnr | ne |
+  | Ozon (Crna Gora) | ozon.org.me/feed/ | cnr | ne |
+- Provjereno, a ne koristi se: **Energetska zajednica** (nema RSS feed; na sajtu nema ni oznake za feed), **Euractiv tematski feedovi** (HTTP 403 za automatske zahtjeve; opšti feed radi), **tematski feedovi Komisije** `ec.europa.eu/newsroom/clima|ener|env/feed` (rade, ali su uglavnom događaji, pozivi i objave sa LinkedIn-a), stranice Komisije za klimu/energiju/okolinu (HTTP 403), **CdM** (HTTP 403), **RTCG** (`rtcg.me/rss.html` je TV i radio program, ne vijesti), Portal Analitika (prazan feed).
+- Prvo preuzimanje (lokalno): 9/9 izvora, 76 vijesti, 4 s.
+- Glavni fajlovi: `data/rss_izvori.csv`, `data/vijesti_teme.csv`, `backend/app/preuzimanje/rss.py`, `backend/app/servisi/vijesti.py` (čišćenje, duplikati, filter tema, pretraga izraza), `backend/app/osvjezavanje.py` (`osvjezi_vijesti`), `backend/app/api/vijesti.py`, `backend/app/modeli.py` (`RssIzvor`, `VijestTema`, `Vijest`), `backend/app/main.py` (raspored), `backend/app/api/osvjezi.py` (`?sta=vijesti`).
+- Endpointi: `GET /api/vijesti` (lista od najnovije, `limit`, `offset`; ukupno, broj u posljednjih 7 dana, vrijeme ažuriranja, napomena), `GET /api/vijesti/izvori`; `POST /api/osvjezi?sta=vijesti`; `GET /api/sada/stanje` sada prikazuje i vijesti.
+- Odluke:
+  - Isti princip kao živi podaci: `osvjezi_vijesti()` ima svoju bravu (ne pokreće se dvaput), poziva je APScheduler (na 3 h, u :40, i 10 s posle pokretanja), `POST /api/osvjezi?sta=vijesti` i provjera zastarjelosti (vijesti su zastarjele posle **3 h**, živi podaci posle 1 h). Endpointi čitaju samo iz baze.
+  - Feedovi se preuzimaju paralelno (5 niti, rok 20 s po feedu). Izvor koji ne radi se upiše u izvještaj, a ostali se obrade; ako nijedan ne odgovori, ništa se ne briše.
+  - **Opšti portali** (Vijesti, Euractiv, press-centar Komisije) prolaze kroz filter tema (`data/vijesti_teme.csv`). Izbjegnute su riječi sa dva značenja: „emisija" (i TV emisija), „vjetar" (vremenska prognoza), „klima" (i klima-uređaj), „struja" (i politička struja), „Pljevlja" (sve vijesti iz Pljevalja); umjesto njih `klimatsk*`, `vjetroelektran*`, `TE Pljevlj*` i slično.
+  - Pravila za izraze (teme i, u koraku 2, države): cijele riječi; `*` na kraju = bilo koji nastavak (padeži); izraz koji počinje velikim slovom traži se tačno tako (`Malta` ≠ „malta", `EPS` ≠ „eps"), izraz malim slovima bez obzira na veličinu slova.
+  - **Duplikati:** isti link (bez `utm_` parametara, sidra i kose crte na kraju) ili isti naslov (bez velikih slova, dijakritika i interpunkcije), iz bilo kog izvora i u odnosu na sve vijesti u bazi. Kod duplikata ostaje vijest izvora koji je ranije u CSV-u.
+  - Opis: HTML se uklanja (lxml), uklanja se WordPress dodatak „The post … appeared first on …" i „[…]"; u bazi do 1000 znakova (za označavanje po državi), u odgovoru skraćen na ~200 znakova na granici riječi. Opis isti kao naslov se ne prikazuje.
+  - Objave Agencije za zaštitu životne sredine čiji je naslov samo datum (pravna obavještenja o procjeni uticaja) se preskaču. Vijest bez datuma dobija vrijeme preuzimanja; datum iz budućnosti se svodi na sada.
+  - Klijent se predstavlja pošteno („ZelenaEvropa/1.0 (studentski projekat; RSS citac)"), bez lažnog predstavljanja kao pregledač; zato se ne koriste feedovi koji takve zahtjeve odbijaju.
+- Ograničenja: Vijesti.me u feedu ponekad skraćuje naslove („…"); feed opšteg portala daje samo posljednjih 30 vijesti, pa između dva preuzimanja (3 h) neka vijest može promaći; filter tema radi po ključnim riječima i nije savršen.

@@ -15,18 +15,19 @@ class StaOsvjeziti(str, Enum):
     zivi = "zivi"
     struja = "struja"
     vazduh = "vazduh"
+    vijesti = "vijesti"
 
 
 @ruter.post(
     "/osvjezi",
     response_model=OsvjeziOdgovor,
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Pokreni osvježavanje živih podataka",
+    summary="Pokreni osvježavanje živih podataka ili vijesti",
     description="Zaštićeno zaglavljem `X-Osvjezi-Kljuc` (vrijednost `OSVJEZI_KLJUC` iz .env). Osvježavanje se pokreće "
                 "u pozadini i odgovor stiže odmah (202). Ako osvježavanje istog izvora već radi, ne pokreće se ponovo.",
     responses={403: {"description": "Pogrešan ili nedostaje ključ"}},
 )
-def osvjezi(sta: StaOsvjeziti = Query(StaOsvjeziti.zivi, description="zivi = struja i vazduh"),
+def osvjezi(sta: StaOsvjeziti = Query(StaOsvjeziti.zivi, description="zivi = struja i vazduh; vijesti = RSS"),
             x_osvjezi_kljuc: str = Header("", description="Ključ za osvježavanje")):
     if not OSVJEZI_KLJUC or not hmac.compare_digest(x_osvjezi_kljuc.encode(), OSVJEZI_KLJUC.encode()):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Pogrešan ključ za osvježavanje")

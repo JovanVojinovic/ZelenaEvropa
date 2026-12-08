@@ -6,12 +6,13 @@ pala pri upisu (tako je bilo sa vrsta_cilja = "nacionalni_doprinos_NECP" u VARCH
 import pytest
 
 from app import referentni_podaci as r
-from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, Uredjaj
+from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Uredjaj, VijestTema
 
 TABELE = [
     (Drzava, r.ucitaj_drzave_iz_csv), (Cilj, r.ucitaj_ciljeve_iz_csv), (Grad, r.ucitaj_gradove_iz_csv),
     (EmisioniFaktor, r.ucitaj_emisione_faktore_iz_csv), (Uredjaj, r.ucitaj_uredjaje_iz_csv),
     (AqiSavjet, r.ucitaj_aqi_savjete_iz_csv), (Pokazatelj, lambda: r.POKAZATELJI),
+    (RssIzvor, r.ucitaj_rss_izvore_iz_csv), (VijestTema, r.ucitaj_teme_vijesti_iz_csv),
 ]
 
 

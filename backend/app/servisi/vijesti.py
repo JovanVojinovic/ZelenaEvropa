@@ -1,0 +1,154 @@
+"""Obrada vijesti iz RSS-a: čišćenje teksta, duplikati, filter tema i pretraga izraza.
+
+Pravila za izraze (data/vijesti_teme.csv, data/vijesti_kljucne_rijeci.csv):
+  - traže se CIJELE riječi („Serbia" ne pogađa „Serbian", „Austria" ne pogađa „Australia");
+  - `*` na kraju riječi = bilo koji nastavak („Pljevlj*" -> Pljevlja, Pljevljima; „Serbian*" -> Serbians);
+  - izraz od više riječi: riječi redom, razmak između njih može biti bilo koji („Crn* Gor*" -> Crnoj Gori);
+  - izraz koji počinje VELIKIM slovom traži se tačno tako („Malta" ne pogađa „malta" = građevinski
+    materijal, „EPS" ne pogađa „eps"); izraz malim slovima traži se bez obzira na veličinu slova.
+"""
+import html
+import re
+import unicodedata
+from datetime import datetime, timedelta
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import lxml.html
+
+DUZINA_OPISA = 200  # znakova u prikazu
+NAJVISE_OPISA = 1000  # znakova u bazi (dovoljno za označavanje; prikazuje se samo početak)
+CUVAJ_DANA = 60
+
+# WordPress na kraj opisa dodaje „The post <naslov> appeared first on <sajt>." (i bez razmaka ispred)
+_WORDPRESS_PODNOZJE = re.compile(r"\s*The post\b.*?\bappeared first on\b.*$", re.DOTALL)
+# „[…]" ili „[...]" na kraju skraćenog opisa
+_ZAGRADA_NASTAVKA = re.compile(r"\s*\[(?:…|\.\.\.|&hellip;)\]\s*$")
+_RAZMACI = re.compile(r"\s+")
+# Naslov koji je samo datum (npr. „08.12.2026." na sajtu Agencije za zaštitu životne sredine: pravna obavještenja)
+_SAMO_DATUM = re.compile(r"^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\.?\s*$")
+
+
+def ocisti_html(tekst: str | None) -> str:
+    """HTML iz RSS opisa -> običan tekst (bez oznaka, slika i entiteta), jedan red, bez WordPress podnožja."""
+    if not tekst:
+        return ""
+    if "<" in tekst:
+        try:
+            dokument = lxml.html.fragment_fromstring(tekst, create_parent="div")
+            for el in dokument.iter("script", "style"):
+                el.drop_tree()
+            tekst = dokument.text_content()
+        except Exception:  # neispravan HTML: grubo uklanjanje oznaka
+            tekst = re.sub(r"<[^>]+>", " ", tekst)
+    tekst = html.unescape(tekst).replace(" ", " ")
+    tekst = _WORDPRESS_PODNOZJE.sub("", tekst)
+    tekst = _RAZMACI.sub(" ", tekst).strip()
+    return _ZAGRADA_NASTAVKA.sub("", tekst).strip()
+
+
+def skrati(tekst: str, duzina: int = DUZINA_OPISA) -> str:
+    """Skraćuje na granici riječi i dodaje „…" (tekst do `duzina` znakova ostaje isti)."""
+    if len(tekst) <= duzina:
+        return tekst
+    rez = tekst[:duzina]
+    if " " in rez:
+        rez = rez[: rez.rfind(" ")]
+    return rez.rstrip(" ,;:.-–—") + "…"
+
+
+def naslov_je_datum(naslov: str) -> bool:
+    return bool(_SAMO_DATUM.match(naslov))
+
+
+def kljuc_naslova(naslov: str) -> str:
+    """Naslov za poređenje duplikata: mala slova, bez dijakritika i interpunkcije, jedan razmak."""
+    tekst = naslov.lower().replace("đ", "dj")
+    tekst = "".join(z for z in unicodedata.normalize("NFKD", tekst) if not unicodedata.combining(z))
+    tekst = re.sub(r"[^\w\s]", " ", tekst)
+    return _RAZMACI.sub(" ", tekst).strip()
+
+
+def ocisti_link(link: str) -> str:
+    """Link bez utm_ parametara (praćenje kampanja), bez sidra (#...) i bez kose crte na kraju putanje."""
+    dijelovi = urlsplit(link.strip())
+    upit = urlencode([(k, v) for k, v in parse_qsl(dijelovi.query, keep_blank_values=True)
+                      if not k.lower().startswith("utm_")])
+    putanja = dijelovi.path.rstrip("/") or "/"
+    return urlunsplit((dijelovi.scheme, dijelovi.netloc.lower(), putanja, upit, ""))
+
+
+def datum_objave(objavljeno: datetime | None, sada: datetime) -> datetime:
+    """Vijest bez datuma dobija vrijeme preuzimanja; datum iz budućnosti (greška u feedu) se svodi na sada."""
+    if objavljeno is None or objavljeno > sada + timedelta(hours=1):
+        return sada
+    return objavljeno
+
+
+# ---------- Pretraga izraza ----------
+
+def _priprema_teksta(tekst: str) -> str:
+    """Ujednačava apostrofe i razmake prije pretrage („Georgia’s" = „Georgia's")."""
+    return tekst.replace("’", "'").replace(" ", " ")
+
+
+def obrazac(izraz: str) -> str:
+    """Izraz iz CSV-a -> regularni izraz (vidi pravila na vrhu modula)."""
+    rijeci = []
+    for rijec in izraz.split():
+        if rijec.endswith("*"):
+            rijeci.append(re.escape(rijec[:-1]) + r"\w*")
+        else:
+            rijeci.append(re.escape(rijec))
+    jezgro = r"\s+".join(rijeci)
+    tacno = izraz[:1].isupper()
+    return rf"(?<!\w){jezgro}(?!\w)" if tacno else rf"(?i:(?<!\w){jezgro}(?!\w))"
+
+
+def spoji_obrasce(izrazi: list[str]) -> re.Pattern | None:
+    """Više izraza -> jedan regularni izraz (pogodak = bilo koji izraz). Prazna lista -> None."""
+    izrazi = [i.strip() for i in izrazi if i and i.strip()]
+    if not izrazi:
+        return None
+    return re.compile("|".join(obrazac(i) for i in izrazi))
+
+
+def sadrzi(obrazac_teme: re.Pattern | None, tekst: str) -> bool:
+    return bool(obrazac_teme and obrazac_teme.search(_priprema_teksta(tekst)))
+
+
+# ---------- Nove vijesti iz jednog feeda ----------
+
+def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
+                 poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime) -> list[dict]:
+    """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
+
+    Preskače se: naslov koji je samo datum, vijest starija od 60 dana, vijest iz opšteg izvora koja ne
+    prođe filter tema, i duplikat (isti link bez utm_ parametara ILI isti naslov bez velikih slova,
+    dijakritika i interpunkcije, iz bilo kog izvora). `poznati_*` se dopunjavaju, pa se duplikati
+    prepoznaju i unutar istog osvježavanja.
+    """
+    granica = sada - timedelta(days=CUVAJ_DANA)
+    redovi = []
+    for s in stavke:
+        naslov = ocisti_html(s.naslov)
+        if not naslov or naslov_je_datum(naslov):
+            continue
+        link = ocisti_link(s.link)
+        if len(link) > 1000:
+            continue
+        objavljeno = datum_objave(s.objavljeno, sada)
+        if objavljeno < granica:
+            continue
+        opis = ocisti_html(s.opis)
+        if opis == naslov:  # neki feedovi ponavljaju naslov kao opis
+            opis = ""
+        if opsti and not sadrzi(obrazac_teme, f"{naslov} {opis}"):
+            continue
+        kljuc = kljuc_naslova(naslov)[:500]
+        if link in poznati_linkovi or kljuc in poznati_kljucevi:
+            continue
+        poznati_linkovi.add(link)
+        poznati_kljucevi.add(kljuc)
+        redovi.append(dict(link=link, naslov=naslov[:500], naslov_kljuc=kljuc, opis=opis[:NAJVISE_OPISA],
+                           izvor=izvor, jezik=jezik, objavljeno=objavljeno, preuzeto=sada))
+    return redovi

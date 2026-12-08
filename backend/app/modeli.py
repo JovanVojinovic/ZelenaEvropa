@@ -186,3 +186,43 @@ class Osvjezavanje(Baza):
     posljednji_pokusaj: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     posljednji_uspjeh: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     poruka: Mapped[str] = mapped_column(String(1024), default="")
+
+
+# ---------- Vijesti (RSS; čuva se ~60 dana) ----------
+
+class RssIzvor(Baza):
+    """RSS izvor vijesti (data/rss_izvori.csv). opsti = True: uzimaju se samo vijesti koje prođu filter tema."""
+    __tablename__ = "rss_izvori"
+
+    naziv: Mapped[str] = mapped_column(String(100), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+    sajt: Mapped[str] = mapped_column(String(200))
+    jezik: Mapped[str] = mapped_column(String(8))  # en / sr / cnr
+    # Država izvora (npr. MNE za crnogorske portale); vijest bez pogođene države dobija nju. Prazno = regionalni/EU
+    drzava_izvora: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    opsti: Mapped[bool] = mapped_column(Boolean)
+    redosljed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class VijestTema(Baza):
+    """Izraz za filter tema (data/vijesti_teme.csv): vijest iz opšteg izvora mora sadržati bar jedan."""
+    __tablename__ = "vijesti_teme"
+
+    izraz: Mapped[str] = mapped_column(String(100), primary_key=True)
+
+
+class Vijest(Baza):
+    """Vijest iz RSS-a: samo naslov, kratak opis, link, izvor i datum (nikad cijeli tekst članka)."""
+    __tablename__ = "vijesti"
+    __table_args__ = (Index("ix_vijesti_objavljeno", "objavljeno"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    link: Mapped[str] = mapped_column(String(1000), unique=True)  # bez utm_ parametara
+    naslov: Mapped[str] = mapped_column(String(500))
+    # Naslov bez velikih slova, dijakritika i interpunkcije: za prepoznavanje duplikata
+    naslov_kljuc: Mapped[str] = mapped_column(String(500), index=True)
+    opis: Mapped[str] = mapped_column(String(1000))  # očišćen od HTML-a; prikazuje se skraćen na ~200 znakova
+    izvor: Mapped[str] = mapped_column(String(100))  # RssIzvor.naziv
+    jezik: Mapped[str] = mapped_column(String(8))
+    objavljeno: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+    preuzeto: Mapped[datetime] = mapped_column(DateTime(timezone=True))

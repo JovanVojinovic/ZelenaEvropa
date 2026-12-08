@@ -266,8 +266,8 @@ def gradovi(drzava: str | None = Query(None, description="ISO3 kod države"), se
 @ruter.get(
     "/sada/stanje",
     response_model=list[StanjeOsvjezavanjaOdgovor],
-    summary="Stanje osvježavanja živih podataka",
-    description="Za svaki izvor (struja, vazduh): posljednji pokušaj, posljednje uspješno preuzimanje, kratak izvještaj, "
+    summary="Stanje osvježavanja živih podataka i vijesti",
+    description="Za svaki izvor (struja, vazduh, vijesti): posljednji pokušaj, posljednje uspješno preuzimanje, kratak izvještaj, "
                 "da li osvježavanje upravo traje (`u_toku`) i da li je posljednji završeni pokušaj uspio (`uspjesno`).",
 )
 def stanje(sesija: Session = Depends(daj_sesiju)):

@@ -411,3 +411,35 @@ class StanjeOsvjezavanjaOdgovor(BaseModel):
 class OsvjeziOdgovor(BaseModel):
     pokrenuto: list[str] = Field(description="Izvori za koje je osvježavanje pokrenuto u pozadini")
     vec_radi: list[str] = Field(description="Izvori koji se već osvježavaju")
+
+
+# ---------- Vijesti ----------
+
+class IzvorVijestiOdgovor(BaseModel):
+    naziv: str
+    sajt: str = Field(description="Adresa sajta izvora")
+    jezik: str = Field(description="en = engleski, sr = srpski, cnr = crnogorski")
+    drzava_izvora: str | None = Field(description="ISO3 države izvora (npr. MNE); prazno za regionalne i evropske izvore")
+    opsti: bool = Field(description="Opšti portal: uzimaju se samo vijesti koje prođu filter tema")
+
+
+class VijestOdgovor(BaseModel):
+    id: int
+    naslov: str
+    opis: str = Field(description="Kratak opis iz RSS-a, očišćen od HTML-a i skraćen na ~200 znakova")
+    link: str = Field(description="Link ka originalnom članku (cijela vijest je samo na sajtu izvora)")
+    izvor: str
+    jezik: str
+    objavljeno: datetime = Field(description="Vrijeme objave (UTC)")
+    drzave: list[str] = Field(default_factory=list, description="ISO3 država koje vijest pominje (ključne riječi)")
+    grupa: str = Field("evropa", description="crna_gora / zapadni_balkan / evropa: grupa za redosljed")
+
+
+class VijestiOdgovor(BaseModel):
+    drzava: str | None = Field(description="ISO3 izabrane države; None = sve države")
+    naziv_drzave: str | None
+    vijesti: list[VijestOdgovor]
+    ukupno: int = Field(description="Ukupan broj vijesti za filter (za „Prikaži još“)")
+    novih_7_dana: int = Field(description="Broj vijesti objavljenih u posljednjih 7 dana (za filter)")
+    azurirano: datetime | None = Field(description="Kad su vijesti posljednji put uspješno preuzete (UTC)")
+    napomena: str
