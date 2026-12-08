@@ -44,7 +44,9 @@ cd ..
 ```
 
 Uvoz godišnjih podataka ponovi kad želiš svježe podatke (izvori se ažuriraju nekoliko puta godišnje).
-Za Neon bazu: u `.env` privremeno upiši Neon `DATABASE_URL` i pokreni istu skriptu.
+Za Neon bazu se `DATABASE_URL` ne mijenja: pokreni istu skriptu sa `--neon` (`python skripte\uvoz_godisnjih.py --neon`), a ona sama uzme `NEON_DATABASE_URL_DIRECT` iz `.env` (vidi „Hosting" ispod).
+
+Lokalna baza je uvijek `zelena_evropa.db` u korijenu projekta. Relativna putanja iz `.env` (`sqlite:///./zelena_evropa.db`) računa se od korijena, a ne od foldera iz kog se pokreće komanda, pa `pokreni.py`, uvoz i skripte koriste istu bazu bez obzira da li ih pokrećeš iz korijena ili iz `backend\`.
 
 Ako PowerShell ne dozvoljava aktivaciju (`Activate.ps1 cannot be loaded`), jednom pokreni:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
