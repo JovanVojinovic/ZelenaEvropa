@@ -87,6 +87,13 @@ export default function StranicaMojDan() {
   // Odgovor se pamti sa ključem (država|grad), pa se „učitava" izvodi iz toga, bez dodatnog stanja
   const [odgovor, setOdgovor] = useState(null)
   const [osvjezavanje, setOsvjezavanje] = useState(0)
+  const [sporo, setSporo] = useState(false)
+
+  // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje (kao na mapi)
+  useEffect(() => {
+    const tajmer = setTimeout(() => setSporo(true), 4000)
+    return () => clearTimeout(tajmer)
+  }, [])
 
   useEffect(() => {
     let aktivno = true
@@ -145,6 +152,9 @@ export default function StranicaMojDan() {
         </p>
       </Pojava>
 
+      {sporo && !podaci && !greskaListe && !tekuci?.greska && (
+        <p className="poruka" role="status">Server se pokreće, prvo učitavanje može trajati do jednog minuta…</p>
+      )}
       {greskaListe && (
         <div className="kartica blok-greska" role="alert">Podaci trenutno nisu dostupni. Pokušaj ponovo za nekoliko minuta.</div>
       )}
