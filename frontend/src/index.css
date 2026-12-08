@@ -47,6 +47,10 @@
   --tekst-losije: #b42318;
   --bolje-soft: #e8f0fa;
   --losije-soft: #fdecea;
+  /* „Blizu cilja" (Put do 2030): žuto-narandžasta, provjerena prema ostalim bojama statusa za daltoniste */
+  --mapa-blizu: #f2c94c;
+  --tekst-upozorenje: #7a4f00;
+  --upozorenje-soft: #fdf3d8;
 
   /* Grafik: serije u fiksnom redosljedu (provjerene za daltoniste), prosjek EU neutralno */
   --serija-1: #2a78d6;
@@ -99,6 +103,9 @@
   --tekst-losije: #f28b82;
   --bolje-soft: #14243a;
   --losije-soft: #3a1c1c;
+  --mapa-blizu: #f2c94c;
+  --tekst-upozorenje: #f2c94c;
+  --upozorenje-soft: #33290f;
 
   --serija-1: #3987e5;
   --serija-2: #d95926;

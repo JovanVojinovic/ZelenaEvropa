@@ -2,7 +2,7 @@ import { formatirajBroj } from '../formati'
 import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 
 // Redosljed u tabeli: prvo države koje su najbliže cilju po statusu
-const REDOSLJED = ['ispunila', 'na_putu', 'kasni', 'nazaduje', 'premalo_podataka', 'nema_podatka', 'nema_cilja']
+const REDOSLJED = ['ispunila', 'na_putu', 'blizu_cilja', 'kasni', 'nazaduje', 'premalo_podataka', 'nema_podatka', 'nema_cilja']
 
 export default function TabelaPuta({ podaci, naKlik }) {
   const redovi = [...podaci.drzave].sort((a, b) =>

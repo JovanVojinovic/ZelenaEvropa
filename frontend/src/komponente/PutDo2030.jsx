@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Line } from 'react-chartjs-2'
-import { CircleCheck, CircleHelp, ExternalLink, Minus, TrendingDown, TrendingUp, Clock } from 'lucide-react'
+import { CircleCheck, CircleHelp, Clock, ExternalLink, Minus, Target, TrendingDown, TrendingUp } from 'lucide-react'
 import { preuzmi } from '../api'
 import { formatirajBroj, formatirajPp } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
@@ -8,7 +8,7 @@ import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 import { cssBoja, useTema } from '../tema'
 
 const IKONE = {
-  ispunila: CircleCheck, na_putu: TrendingUp, kasni: Clock, nazaduje: TrendingDown,
+  ispunila: CircleCheck, na_putu: TrendingUp, blizu_cilja: Target, kasni: Clock, nazaduje: TrendingDown,
   nema_cilja: Minus, premalo_podataka: CircleHelp, nema_podatka: CircleHelp,
 }
 
@@ -69,6 +69,8 @@ function Procjena({ put }) {
     <p>
       <span className="oznaka-procjena">procjena</span> Ako se tempo nastavi, {put.cilj.godina}. udio bi bio
       oko <strong>{formatirajBroj(put.procjena_cilj_godina, '%')}</strong>
+      {put.procjena_cilj_godina < put.cilj.vrijednost
+        && <> ({formatirajPp(put.cilj.vrijednost - put.procjena_cilj_godina)} ispod cilja)</>}
       {put.godina_dostizanja
         ? <>, a cilj bi se dostigao oko <strong>{put.godina_dostizanja}.</strong></>
         : <>, a cilj se ovim tempom ne dostiže ni do 2100.</>}

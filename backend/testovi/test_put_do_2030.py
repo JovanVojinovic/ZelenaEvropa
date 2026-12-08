@@ -2,7 +2,8 @@
 import pytest
 
 from app.servisi.put_do_2030 import (
-    ISPUNILA, KASNI, NA_PUTU, NAZADUJE, PREMALO_PODATAKA, izracunaj_put, linearni_trend,
+    BLIZU_CILJA, GRANICA_BLIZU_PP, ISPUNILA, KASNI, NA_PUTU, NAZADUJE, PREMALO_PODATAKA, izracunaj_put,
+    linearni_trend, odredi_status,
 )
 
 
@@ -35,6 +36,31 @@ def test_kasni():
     assert r.procjena_cilj_godina == pytest.approx(38.0)
     assert r.potreban_tempo == pytest.approx(1.5)
     assert r.godina_dostizanja == 2044  # 30 + 0,5·(g − 2014) ≥ 45 → g = 2044
+
+
+def test_granica_blizu_je_3_pp():
+    assert GRANICA_BLIZU_PP == 3.0
+
+
+def test_blizu_cilja_tacno_na_granici():
+    # procjena za 2030. = 38,0; cilj 41,0 → 3,0 p.p. ispod → još „blizu cilja"
+    r = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=41.0)
+    assert r.procjena_cilj_godina == pytest.approx(38.0)
+    assert r.status == BLIZU_CILJA
+
+
+def test_kasni_malo_preko_granice():
+    # procjena 38,0; cilj 41,2 → 3,2 p.p. ispod → „kasni"
+    assert izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=41.2).status == KASNI
+
+
+def test_redosljed_statusa():
+    # nazaduje ima prednost i kad je procjena blizu cilja
+    assert odredi_status(posljednja=39.0, cilj=40.0, nagib=-0.1, procjena=38.5) == NAZADUJE
+    assert odredi_status(posljednja=35.0, cilj=40.0, nagib=0.5, procjena=40.0) == NA_PUTU
+    assert odredi_status(posljednja=35.0, cilj=40.0, nagib=0.3, procjena=37.5) == BLIZU_CILJA
+    assert odredi_status(posljednja=35.0, cilj=40.0, nagib=0.1, procjena=36.0) == KASNI
+    assert odredi_status(posljednja=40.0, cilj=40.0, nagib=-1.0, procjena=30.0) == ISPUNILA
 
 
 def test_nazaduje():

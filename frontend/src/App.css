@@ -690,6 +690,10 @@ select {
   background: var(--losije-soft);
   color: var(--tekst-losije);
 }
+.oznaka-upozorenje {
+  background: var(--upozorenje-soft);
+  color: var(--tekst-upozorenje);
+}
 .oznaka-neutralno {
   background: var(--surface);
   color: var(--text-muted);

@@ -21,6 +21,9 @@ export default function LegendaPuta({ podaci }) {
         ))}
       </ul>
       <p className="izvor">
+        „Blizu cilja": procjena za 2030. je najviše {formatirajBroj(podaci.granica_blizu_pp)} p.p. ispod cilja;
+        „kasni": više od {formatirajBroj(podaci.granica_blizu_pp)} p.p. ispod cilja.
+        <br />
         {podaci.pretpostavka}
         <br />
         Ciljevi: Zapadni Balkan, Ukrajina, Moldavija i Gruzija imaju obavezujući cilj u okviru Energetske zajednice

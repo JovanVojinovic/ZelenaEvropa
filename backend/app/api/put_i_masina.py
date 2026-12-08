@@ -18,7 +18,7 @@ from app.api.sheme import (
 from app.db import daj_sesiju
 from app.modeli import Cilj, Drzava, GodisnjaVrijednost
 from app.pokazatelji import EU_KOD
-from app.servisi.put_do_2030 import NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put
+from app.servisi.put_do_2030 import GRANICA_BLIZU_PP, NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put
 from app.servisi.vremenska_masina import vremenska_masina
 
 ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremenska mašina"])
@@ -128,8 +128,8 @@ def put_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
     "/put-do-2030",
     response_model=PutDo2030MapaOdgovor,
     summary="Put do 2030 za sve države (za bojenje mape)",
-    description="Status svake države prema cilju za 2030: ispunila / na_putu / kasni / nazaduje / "
-                "premalo_podataka / nema_cilja / nema_podatka.",
+    description="Status svake države prema cilju za 2030: ispunila / na_putu / blizu_cilja / kasni / nazaduje / "
+                "premalo_podataka / nema_cilja / nema_podatka. `granica_blizu_pp` je granica za „blizu cilja\".",
 )
 def put_svih(sesija: Session = Depends(daj_sesiju)):
     p = nadji_pokazatelj(sesija, POKAZATELJ_CILJA)
@@ -148,7 +148,8 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
             cilj=cilj.ciljna_vrijednost if cilj else None, vrsta_cilja=cilj.vrsta_cilja if cilj else None,
         ))
     return PutDo2030MapaOdgovor(pokazatelj=PokazateljOdgovor.model_validate(p, from_attributes=True),
-                                drzave=rezultat, pretpostavka=PRETPOSTAVKA, eu=poredjenje_eu(serije, ciljevi))
+                                drzave=rezultat, pretpostavka=PRETPOSTAVKA, eu=poredjenje_eu(serije, ciljevi),
+                                granica_blizu_pp=GRANICA_BLIZU_PP)
 
 
 @ruter.get(

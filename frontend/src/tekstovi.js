@@ -3,7 +3,8 @@
 export const STATUSI_PUTA = {
   ispunila: { naziv: 'ispunila cilj', ton: 'bolje', boja: '--mapa-k1', opis: 'Udio je već na cilju ili iznad njega.' },
   na_putu: { naziv: 'na putu', ton: 'bolje', boja: '--mapa-k2', opis: 'Ako se tempo nastavi, cilj se dostiže do 2030.' },
-  kasni: { naziv: 'kasni', ton: 'losije', boja: '--mapa-k4', opis: 'Udio raste, ali presporo za cilj do 2030.' },
+  blizu_cilja: { naziv: 'blizu cilja', ton: 'upozorenje', boja: '--mapa-blizu', opis: 'Ako se tempo nastavi, 2030. udio će biti malo ispod cilja.' },
+  kasni: { naziv: 'kasni', ton: 'losije', boja: '--mapa-k4', opis: 'Udio raste, ali presporo: 2030. će biti daleko ispod cilja.' },
   nazaduje: { naziv: 'nazaduje', ton: 'losije', boja: '--mapa-k5', opis: 'Udio u posljednjih 10 godina opada.' },
   nema_cilja: { naziv: 'nema cilja', ton: 'neutralno', boja: '--mapa-k3', opis: 'Nema obavezujući cilj u okviru EU ili Energetske zajednice.' },
   premalo_podataka: { naziv: 'premalo podataka', ton: 'neutralno', boja: null, opis: 'Manje od 5 godina podataka, tempo se ne računa.' },

@@ -84,7 +84,7 @@ Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dn
   - članice EU se porede sa svojim **nacionalnim doprinosom** zajedničkom cilju EU iz konačnih NECP planova (indikativno; COM(2025) 274 final, Aneks, Tabela 3), u `data/ciljevi.csv` kao `nacionalni_doprinos_NECP`; **zajednički cilj EU od 42,5%** (Direktiva (EU) 2023/2413, RED III) se prikazuje kao poređenje za prosjek EU27;
   - države bez obavezujućeg cilja (npr. Švajcarska, Norveška, UK): „nema cilj u okviru EU/Energetske zajednice".
 - Prikaz u panelu države: trenutna vrijednost i godina, cilj, preostala razlika (p.p.), **potreban tempo** naspram **stvarnog tempa**, **procijenjena godina dostizanja cilja**, grafik (stvarne vrijednosti, trend produžen do 2030, horizontalna linija cilja).
-- Status: **ispunila cilj / na putu / kasni / nazaduje**. Novi režim bojenja mape prema statusu.
+- Status: **ispunila cilj / na putu / blizu cilja (procjena za 2030. najviše 3 p.p. ispod cilja) / kasni / nazaduje**. Novi režim bojenja mape prema statusu.
 - Sve procjene označene (pretpostavka: tempo ostaje kao posljednjih 10 godina).
 - Proširenje: isti princip za stopu reciklaže (EU cilj 60% do 2030).
 

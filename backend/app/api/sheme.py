@@ -98,7 +98,7 @@ class PutDo2030Odgovor(BaseModel):
     iso3: str
     naziv: str
     pokazatelj: PokazateljOdgovor
-    status: str = Field(description="ispunila / na_putu / kasni / nazaduje / premalo_podataka / "
+    status: str = Field(description="ispunila / na_putu / blizu_cilja / kasni / nazaduje / premalo_podataka / "
                                     "nema_cilja / nema_podatka")
     cilj: CiljOdgovor | None
     posljednja_godina: int | None
@@ -129,6 +129,7 @@ class PutDo2030MapaOdgovor(BaseModel):
     pokazatelj: PokazateljOdgovor
     drzave: list[StatusNaMapi]
     pretpostavka: str
+    granica_blizu_pp: float = Field(description="„Blizu cilja\": procjena za 2030. najviše ovoliko p.p. ispod cilja")
     eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
 
 

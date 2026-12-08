@@ -284,3 +284,16 @@ Trenutno ništa.
 - Za odbranu (2–3 stvari):
   - Razlika između obavezujućeg cilja (Energetska zajednica), indikativnog nacionalnog doprinosa (NECP) i zajedničkog cilja EU.
   - Zašto bi poređenje svake članice sa 42,5 % bilo pogrešno (Švedska i Malta imaju vrlo različite polazne tačke).
+
+## „Put do 2030": novi status „blizu cilja" – urađeno (2026-12-08)
+- Šta radi: dosadašnji status „kasni" je podijeljen na dva:
+  - **blizu cilja**: procjena za 2030. je najviše **3 p.p.** ispod cilja;
+  - **kasni**: procjena za 2030. je više od 3 p.p. ispod cilja.
+- Granica je konstanta `GRANICA_BLIZU_PP = 3.0` u `backend/app/servisi/put_do_2030.py`; API je vraća kao `granica_blizu_pp` (`GET /api/put-do-2030`), a legenda mape je ispisuje iz odgovora, pa se mijenja na jednom mjestu.
+- Redosljed statusa: ispunila → premalo podataka → nazaduje (nagib < 0) → na putu (procjena ≥ cilj) → blizu cilja (procjena ≥ cilj − 3 p.p.) → kasni. „Nazaduje" ima prednost i kad je procjena blizu cilja.
+- Prikaz: boja na mapi `--mapa-blizu` (#f2c94c, žuto-narandžasta), oznaka sa ikonicom (meta) i riječju „blizu cilja"; u kartici uz procjenu piše koliko je p.p. ispod cilja. Tabela ima novi red u poretku statusa.
+- Odluke i zašto: boja je izabrana alatom za provjeru boja (CVD). Prema „kasni" (#f0a09d) razlika je ΔE 12,5 za daltoniste i 15,7 za normalan vid; prema sivoj „nema cilja" 14,4 i 14,1; svjetlija narandžasta #f5c27a je bila preblizu „kasni" (ΔE 8,9). Uz boju uvijek idu ikonica i riječ.
+- Rezultat (stvarni podaci): na putu 4 (Albanija, BiH, Malta, Švedska), blizu cilja 4 (Belgija, Danska, Finska, Slovačka), kasni 23, nazaduje 3, nema cilja 4, premalo podataka 1, nema podatka 1.
+- Provjera: 35 backend testova prolazi (4 nova: granica 3 p.p., „blizu" tačno na granici (procjena 38,0, cilj 41,0), „kasni" malo preko (cilj 41,2), redosljed statusa); lint i build bez grešaka; mapa i kartica provjereni u obje teme.
+- Ograničenja: granica od 3 p.p. je izbor tima (nije iz propisa); piše u legendi.
+- Za odbranu: zašto je korisno razlikovati „blizu cilja" od „kasni" i zašto je granica konstanta na jednom mjestu.

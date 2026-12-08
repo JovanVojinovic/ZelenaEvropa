@@ -11,9 +11,12 @@ import numpy as np
 PROZOR_GODINA = 10       # koliko posljednjih godina ulazi u tempo
 NAJMANJE_TACAKA = 5      # manje od ovoga: tempo se ne računa (premalo podataka)
 NAJKASNIJA_PROCJENA = 2100  # godina dostizanja dalje od ovoga se ne prikazuje (nema smisla)
+# „Blizu cilja": procjena za ciljnu godinu je ispod cilja najviše ovoliko procentnih poena
+GRANICA_BLIZU_PP = 3.0
 
 ISPUNILA = "ispunila"
 NA_PUTU = "na_putu"
+BLIZU_CILJA = "blizu_cilja"
 KASNI = "kasni"
 NAZADUJE = "nazaduje"
 PREMALO_PODATAKA = "premalo_podataka"
@@ -81,7 +84,8 @@ def izracunaj_put(tacke: list[tuple[int, float]], cilj: float, ciljna_godina: in
 
 
 def odredi_status(posljednja: float, cilj: float, nagib: float | None, procjena: float | None) -> str:
-    """Ispunila (već na cilju) > premalo podataka > nazaduje (nagib < 0) > na putu (procjena ≥ cilj) > kasni."""
+    """Ispunila (već na cilju) > premalo podataka > nazaduje (nagib < 0) > na putu (procjena ≥ cilj)
+    > blizu cilja (procjena najviše GRANICA_BLIZU_PP ispod cilja) > kasni (više od toga ispod cilja)."""
     if posljednja >= cilj:
         return ISPUNILA
     if nagib is None:
@@ -90,4 +94,7 @@ def odredi_status(posljednja: float, cilj: float, nagib: float | None, procjena:
         return NAZADUJE
     if procjena is not None and procjena >= cilj:
         return NA_PUTU
+    # zaokruživanje: 41,0 − 3,0 = 38,0 mora biti „blizu" i kad decimalni račun da 37,9999999
+    if procjena is not None and round(cilj - procjena, 6) <= GRANICA_BLIZU_PP:
+        return BLIZU_CILJA
     return KASNI
