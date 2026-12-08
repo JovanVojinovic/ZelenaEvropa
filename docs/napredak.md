@@ -15,11 +15,11 @@
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
 | „Šta ti možeš da uradiš" | nije urađeno | |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
-| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi`; vijesti u koraku 6; godišnji podaci ručno skriptom |
+| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti u koraku 6; godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje; ostale stranice „uskoro" |
-| Hosting (demo link) | djelimično | probni deploy radi: https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan, za predaju Starter |
+| Hosting (demo link) | djelimično | radi sa podacima uživo (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
 
@@ -556,3 +556,27 @@
 - Dopunjeno: **prosjek EU nije imao vrijeme**. Prosjek EU je za posljednji sat za koji podatke ima bar 20 članica, pa može biti sat-dva stariji od podatka za državu. Sada ispod poređenja piše „Prosjek EU: danas 14:00–15:00, izmjereno (20 od 27 članica sa podacima za taj sat, ponderisano proizvodnjom)", a u utičnici red „U prosjeku EU" ima oznaku sata (npr. „14–15 h") umjesto netačnog „sada".
 - Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`.
 - Za odbranu: zašto prosjek EU može biti iz ranijeg sata nego podatak za izabranu državu?
+
+## Hosting sa podacima uživo – urađeno (2026-12-08)
+- Šta radi: backend na Renderu (besplatni plan) čita i osvježava žive podatke u Neon bazi; frontend prikazuje mapu „Sada" i „Moj dan" sa hostinga.
+- Koraci:
+  1. Render (`zelena-evropa-api` → Environment): `ENTSOE_TOKEN` i `OSVJEZI_KLJUC` su već postojali (provjerio tim); `DATABASE_URL` i `FRONTEND_URL` iz probnog deploy-a. `OSVJEZAVANJE_U_POZADINI` nije potrebna (podrazumijevano „da").
+  2. Neon: skripta `backend/skripte/prenesi_zive_na_neon.py` (sa računara tima, direktna Neon adresa) pravi tabele, dodaje i proširuje kolone, upisuje ručne tabele iz `data/` i provjerava da svaka kolona iz modela postoji.
+  3. Ista skripta prenosi žive podatke iz lokalne baze za posljednjih 7 dana: 56.084 sata proizvodnje (35 država), 7.055 sati prognoza, vazduh za 67 gradova, stanje osvježavanja. Server na Renderu posle toga samo dopunjava sate koji fale.
+  4. Push na `main` (16:57 UTC); Render je završio deploy za ~1 minut.
+- Greška nađena usput (samo na hostingu): kolona `ciljevi.vrsta_cilja` je bila `VARCHAR(20)`, a vrijednost `nacionalni_doprinos_NECP` ima 24 znaka. SQLite ne provjerava dužinu teksta, Postgres provjerava, pa je server na Renderu od commit-a sa NECP ciljevima pri pokretanju padao na upisu ciljeva (greška se samo logovala) i sajt je imao 10 starih ciljeva umjesto 37. Popravka: šire kolone u modelu (`vrsta_cilja` 32, `izvor` 512), `prosiri_tekstualne_kolone()` u `napravi_tabele()` (na Postgres-u proširi užu kolonu), test `testovi/test_duzine_kolona.py` (svaka vrijednost iz `data/` staje u svoju kolonu).
+- Dodato: „Moj dan" posle 4 s čekanja prikazuje „Server se pokreće, prvo učitavanje može trajati do jednog minuta…" (kao mapa), jer prvi posjetilac može ući direktno na tu stranicu.
+- Provjera na hostingu (Chrome, 8. 12. 2026, 16:58–17:06 UTC):
+  - mapa „Godišnje" (CO₂ po stanovniku, „Put do 2030" sa NECP ciljevima) i „Sada": OIE u struji, intenzitet struje, vazduh (kružići) – radi;
+  - panel za Crnu Goru u oba režima (godišnji: brojka, rang, trend; uživo: proizvodnja po izvorima, grafik 7 dana) – radi;
+  - „Moj dan": Crna Gora / Pljevlja (bez usklađivanja, „Posljednji potpuni podaci: juče u 23:00") i Srbija / Beograd (sa „Usklađeno sa posljednjim izmjerenim satima.") – radi;
+  - svijetla i tamna tema – radi; konzola bez grešaka i upozorenja;
+  - `/api/sada/stanje`: prvo osvježavanje na Renderu uspjelo – vazduh 3 s; struja 117 upita, 0 grešaka, 396 s, novi podaci za 35 država (bez podataka: DNK, GBR, MLT, UKR, kao i lokalno). Posle toga stranica pokazuje „Preuzeto danas u 17:58" i sjutrašnju prognozu.
+- Ograničenja i poznati problemi:
+  - Besplatni plan: backend spava posle 15 minuta bez posjeta; prvo buđenje ~30–60 s; sati dok spava stižu tek pri sljedećem buđenju (dopuna od posljednjeg sačuvanog sata). Za predaju preći na Starter.
+  - Osvježavanje struje na Renderu traje ~6,5 min (lokalno ~4,5 min), duže od cilja „ispod ~2 minuta" iz CLAUDE.md, jer ENTSO-E na pojedinačan upit odgovara i do 20 s. Ne smeta korisniku (radi u pozadini), ali ako server zaspi usred osvježavanja, dopuna se nastavlja pri sljedećem buđenju.
+  - Ako lokalna baza nije svježa kad se pokrene prenos, na Neonu ostaje rupa koju Render sam dopuni (najviše 7 dana unazad).
+- Za odbranu (2–3 stvari):
+  - Zašto je predugačka vrijednost prošla na SQLite-u, a pala na Postgres-u, i kako test sada to hvata prije deploy-a?
+  - Zašto 7 dana prenosimo sa našeg računara, a ne preuzima ih server na Renderu?
+  - Šta vidi prvi posjetilac kad besplatni server spava i šta se dešava ako ENTSO-E ne radi?
