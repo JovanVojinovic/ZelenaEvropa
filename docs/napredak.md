@@ -7,8 +7,8 @@
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina"; vijesti dolaze u koraku 6; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela |
-| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | endpoint urađen (dio A); stranica u izradi (dio C): izbor države i grada, blokovi „Struja", „Tvoja utičnica" i „Vazduh" urađeni; vijesti u koraku 6 |
-| „Tvoja utičnica sada" | djelimično | izračun u `/api/moj-dan` urađen (6 uređaja iz `data/uredjaji.csv`); prikaz je dio C |
+| „Moj dan" (Struja, Vazduh, vijesti) | djelimično | stranica urađena (korak 5, dio C): izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh"; red sa vijestima čeka korak 6 |
+| „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka |
 | Vijesti (RSS) | nije urađeno | |
 | Zagonetka „Pogodi državu" | nije urađeno | |
 | Lekcije (5) | nije urađeno | |
@@ -471,12 +471,12 @@
   - Zašto je Crna Gora obojena iako kasni, i zašto ipak ne ulazi u prosjek EU za posljednji sat?
   - Odakle frontend dobija podatke kad korisnik otvori režim „Sada" (baza ili ENTSO-E) i koliko često se oni mijenjaju?
 
-## Stranica „Moj dan" (korak 5, dio C) – djelimično (2026-12-08)
+## Stranica „Moj dan" (korak 5, dio C) – urađeno (2026-12-08)
 - Dokle se stiglo:
   - [x] Korak 1: lokalna podešavanja (`lokalno.js`), izbor države i grada, „Obriši moje podatke"
   - [x] Korak 2: blok „Struja" i „Tvoja utičnica"
   - [x] Korak 3: blok „Vazduh"
-  - [ ] Korak 4: završna provjera u pregledaču
+  - [x] Korak 4: završna provjera u pregledaču
 - Šta radi (korak 1):
   - Stranica `/moj-dan` (više nije „uskoro"): izbor države (samo države sa gradom na listi, abecedno) i grada (samo gradovi te države iz `/api/gradovi`; glavni grad prvi). Podrazumijevano Crna Gora / Podgorica; pri promjeni države bira se njen glavni grad.
   - Izbor se pamti u pregledaču. **`frontend/src/lib/lokalno.js` je jedini modul koji čita i piše `localStorage`**: jedan ključ sa verzijom `ze_v1` (JSON `{drzava, grad}`; kasnije i zagonetka), sve u `try/catch`, provjera vrijednosti. Oštećen JSON, nepoznata država ili grad iz druge države → podrazumijevano (provjereno u pregledaču).
@@ -511,3 +511,18 @@
   - Prošli i tekući sat se određuju po vremenu iz podataka (`sada.vrijeme`), ne po satu na uređaju.
 - Otvoreno pitanje za tim (korak 2): procjena za Srbiju danas preko dana precjenjuje ~25 % (npr. 9 h: procjena 495, izmjereno 361 g/kWh), jer je hidroelektrana danas više nego prosječno u prethodnih 7 dana. Zato je velika brojka (izmjereno 392 g/kWh u 11 h) vidljivo niža od „sada" u utičnici (procjena 499 g/kWh). Moguće rješenje: procjenu pomnožiti faktorom izmjereno/procijenjeno iz posljednjih izmjerenih sati (ne mijenja koji su sati zeleni ni odnos, samo grame). Čeka odluku tima.
 - Popravka usput: test prekidača (`test_kad_entsoe_ne_odgovara_preostali_upiti_se_otkazuju`) je povremeno padao (12 upita umjesto najviše 11): greške su se brojale u glavnoj niti, pa su slobodne niti stizale da pošalju nove upite. Brojanje je premješteno u same niti (pod bravom), pa se prekidač uključi odmah posle 6. greške; test prolazi 25/25 puta sa strožom granicom (najviše 10 upita).
+- Šta radi (korak 4):
+  - Red „Nove vijesti za [državu] →" postoji, ali je sakriven (konstanta `VIJESTI_SPREMNE = false` u `StranicaMojDan.jsx`); uključuje se kad budu gotove vijesti (korak 6).
+  - Sva vremena na stranici su po lokalnom vremenu izabrane države (iz `vremenska_zona`), uz svaki podatak izvor i vrijeme preuzimanja.
+- Endpointi: `GET /api/moj-dan?drzava=&grad=`, `GET /api/gradovi`, `GET /api/drzave`. Novo u `/api/moj-dan`: `prljavi_intervali`, `najprljaviji_sat`, `prljavi` po satu, `co2_najprljaviji_g` po uređaju; `intenzitet_sada` je sada procjena za tekući sat.
+- Provjera u pregledaču (Chrome, 8. 12. 2026): Crna Gora / Pljevlja, Srbija / Beograd, Danska (bez struje, vazduh radi), Kosovo (samo profil, „Danas/Sjutra"), Njemačka; svih 6 uređaja; obje teme; uski prikaz 375 px (u okviru te širine, jer se prozor pregledača nije mogao suziti, a DevTools režim uređaja nije dostupan iz ekstenzije): blokovi jedan ispod drugog, bez bočnog skrola; konzola bez grešaka; `localStorage`: oštećen JSON, nepoznata država i grad iz druge države → podrazumijevano.
+- Ograničenja i poznati problemi:
+  - Struja je na nivou cijele države (ENTSO-E), vazduh na nivou grada (model CAMS); vazduh je procjena modela i lokalno zagađenje od grijanja (npr. Pljevlja zimi) može biti potcijenjeno.
+  - Procjena budućih sati može imati stalno odstupanje u danu (Srbija 8. 12.: ~25 % iznad izmjerenog), vidi „Otvoreno pitanje za tim" gore.
+  - ENTSO-E od ~14:05 UTC ne odgovara, pa su podaci o struji iz posljednjeg uspješnog preuzimanja (13:45 UTC); stranica to pokazuje vremenom preuzimanja.
+  - Izbor uređaja u utičnici se ne pamti (pamti se samo država i grad).
+  - Pri razvoju: kad se backend fajl izmijeni dok traje osvježavanje sa ENTSO-E (koji ne odgovara), automatsko ponovno pokretanje (`--reload`) jednom je zastalo, a jednom se ugasilo; tada pomaže ponovno `python pokreni.py`. Na hostingu nema `--reload`.
+- Za odbranu (2–3 stvari):
+  - Zašto je u Crnoj Gori struja čistija uveče nego noću? (Termoelektrana Pljevlja na lignit radi stalno, ~200 MW, a hidroelektrane (Perućica, Piva) rade najviše u vršnim satima popodne i uveče, kad je potrošnja i cijena najveća. Noću je udio lignita u proizvodnji najveći, pa je CO₂ po kWh skoro duplo veći.)
+  - Zašto utičnica za „sada" koristi procjenu, a ne izmjereni sat, i zašto se najprljaviji sat traži u cijelom današnjem danu, a najzeleniji samo od sada nadalje?
+  - Gdje aplikacija čuva izabrani grad, šta tačno briše „Obriši moje podatke" i zašto nam za to nije trebao nalog ni baza?

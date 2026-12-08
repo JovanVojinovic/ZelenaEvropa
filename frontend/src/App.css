@@ -788,6 +788,20 @@
 .savjet .izvor {
   margin: 0;
 }
+.red-vijesti {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.red-vijesti svg:last-child {
+  margin-left: auto;
+  color: var(--accent);
+}
 @media (max-width: 900px) {
   .moj-dan-mreza {
     grid-template-columns: minmax(0, 1fr);
