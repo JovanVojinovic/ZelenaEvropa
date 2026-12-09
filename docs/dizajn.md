@@ -53,6 +53,7 @@ Pravila:
 - **Grafik po satu** (Moj dan, struja i vazduh): svi stubići u punoj boji kategorije; prošli sati imaju blagu sjenku u pozadini (`--grafik-proslo`), a između prošlog i tekućeg sata je okomita linija sa natpisom „sada" (`--grafik-sada`); tekući sat ima obris. Legenda: „prošli sati" i „sada (tekući sat uokviren)".
 - **„Ostali sati"** (`--sati-ostali`): svijetla tema `#64748B`, tamna `#7B8799`. Uslovi: kontrast bar 3:1 prema kartici i sjenci prošlih sati; ΔE (OKLab × 100) bar 15 prema zelenoj i crvenoj za normalan vid i bar 8 za deuteranopiju, protanopiju i tritanopiju. Provjera: `python backend\skripte\provjeri_boje.py`.
 - Sjenka prošlih sati je u svijetloj temi vrlo blaga (`#F3F5F8`), jer bi tamnija spustila zelenu (`#16A34A`) ispod 3:1; glavna granica je linija „sada".
+- **Skala sitnih čestica u panelu (F1):** `--skala-traka` (svijetla `#DDE2E8`, tamna `#243041`), `--skala-ispuna` (`#8A94A3` / `#4B5A6E`), `--skala-crtica` (`#5F6673` / `#94A3B8`), tačka `--skala-bolje` (`#15803D` / `#4ADE80`) i `--skala-losije` (`#BE123C` / `#E11D48`). U svijetloj temi su tačke tamnije od `--podatak-*`, jer je okvir na `--surface-2`, a `#16A34A` tamo ima manje od 3:1. Ispuna je ukras (vrijednost nose tačka i broj), pa se od nje traži samo da se razlikuje od prazne trake.
 - Kontrast teksta dovoljan u obje teme (WCAG AA).
 
 ## Tamna tema
@@ -83,7 +84,7 @@ Raspored:
 
 Panel prikazuje samo izabrani pokazatelj:
 - Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost kartice; naziv države sa zatvaranjem (X) je uvijek vidljiv (dugme „Kviz o ovoj državi" je sakriveno dok je kviz odložen).
-- Vodoravni izbor iznad mape (CO₂ po stanovniku, Obnovljivi izvori, Otpad, PM2.5, Put do 2030) je **jedini izbor** i određuje i boje mape i sadržaj panela. U panelu nema posebnih kartica ni padajućeg menija za pokazatelj.
+- Vodoravni izbor iznad mape (CO₂ po stanovniku, Obnovljivi izvori, Otpad, Sitne čestice, Put do 2030) je **jedini izbor** i određuje i boje mape i sadržaj panela. U panelu nema posebnih kartica ni padajućeg menija za pokazatelj.
 - Sadržaj panela: oznaka regiona, naziv države, opis statusa prema EU skraćen na 1–2 rečenice sa „više", velika brojka sa godinom, „vs. prosjek EU" i „rang", grafik trenda tog pokazatelja (sa „dodaj državu za poređenje") i Vremenska mašina za taj pokazatelj.
   - Za „Obnovljivi izvori" ispod brojke ide jedan red sa statusom „Put do 2030" (traka + oznaka); klik prebacuje izbor na „Put do 2030".
   - Za „Put do 2030" panel prikazuje detalje i grafik cilja.
@@ -96,7 +97,7 @@ Mapa:
   - na telefonu (do 900 px) legenda je ispod mape kao ranije (puna lista).
 - Ispod mape je jedan kratak red: prosjek EU sa godinom (ili satom i „ažurirano …" u režimu „Sada"), dugme „Izvori ⓘ" i „Prikaži kao tabelu" (*izmijenjeno 9. 12. 2026, E2*).
 - **„Izvori ⓘ" (E2, `Izvori.jsx`):** izvori, kodovi skupova, metode i ograničenja na mapi i u panelu su u malom prozorčiću (popover) uz dugme; vrijeme podatka ostaje vidljivo uz brojke. Dugme je u stilu „Kako računamo?" (ikonica `Info`, boja akcenta). Prozorčić se otvara klikom (ne prelazom mišem), zatvara klikom van njega, ponovnim klikom, dugmetom X i tasterom Esc; fokus ide u prozorčić i vraća se na dugme; linkovi u novoj kartici. Do 600 px širine je pune širine ekrana ispod dugmeta, šire do 340 px; iznad dugmeta samo ako ispod nema mjesta.
-- Na dugmadima pokazatelja kratki nazivi („CO₂ po stanovniku", „Obnovljivi izvori", „Otpad", „PM2.5", „Put do 2030"); puni naziv u legendi i panelu.
+- Na dugmadima pokazatelja kratki nazivi („CO₂ po stanovniku", „Obnovljivi izvori", „Otpad", „Sitne čestice", „Put do 2030"); puni naziv u legendi i panelu. *(F1, 10. 12. 2026:)* PM2.5 se svuda zove razumljivo: dugme i pločica u Pregledu „Sitne čestice", legenda, tabela, grafik trenda i `title` dugmeta „Sitne čestice (PM2.5)" (naziv iz baze), a naslov iznad velike brojke u panelu „Sitne čestice u vazduhu (PM2.5) · 2023." (`NAZIVI_U_PANELU` u `tekstovi.js`). Režim „Sada" i Moj dan ostaju „Vazduh".
 - Hover: granica države pod mišem jasno podebljana (~2,5–3 px, boja `--text`), crtana kao poseban neinteraktivni sloj u pane-u sa `pointer-events: none`, **bez `bringToFront()`** (premještanje putanja u DOM-u kvari klik i zatvaranje tooltipa). Izabrana država ima drugačiju ivicu od hover-a (deblja, u boji akcenta).
 - Dugmad za pogled: „Cijela Evropa" poništava izabranu državu (obris, panel, kartica na telefonu, `?drzava` u adresi) i vraća pogled na cijelu Evropu; „Zapadni Balkan" zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor.
 - Klik na državu: mapa animirano klizi do države (`flyToBounds` sa razmakom, ~0,6 s), sa ograničenim zumom da se vide i susjedi (male države kao Crna Gora ne popunjavaju mapu). Dugme „Cijela Evropa" na mapi i zatvaranje panela vraćaju početni pogled. Uz `prefers-reduced-motion` bez animacije. Učitavanje sa `?drzava=` ne zumira.
@@ -110,6 +111,14 @@ Panel države (D3):
 - Uvijek vidljivo gore: oznaka grupe i naziv države u jednom redu, zatvaranje (X) desno, velika vrijednost (Space Grotesk) i desno od nje čip „X % ispod/iznad EU · bolje/lošije" i rang. Isto zaglavlje ima i panel „Sada" (oznaka „Uživo").
 - Ispod četiri kartice: **Pregled**, **Trend**, **Vremeplov** (Vremenska mašina), **Vijesti**; pristupačne (`role="tablist"` / `tab` / `tabpanel`, strelice na tastaturi, vidljiv fokus) u `Kartice.jsx`.
 - Na desktopu panel nema svoj skrol osim ako sadržaj kartice baš ne stane (Vremeplov smije da se skroluje).
+- **Okvir „Sitne čestice" (F1, `OkvirPm25.jsx`, skica `docs/dizajn/skice/pm25-panel.html`):** samo kad je izabran pokazatelj Sitne čestice i država ima podatak; stoji u zaglavlju između reda sa brojkom i trake kartica. Pozadina `--surface-2` (kao pločice u Pregledu), zaobljenje 12 px, unutrašnja margina 12/14 px. Sadržaj:
+  - skala (SVG pune širine, visina 34 px) od 0 do 25 µg/m³: traka `--skala-traka`, ispuna do vrijednosti države `--skala-ispuna`, kratke pune crtice na 5 i 10 (`--skala-crtica`), duža isprekidana linija prosjeka EU (`--text`, `3 2`) bez broja, tačka države (r 7, obrub 3 px u boji pozadine okvira) u boji poređenja sa EU: `--skala-losije` / `--skala-bolje` / `--text` (blizu prosjeka ili bez prosjeka EU);
+  - brojevi samo ispod trake: „0" (sitno, `--text-muted`), „5", „10" i vrijednost države ispod tačke u boji teksta poređenja (`--tekst-losije` / `--tekst-bolje`). Broj orijentira koji bi se preklopio sa brojem države se ne crta (npr. „5" kod Finske 4,57);
+  - kraj skale je 25; ako je vrijednost veća od 23, skala se produži za korak od 5 (Turska 26,4 i BiH 26,1 → 30), da tačka nikad nije na kraju. Geometrija je u `src/skalaPm25.js` (testovi u `testovi/skalaPm25.test.js`);
+  - ispod skale tri reda (12 px): „5 – zdrav vazduh (Svjetska zdravstvena organizacija)", „10 – najviše dozvoljeno u EU od 2030.", isprekidana crtica + „11,0 – prosjek EU (2023.)" (jedna decimala, isti podatak iz kojeg se računa procenat u čipu); desno od njih dugme ⓘ;
+  - ⓘ (`Izvori` sa `samoIkona`): vidljivo 32×32, obrub i ikonica u boji akcenta, zona za klik 44×44 (pseudo-element); otvara „Izvori i napomene": šta su sitne čestice, podatak (World Bank, link na indikator), orijentiri SZO i EU, napomena o zaokruživanju i, ispod crte, „Moj dan →";
+  - rečenica „Sitna prašina i čađ …" je u prozorčiću, ne u okviru: sa njom kartica Pregled na 1536×864 skroluje (izmjereno: 20 px viška, 42 px kod država sa dugim nazivom). Bez nje je okvir 114 px na desktopu i Pregled staje bez skrola. Na 1366×768 Pregled se skroluje (i bez okvira je bio blizu granice);
+  - `aria-label` na SVG-u ima sve vrijednosti („Skala od 0 do 25 µg/m³: zdrav vazduh do 5, dozvoljeno u EU od 2030. do 10, prosjek EU 11,0, Crna Gora 18,5").
 
 Objašnjenja metoda (D4):
 - Izvori, formule i ograničenja su iza dugmeta „Kako računamo?" (`KakoRacunamo.jsx`, `aria-expanded`), da kartica ostane kratka; na kartici ostaje samo oznaka „procjena" i kratka pretpostavka.

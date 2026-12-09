@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="sr-Latn-ME">
+<head>
+<meta charset="utf-8">
+<title>Skica: panel – sitne čestice (PM2.5)</title>
+<!-- Skica sa Claude Design platna (tabla 8, v9), 10.12.2026. Samo orijentacija za raspored; tačna pravila su u poruci. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0f14}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 48px 56px; background: #0b0f14; color: #e6eaf0; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #2dd4bf; text-transform: uppercase">Predlog 8 · verzija 9</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">PM2.5 razumljivo: objašnjenje uz brojku</h1>
+    <p style="margin: 0; font-size: 15px; color: #94a3b8; max-width: 1100px; line-height: 1.5">Objašnjenje i skala stoje odmah ispod brojke, kao dio zaglavlja, jer opisuju baš tu brojku. Traka kartica je zato kod Sitnih čestica oko 125 px niže nego kod ostalih pokazatelja. Izmjereno na sajtu (1536×864): ispod trake ostaje oko 300 px, a Pregled treba 247 px, pa i dalje nema skrolovanja.</p>
+  </div>
+
+  <div style="display: flex; gap: 48px; align-items: flex-start">
+
+    <div style="width: 440px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; color: #94a3b8">Za poređenje: CO₂ po stanovniku (kao sada)</div>
+      <div style="height: 616px; background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0">
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 36px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px">Crna Gora</span>
+            <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #12302e; color: #2dd4bf">Zapadni Balkan</span>
+          </div>
+          <button aria-label="Zatvori panel" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #243041; background: #18202b; color: #94a3b8; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <div style="font-size: 12px; color: #94a3b8; margin-top: 8px; height: 16px">CO₂ po stanovniku · 2025.</div>
+        <div style="display: flex; align-items: center; gap: 16px; margin-top: 2px; height: 50px">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; letter-spacing: -1.5px; line-height: 1">4,11</span><span style="font-size: 14px; color: #94a3b8">t</span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: #13301f; color: #86efac">23,4 % ispod EU · bolje</span>
+            <span style="font-size: 12px; color: #94a3b8">rang 15. od 41 država</span>
+          </div>
+        </div>
+        <div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #18202b; border-radius: 12px; margin-top: 14px; height: 42px; box-sizing: border-box">
+          <button role="tab" aria-selected="true" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: #12302e; color: #2dd4bf">Pregled</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Trend</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Vremeplov</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Vijesti</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px">
+          <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #cbd5e1">Kandidat ili potencijalni kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice. <a href="#">više</a></p>
+          <div style="font-size: 13px; color: #94a3b8">Ostali pokazatelji naspram prosjeka EU</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Obnovljivi izvori</span><span style="font-size: 18px; font-weight: 700">39,8 %</span><span style="font-size: 12px; color: #86efac">bolje od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Otpad</span><span style="font-size: 18px; font-weight: 700">585 kg</span><span style="font-size: 12px; color: #fda4af">lošije od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Sitne čestice</span><span style="font-size: 18px; font-weight: 700">18,5 µg/m³</span><span style="font-size: 12px; color: #fda4af">lošije od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Put do 2030</span><span style="font-size: 18px; font-weight: 700">kasni</span><span style="font-size: 12px; color: #fda4af">cilj OIE 50 %</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="width: 440px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; color: #2dd4bf">Predlog: Sitne čestice (PM2.5)</div>
+      <div style="height: 616px; background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0">
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 36px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px">Crna Gora</span>
+            <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #12302e; color: #2dd4bf">Zapadni Balkan</span>
+          </div>
+          <button aria-label="Zatvori panel" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #243041; background: #18202b; color: #94a3b8; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <div style="font-size: 12px; color: #94a3b8; margin-top: 8px; height: 16px">Sitne čestice u vazduhu (PM2.5) · 2023.</div>
+        <div style="display: flex; align-items: center; gap: 16px; margin-top: 2px; height: 50px">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; letter-spacing: -1.5px; line-height: 1">18,5</span><span style="font-size: 14px; color: #94a3b8">µg/m³</span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: #3a1620; color: #fda4af">67,6 % iznad EU · lošije</span>
+            <span style="font-size: 12px; color: #94a3b8">rang 34. od 40 država</span>
+          </div>
+        </div>
+        <div style="background: #18202b; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; margin-top: 12px">
+            <div style="display: flex; gap: 8px; align-items: flex-start">
+              <div style="flex: 1; font-size: 13px; line-height: 1.45; color: #cbd5e1">Sitna prašina i čađ u vazduhu koji udišemo. Najviše dolazi od grijanja na drva i ugalj i od saobraćaja.</div>
+              <button aria-label="Izvori i napomene" aria-expanded="false" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; border: 1px solid #2dd4bf; background: transparent; color: #2dd4bf; display: flex; align-items: center; justify-content: center">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>
+              </button>
+            </div>
+            <svg role="img" aria-label="Skala od 0 do 25 mikrograma po kubnom metru: zdrav vazduh do 5, dozvoljeno u EU od 2030. do 10, prosjek EU 11,0, Crna Gora 18,5" width="372" height="36" viewBox="0 0 372 36">
+              <rect x="0" y="9" width="372" height="6" rx="3" fill="#243041"></rect>
+              <rect x="0" y="9" width="275" height="6" rx="3" fill="#4b5a6e"></rect>
+              <line x1="74" y1="4" x2="74" y2="20" stroke="#94a3b8" stroke-width="2"></line>
+              <line x1="149" y1="4" x2="149" y2="20" stroke="#94a3b8" stroke-width="2"></line>
+              <line x1="164" y1="2" x2="164" y2="22" stroke="#e6eaf0" stroke-width="2" stroke-dasharray="3 2"></line>
+              <circle cx="275" cy="12" r="7" fill="#e11d48" stroke="#18202b" stroke-width="3"></circle>
+              <text x="0" y="34" fill="#64748b" font-size="11" font-family="Inter, sans-serif">0</text>
+              <text x="74" y="34" fill="#cbd5e1" font-size="12" font-weight="600" font-family="Inter, sans-serif" text-anchor="middle">5</text>
+              <text x="149" y="34" fill="#cbd5e1" font-size="12" font-weight="600" font-family="Inter, sans-serif" text-anchor="middle">10</text>
+              <text x="275" y="34" fill="#fda4af" font-size="12" font-weight="700" font-family="Inter, sans-serif" text-anchor="middle">18,5</text>
+            </svg>
+            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.4; color: #cbd5e1">
+              <div><b style="color: #e6eaf0">5</b> – zdrav vazduh (Svjetska zdravstvena organizacija)</div>
+              <div><b style="color: #e6eaf0">10</b> – najviše dozvoljeno u EU od 2030.</div>
+              <div style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="14" height="10" viewBox="0 0 14 10"><line x1="7" y1="0" x2="7" y2="10" stroke="#e6eaf0" stroke-width="2" stroke-dasharray="3 2"></line></svg><span><b style="color: #e6eaf0">11,0</b> – prosjek EU (2023.)</span></div>
+            </div>
+          </div>
+        <div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #18202b; border-radius: 12px; margin-top: 14px; height: 42px; box-sizing: border-box">
+          <button role="tab" aria-selected="true" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: #12302e; color: #2dd4bf">Pregled</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Trend</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Vremeplov</button>
+          <button role="tab" aria-selected="false" style="flex: 1; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent; color: #94a3b8">Vijesti</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px">
+          <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #cbd5e1">Kandidat ili potencijalni kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice. <a href="#">više</a></p>
+          <div style="font-size: 13px; color: #94a3b8">Ostali pokazatelji naspram prosjeka EU</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">CO₂ po stanovniku</span><span style="font-size: 18px; font-weight: 700">4,11 t</span><span style="font-size: 12px; color: #86efac">bolje od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Obnovljivi izvori</span><span style="font-size: 18px; font-weight: 700">39,8 %</span><span style="font-size: 12px; color: #86efac">bolje od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Otpad</span><span style="font-size: 18px; font-weight: 700">585 kg</span><span style="font-size: 12px; color: #fda4af">lošije od EU</span></div>
+            <div style="background: #18202b; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #94a3b8">Put do 2030</span><span style="font-size: 18px; font-weight: 700">kasni</span><span style="font-size: 12px; color: #fda4af">cilj OIE 50 %</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; color: #2dd4bf">„ⓘ“ iz okvira, otvoren</div>
+      <div style="background: #121821; border: 1px solid #3b4a5e; border-radius: 14px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.45)">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <div style="font-size: 14px; font-weight: 700">Izvori i napomene</div>
+          <button aria-label="Zatvori izvore" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: #18202b; color: #94a3b8; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #cbd5e1">Podatak: <a href="#">World Bank – PM2.5, prosječna godišnja izloženost ↗</a>. Prosjek za cijelu državu, ponderisan brojem stanovnika; procjena modela, ne mjerenje jedne stanice.</div>
+        <div style="font-size: 13px; line-height: 1.5; color: #cbd5e1">Orijentiri: Svjetska zdravstvena organizacija (SZO) preporučuje najviše 5 µg/m³ godišnje (smjernice iz 2021); u EU je od 2030. dozvoljeno najviše 10 µg/m³ (Direktiva (EU) 2024/2881; do tada 25). EU granica se mjeri na stanicama, pa je poređenje okvirno.</div>
+        <div style="font-size: 13px; line-height: 1.5; color: #cbd5e1; padding-top: 10px; border-top: 1px solid #243041">Ovo je godišnji prosjek. Vazduh danas u tvom gradu: <a href="#">Moj dan →</a></div>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8; line-height: 1.5; margin-top: 8px">Okvir sa skalom postoji samo kad je izabran pokazatelj Sitne čestice. Za ostale pokazatelje zaglavlje ostaje kao sad, pa je traka kartica kod njih više.</div>
+      <div style="font-size: 12px; color: #94a3b8; line-height: 1.5">Dugme iznad mape i pločica u Pregledu: „Sitne čestice“.</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
