@@ -73,12 +73,20 @@ cd backend
 python -m pytest
 ```
 
+Frontend (pravila u `frontend/src/formati.js`, npr. prag „blizu prosjeka EU"; ugrađeni `node --test`, bez dodatnih biblioteka):
+
+```powershell
+cd frontend
+npm test
+```
+
 ## Probne skripte
 
 ```powershell
 cd backend
 python skripte\test_entsoe.py       # šta stiže sa ENTSO-E za Crnu Goru, Srbiju i Njemačku
 python skripte\pripremi_granice.py  # ponovo pravi frontend/public/granice_evrope.geojson (rijetko treba)
+python skripte\provjeri_boje.py     # kontrast (WCAG) i razlikovanje boja za daltoniste, iz frontend/src/index.css
 ```
 
 ## Hosting (Render + Neon)

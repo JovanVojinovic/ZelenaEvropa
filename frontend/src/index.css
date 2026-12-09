@@ -3,6 +3,9 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
+  /* Fontovi (isti u obje teme): Inter za tekst, Space Grotesk za naslove i velike brojke */
+  --font-tekst: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-naslov: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --surface-2: #f1f3f5;
@@ -166,7 +169,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-tekst);
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -180,6 +183,12 @@ h3 {
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--text);
+}
+
+h1,
+h2 {
+  font-family: var(--font-naslov);
+  letter-spacing: -0.02em;
 }
 
 a {

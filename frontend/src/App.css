@@ -46,6 +46,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  font-family: var(--font-naslov);
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--text);
@@ -1051,10 +1052,11 @@
   gap: 8px;
 }
 .velika-brojka .broj {
+  font-family: var(--font-naslov);
   font-size: 2.8rem;
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -1125,6 +1127,9 @@
 .ocjena.losije .ocjena-oznaka,
 .podkartica .ocjena.losije {
   color: var(--tekst-losije);
+}
+.ocjena.blizu .ocjena-oznaka {
+  color: var(--text-muted);
 }
 
 .lista-pokazatelja {

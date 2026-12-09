@@ -48,13 +48,27 @@ export function prednostNadEu(vrijednost, prosjekEu, veceJeBolje) {
   return veceJeBolje ? razlika : -razlika
 }
 
+// Do ovoliko % razlike je „blizu prosjeka EU" (siva na mapi; u panelu i „Moj dan" ni bolje ni lošije).
+// Isti prag je u backendu: backend/app/servisi/poredjenje.py, PRAG_BLIZU_EU_POSTO.
+export const PRAG_BLIZU_EU = 10
+// Preko ovoliko % razlike je „mnogo bolje" / „mnogo lošije" (tamnije boje na mapi)
+export const PRAG_MNOGO_EU = 30
+
+// 'bolje' | 'blizu' | 'losije' prema prosjeku EU (null ako nema prosjeka)
+export function ocjenaPremaEu(vrijednost, prosjekEu, veceJeBolje) {
+  const p = prednostNadEu(vrijednost, prosjekEu, veceJeBolje)
+  if (p === null) return null
+  if (Math.abs(p) <= PRAG_BLIZU_EU) return 'blizu'
+  return p > 0 ? 'bolje' : 'losije'
+}
+
 export function klasaZa(vrijednost, prosjekEu, veceJeBolje) {
   const p = prednostNadEu(vrijednost, prosjekEu, veceJeBolje)
   if (p === null) return null
-  if (p > 30) return KLASE[0]
-  if (p > 10) return KLASE[1]
-  if (p >= -10) return KLASE[2]
-  if (p >= -30) return KLASE[3]
+  if (p > PRAG_MNOGO_EU) return KLASE[0]
+  if (p > PRAG_BLIZU_EU) return KLASE[1]
+  if (p >= -PRAG_BLIZU_EU) return KLASE[2]
+  if (p >= -PRAG_MNOGO_EU) return KLASE[3]
   return KLASE[4]
 }
 

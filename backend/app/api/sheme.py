@@ -1,5 +1,6 @@
 """Pydantic modeli odgovora (prikazuju se u /docs kao API dokumentacija)."""
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -50,7 +51,10 @@ class PokazateljDrzave(BaseModel):
     prosjek_eu: ProsjekEu | None = Field(description="Prosjek EU za istu (ili najbližu raniju) godinu")
     razlika_posto: float | None = Field(description="Odstupanje od prosjeka EU u %")
     iznad_prosjeka: bool | None
-    bolje_od_prosjeka: bool | None = Field(description="Da li je odstupanje dobro za Zelenu agendu")
+    bolje_od_prosjeka: bool | None = Field(
+        description="Smjer odstupanja: da li je vrijednost na boljoj strani prosjeka EU (bez praga)")
+    ocjena: Literal["bolje", "blizu", "losije"] | None = Field(
+        None, description="Ocjena prema prosjeku EU sa pragom ±10 % (kao boje mape): do 10 % razlike je 'blizu'")
     rang: int | None
     broj_drzava: int = Field(description="Broj država sa podatkom za rang")
     napomena: str | None = Field(None, description="Zašto nema podatka (npr. Eurostat i UK posle Brexita)")

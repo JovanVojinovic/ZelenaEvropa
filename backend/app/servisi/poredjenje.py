@@ -34,14 +34,30 @@ def vrijednost_za_godinu(serija: dict[int, float], godina: int) -> Tacka | None:
     return Tacka(g, serija[g])
 
 
+# Do ovoliko % razlike vrijednost je „blizu prosjeka EU" (ni bolje ni lošije).
+# Ista granica kao siva boja na mapi (frontend/src/formati.js, PRAG_BLIZU_EU), da panel i mapa govore isto.
+PRAG_BLIZU_EU_POSTO = 10.0
+
+
+def ocjena_prema_eu(razlika_posto: float | None, vece_je_bolje: bool) -> str | None:
+    """'bolje', 'blizu' ili 'losije' u odnosu na prosjek EU; |razlika| ≤ 10 % je 'blizu'."""
+    if razlika_posto is None:
+        return None
+    prednost = razlika_posto if vece_je_bolje else -razlika_posto
+    if abs(prednost) <= PRAG_BLIZU_EU_POSTO:
+        return "blizu"
+    return "bolje" if prednost > 0 else "losije"
+
+
 def odstupanje_od_eu(vrijednost: float, eu: float, vece_je_bolje: bool) -> dict:
-    """Koliko % je vrijednost iznad (+) ili ispod (−) prosjeka EU i da li je to bolje."""
+    """Koliko % je vrijednost iznad (+) ili ispod (−) prosjeka EU, smjer (bolje) i ocjena sa pragom ±10 %."""
     if eu == 0:
-        return {"razlika_posto": None, "iznad_prosjeka": vrijednost > 0, "bolje_od_prosjeka": None}
+        return {"razlika_posto": None, "iznad_prosjeka": vrijednost > 0, "bolje_od_prosjeka": None, "ocjena": None}
     razlika = (vrijednost - eu) / abs(eu) * 100
     iznad = vrijednost > eu
     if vrijednost == eu:
         bolje = None
     else:
         bolje = iznad if vece_je_bolje else not iznad
-    return {"razlika_posto": round(razlika, 1), "iznad_prosjeka": iznad, "bolje_od_prosjeka": bolje}
+    return {"razlika_posto": round(razlika, 1), "iznad_prosjeka": iznad, "bolje_od_prosjeka": bolje,
+            "ocjena": ocjena_prema_eu(razlika, vece_je_bolje)}

@@ -75,7 +75,7 @@ def panel_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
             pokazatelj=PokazateljOdgovor.model_validate(p, from_attributes=True),
             vrijednost=tacka.vrijednost if tacka else None,
             godina=tacka.godina if tacka else None,
-            prosjek_eu=None, razlika_posto=None, iznad_prosjeka=None, bolje_od_prosjeka=None,
+            prosjek_eu=None, razlika_posto=None, iznad_prosjeka=None, bolje_od_prosjeka=None, ocjena=None,
             rang=None if p.zbirni else rangovi.get(drzava.iso3), broj_drzava=len(posljednje),
             napomena=None if tacka else napomena_bez_podatka(drzava, p),
         )

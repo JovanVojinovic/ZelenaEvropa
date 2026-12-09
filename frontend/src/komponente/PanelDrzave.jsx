@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, CircleHelp, ListChecks, Plus, X } from 'lucide-react'
+import { Check, CircleHelp, Equal, ListChecks, Plus, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { useOdbrojavanje } from '../pokret'
-import { decimaleZa, formatirajBroj, formatirajProcenat } from '../formati'
+import { decimaleZa, formatirajBroj } from '../formati'
 import { KRATKI_NAZIVI, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } from '../tekstovi'
 import GrafikTrenda from './GrafikTrenda'
+import OcjenaEu from './OcjenaEu'
 import PutDo2030, { PutRed } from './PutDo2030'
 import VremenskaMasina from './VremenskaMasina'
 import { VijestiDrzave } from './Vijesti'
@@ -14,23 +15,10 @@ const NAJVISE_ZA_POREDJENJE = 2
 // Kviz je odložen do kraja projekta: dugme „Kviz o ovoj državi" se ne prikazuje (kod ostaje)
 const PRIKAZI_KVIZ = false
 
-// "23,4 % ispod", uz ikonicu i riječ bolje/lošije (ne samo bojom)
+// "23,4 % ispod" + bolje / blizu prosjeka / lošije (prag ±10 % kao na mapi; ocjena dolazi iz backenda)
 function Poredjenje({ stavka }) {
   if (stavka.pokazatelj.zbirni || stavka.razlika_posto === null || !stavka.prosjek_eu) return null
-  const iznos = formatirajProcenat(Math.abs(stavka.razlika_posto)).replace('+', '')
-  const tekst = stavka.razlika_posto === 0 ? 'jednako prosjeku' : `${iznos} ${stavka.iznad_prosjeka ? 'iznad' : 'ispod'}`
-  const bolje = stavka.bolje_od_prosjeka
-  return (
-    <span className={`ocjena ${bolje === true ? 'bolje' : bolje === false ? 'losije' : ''}`}>
-      {tekst}
-      {bolje !== null && (
-        <span className="ocjena-oznaka">
-          {bolje ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : <X size={14} strokeWidth={2.5} aria-hidden="true" />}
-          {bolje ? 'bolje' : 'lošije'}
-        </span>
-      )}
-    </span>
-  )
+  return <OcjenaEu razlikaPosto={stavka.razlika_posto} ocjena={stavka.ocjena} />
 }
 
 // Velika brojka za izabrani pokazatelj; broj "odbroji" do vrijednosti
@@ -97,8 +85,9 @@ function OstaliPokazatelji({ pokazatelji, put, izabrani, naIzbor }) {
             title={s.pokazatelj.naziv}>
             <span>{KRATKI_NAZIVI[s.pokazatelj.kod] ?? s.pokazatelj.naziv}</span>
             <strong>{formatirajBroj(s.vrijednost, s.pokazatelj.jedinica)}</strong>
-            {s.bolje_od_prosjeka === true && <Check className="tekst-bolje" size={14} strokeWidth={2.5} aria-label="bolje od prosjeka EU" />}
-            {s.bolje_od_prosjeka === false && <X className="tekst-losije" size={14} strokeWidth={2.5} aria-label="lošije od prosjeka EU" />}
+            {s.ocjena === 'bolje' && <Check className="tekst-bolje" size={14} strokeWidth={2.5} aria-label="bolje od prosjeka EU" />}
+            {s.ocjena === 'blizu' && <Equal className="sporedno" size={14} strokeWidth={2.5} aria-label="blizu prosjeka EU" />}
+            {s.ocjena === 'losije' && <X className="tekst-losije" size={14} strokeWidth={2.5} aria-label="lošije od prosjeka EU" />}
           </button>
         ))}
         {izabrani !== PUT_DO_2030 && (

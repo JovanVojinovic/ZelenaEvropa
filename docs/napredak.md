@@ -19,6 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje podataka, nijanse mape, Space Grotesk, prag ±10 %) urađeno; D2–D6 slijede |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -751,3 +752,34 @@
   - Tok vijesti: APScheduler (na 3 h) → `osvjezi_vijesti()` → RSS (feedparser) → čišćenje i skraćivanje → duplikati → baza → označavanje po državi → `GET /api/vijesti` čita samo iz baze. Korisnik nikad ne čeka RSS izvor.
   - Zašto „cijele riječi" i izuzeci: „Georgia" je i američka savezna država, „Austria" je dio „Australia", „malta" je i građevinski materijal. Primjeri su u testovima.
   - Zašto samo naslov i kratak opis: autorska prava izvora; cijela vijest ostaje na sajtu izvora, a mi samo upućujemo na nju (link, izvor, datum).
+
+## Izmjene dizajna, D1: boje i font – urađeno (2026-12-09)
+- Šta radi:
+  - **Tirkizna (`--accent`) je samo boja interfejsa** (dugmad, aktivni meni, linkovi, fokus, obris izabrane države). Podaci imaju svoje boje, kao CSS promjenljive u obje teme: `--podatak-bolje` / `--tekst-bolje` / `--bolje-soft` (zeleno), `--podatak-losije` / `--tekst-losije` / `--losije-soft` (crveno), `--sati-ostali` (sivo).
+  - **Grafik struje u „Moj dan"**: zeleni (najčistiji) sati zeleno, najprljaviji crveno, ostali tamno sivo; žuta je izbačena. Kartica „Najčistija struja" i poruka o uštedi u utičnici imaju zelenu pozadinu (`.istaknuto-zeleno`), sa satima u zelenoj i crvenoj boji teksta.
+  - **Čipovi bolje/lošije** u panelu i „Moj dan" su zeleni/crveni. Trake obnovljivih izvora i oznaka „OIE" u panelu „Sada" su zelene (ranije tirkizne).
+  - **Mapa** ostaje plavo-crvena; promijenjene su dvije nijanse u obje teme: „blizu prosjeka" `#c5c4be` → `#dedbd4`, „lošije" `#f0a09d` → `#e5807a`.
+  - **Font Space Grotesk** (`@fontsource/space-grotesk`, 500–700, lokalno) za h1, h2 (i naziv države), velike brojke i logo; ostalo je Inter. Fontovi su promjenljive `--font-tekst` i `--font-naslov`.
+  - **Prag ±10 % za poređenje sa prosjekom EU**: do 10 % razlike piše „blizu prosjeka" (ikonica =), kao siva boja na mapi. Ranije je panel za Estoniju (4,8 % iznad) pisao „lošije", a mapa je bila siva. Važi za panel države, pilule „Ostali pokazatelji", panel „Sada" i „Moj dan" (ranije prag 0,5 %). **Pravilo utičnice „ispod 5 % nema velike razlike"** (ušteda između sati) je drugo pravilo i nije mijenjano.
+- Glavni fajlovi: `frontend/src/index.css` (boje, fontovi), `frontend/src/App.css`, `frontend/src/main.jsx`, `frontend/src/formati.js` (`PRAG_BLIZU_EU`, `PRAG_MNOGO_EU`, `ocjenaPremaEu`), `frontend/src/komponente/OcjenaEu.jsx` (novo: jedno mjesto za „X % iznad · bolje / blizu prosjeka / lošije"), `Uzivo.jsx`, `PanelDrzave.jsx`, `MojDanStruja.jsx`; backend `app/servisi/poredjenje.py` (`PRAG_BLIZU_EU_POSTO`, `ocjena_prema_eu`), `app/api/sheme.py`, `app/api/drzave.py`; `backend/skripte/provjeri_boje.py` (novo); testovi `backend/testovi/test_poredjenje.py`, `frontend/testovi/formati.test.js` (novo, `npm test`); README.
+- Endpointi: `GET /api/drzave/{iso3}`: novo polje `ocjena` po pokazatelju (`bolje` / `blizu` / `losije`, prag ±10 %). Polje `bolje_od_prosjeka` ostaje (smjer odstupanja bez praga), da se API ne lomi.
+- Odluke i zašto:
+  - **Svijetla tema** (tamnije varijante, izabrane računom u `provjeri_boje.py`): zelena za oblike `#16a34a` (3,3:1 prema bijeloj), zeleni tekst `#166534`, zelena pozadina `#e3f5e8`; crvena za oblike **`#9f1239`** (8,0:1), crveni tekst `#be123c`, crvena pozadina `#fdecea`; ostali sati `#cbd5e1`. Crvena iz skice (`#e11d48`) u svijetloj temi za deuteranopiju je skoro ista kao zelena (ΔE 2,7), jer su obje srednje svjetline; zato je u svijetloj temi crvena tamnija. U tamnoj temi `#e11d48` radi (ΔE 19,9), jer je zelena tamo mnogo svjetlija.
+  - **Oznake statusa „Put do 2030"** i traka napretka ostaju u bojama mape (plava/crvena, promjenljive `--status-*`), jer odgovaraju legendi mape u režimu „Put do 2030".
+  - **„Blizu cilja"** na mapi: `#f2c94c` → `#f5c43d` (razlika ΔE 1,3, okom se ne vidi). Sa novom sivom „nema cilja" (`#dedbd4`) stara žuta je za normalan vid imala ΔE 14,3 (cilj 15); nova ima 15,2, a za daltoniste 15,0 / 16,9 / 10,1.
+  - **Istaknuti blok** (Vremenska mašina, „Najbolji vazduh danas") je tamnoplav `#14243a` umjesto tamno tirkiznog, jer tirkizna nije za podatke (kao u skici 2).
+  - Prag je na dva mjesta (backend za panel, `formati.js` za mapu i podatke uživo), sa komentarom koji upućuje na drugo mjesto; testovi u oba jezika provjeravaju da je 10. Granica je uključiva: tačno 10 % je „blizu", kao i ranije na mapi.
+  - Frontend testovi su na ugrađenom `node --test` (Node 26), bez nove biblioteke.
+- Provjera boja (`python backend\skripte\provjeri_boje.py`, ΔE OKLab × 100, simulacija Machado 2009; cilj ≥ 15 normalan vid, ≥ 8 daltonizam; kontrast tekst ≥ 4,5, oblici ≥ 3) – sve prolazi u obje teme:
+  | Grupa | normalan | deuteranopija | protanopija | tritanopija |
+  |---|---|---|---|---|
+  | Mapa, 5 koraka (prije: 10,1 / 4,6 / 7,8 / 11,6) | 16,7 | 16,2 | 14,2 | 16,8 |
+  | Statusi „Put do 2030" (6 boja) | 15,2 | 15,0 | 14,2 | 10,1 |
+  | Grafik struje, tamna tema | 32,5 | 19,9 | 10,8 | 37,6 |
+  | Grafik struje, svijetla tema | 29,9 | 16,3 | 24,3 | 25,4 |
+- Provjera u pregledaču (Chrome bez ekrana, lokalno, 9. 12. 2026): mapa i panel (Estonija „4,8 % iznad = blizu prosjeka", Crna Gora), režim „Put do 2030" u svijetloj temi, panel „Sada" za Njemačku u tamnoj, „Moj dan" u obje teme na 1400 px i 375 px (sve tri kartice, bez bočnog skrola); konzola bez grešaka. 307 backend testova i 5 frontend testova prolazi; lint i build bez grešaka.
+- Ograničenja i poznati problemi: Space Grotesk nema znak „₂", pa se u „CO₂" u naslovima taj znak prikazuje Inter-om (ne vidi se razlika). Simulacija daltonizma je model (Machado 2009), ne zamjena za provjeru sa stvarnim korisnikom.
+- Za odbranu (2–3 stvari):
+  - Zašto je tirkizna samo za interfejs, a podaci imaju zelenu i crvenu (korisnik ne miješa „dugme" i „dobar podatak"; ista boja uvijek znači isto).
+  - Šta mjeri ΔE i zašto je crvena u svijetloj temi tamnija nego u tamnoj (daltonisti razlikuju zelenu i crvenu uglavnom po svjetlini).
+  - Zašto panel za 4,8 % razlike piše „blizu prosjeka" i zašto je isti prag (±10 %) i u backendu i na mapi.
