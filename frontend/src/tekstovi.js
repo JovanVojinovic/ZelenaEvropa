@@ -7,8 +7,13 @@ export const KRATKI_NAZIVI = {
   co2_po_stanovniku: 'CO₂ po stanovniku',
   udio_oie_u_bruto_potrosnji: 'Obnovljivi izvori',
   otpad_po_stanovniku: 'Otpad',
-  izlozenost_pm25: 'PM2.5',
+  izlozenost_pm25: 'Sitne čestice',
   [PUT_DO_2030]: 'Put do 2030',
+}
+
+// Naziv iznad velike brojke u panelu, kad treba duži od naziva iz baze (inače se koristi naziv iz baze)
+export const NAZIVI_U_PANELU = {
+  izlozenost_pm25: 'Sitne čestice u vazduhu (PM2.5)',
 }
 
 // Status države na „Putu do 2030": naziv, ton (bolje/lošije/neutralno, za boju oznake),

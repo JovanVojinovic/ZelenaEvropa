@@ -48,7 +48,7 @@ POKAZATELJI = [
     dict(kod="udio_suma", naziv="Udio šuma", jedinica="%", vece_je_bolje=True,
          izvor=IZVOR_WB + " (AG.LND.FRST.ZS)", izvorni="wb:AG.LND.FRST.ZS",
          opis="Udio površine pod šumom u ukupnoj kopnenoj površini."),
-    dict(kod="izlozenost_pm25", naziv="Izloženost PM2.5", jedinica="µg/m³", vece_je_bolje=False,
+    dict(kod="izlozenost_pm25", naziv="Sitne čestice (PM2.5)", jedinica="µg/m³", vece_je_bolje=False,
          izvor=IZVOR_WB + " (EN.ATM.PM25.MC.M3)", izvorni="wb:EN.ATM.PM25.MC.M3", na_mapi=True,
          opis="Prosječna godišnja izloženost stanovništva sitnim česticama PM2.5 (µg/m³)."),
     # --- Eurostat ---

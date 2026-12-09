@@ -4,7 +4,7 @@ import { Check, Equal, ListChecks, Plus, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { useOdbrojavanje } from '../pokret'
 import { decimaleZa, formatirajBroj } from '../formati'
-import { KRATKI_NAZIVI, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } from '../tekstovi'
+import { KRATKI_NAZIVI, NAZIVI_U_PANELU, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } from '../tekstovi'
 import GrafikTrenda from './GrafikTrenda'
 import { CipEu } from './OcjenaEu'
 import { ListaKartica, SadrzajKartice } from './Kartice'
@@ -26,7 +26,7 @@ function VrhPokazatelja({ stavka }) {
   return (
     <div className="glavna-brojka">
       <div className="sporedno">
-        {stavka.pokazatelj.naziv}{stavka.godina ? ` · ${stavka.godina}.` : ''}
+        {NAZIVI_U_PANELU[stavka.pokazatelj.kod] ?? stavka.pokazatelj.naziv}{stavka.godina ? ` · ${stavka.godina}.` : ''}
       </div>
       {cilj === null ? (
         <>
@@ -248,7 +248,7 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
           <SadrzajKartice id="trend" prefiks="panel">
             {rezimPuta ? <PutTrend put={put} greska={greskaPuta} /> : izabrani && (
               <section>
-                <h3 className="naslov-sitni">{izabrani.pokazatelj.naziv} kroz godine ({izabrani.pokazatelj.jedinica})</h3>
+                <h3 className="naslov-sitni">{izabrani.pokazatelj.naziv} kroz godine, {izabrani.pokazatelj.jedinica}</h3>
                 {trendSpreman
                   ? <GrafikTrenda pokazatelj={izabrani.pokazatelj} serije={trend.serije} prosjekEu={trend.eu} />
                   : <span className="skeleton skeleton-grafik" aria-hidden="true" />}
