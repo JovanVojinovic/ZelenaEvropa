@@ -4,7 +4,7 @@ Pokreće se jednom (rezultat je u repozitorijumu):
     cd backend
     python skripte\\pripremi_granice.py
 
-- zadržava naših 40 država i susjede (sivo, kao pozadina);
+- zadržava naše države (41) i susjede (sivo, kao pozadina);
 - izbacuje dijelove van Evrope (npr. Francuska Gvajana);
 - zaokružuje koordinate na 3 decimale (~100 m) da fajl bude mali.
 Države se povezuju preko ADM0_A3 (ISO_A3 je za Francusku, Norvešku i Kosovo -99).
@@ -25,8 +25,8 @@ ADRESA = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master
 SIROVI = PUTANJA_DATA / "raw" / "ne_50m_admin_0_countries.geojson"
 IZLAZ = KORIJEN / "frontend" / "public" / "granice_evrope.geojson"
 
-# Susjedi koji se crtaju sivo (nisu među 40 država)
-SUSJEDI = {"RUS", "BLR", "TUR", "CYN", "AND", "MCO", "LIE", "SMR", "VAT", "MAR", "DZA", "TUN", "LBY",
+# Susjedi koji se crtaju sivo (nisu među našim državama)
+SUSJEDI = {"RUS", "BLR", "CYN", "AND", "MCO", "LIE", "SMR", "VAT", "MAR", "DZA", "TUN", "LBY",
            "EGY", "SYR", "IRQ", "IRN", "ARM", "AZE", "KAZ", "ISR", "LBN", "JOR", "SAU", "GRL"}
 # Okvir Evrope (lon, lat); poligoni potpuno van okvira se izbacuju
 MIN_LON, MAX_LON, MIN_LAT, MAX_LAT = -32, 60, 27, 82

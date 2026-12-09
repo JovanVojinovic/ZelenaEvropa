@@ -41,12 +41,14 @@ def test_mapa_vraca_razlog_za_drzavu_bez_podatka(klijent):
     assert {v["iso3"] for v in d["vrijednosti"]} == {"MNE", "SRB", "DEU"}
     razlozi = {r["iso3"]: r for r in d["razlozi_bez_podatka"]}
     # svaka država bez podatka ima razlog, države sa podatkom nemaju
-    assert len(razlozi) == 40 - 3
+    assert len(razlozi) == 41 - 3
     assert not {"MNE", "SRB", "DEU"} & set(razlozi)
     assert all(r["razlog"] for r in razlozi.values())
     # UK: poznata napomena (Eurostat posle Brexita); ostale: opšta poruka sa nazivom izvora
     assert razlozi["GBR"]["razlog"] == EUROSTAT_BEZ_UK + "."
     assert razlozi["GBR"]["naziv"] == "Ujedinjeno Kraljevstvo"
     assert razlozi["CHE"]["razlog"] == "Eurostat (nrg_ind_ren) nema podatak za ovu državu."
+    # Turska: Eurostat uopšte ne objavljuje nrg_ind_ren za nju (šrafura sa razlogom, kao za UK)
+    assert razlozi["TUR"]["razlog"] == "Eurostat ne objavljuje ovaj pokazatelj za Tursku."
     # redosljed po nazivu, isti spisak kao bez_podatka
     assert [r["naziv"] for r in d["razlozi_bez_podatka"]] == d["bez_podatka"]

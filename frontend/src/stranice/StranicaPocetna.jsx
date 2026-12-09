@@ -5,16 +5,16 @@ import { ArrowRight, Map, Puzzle, Sun } from 'lucide-react'
 import MapaPocetne from '../komponente/MapaPocetne'
 import { adresaMapeIzStare } from '../staraAdresa'
 
-// Brojke ispod naslova: 40 država i 15 godišnjih pokazatelja (provjereno: /api/drzave i /api/pokazatelji);
+// Brojke ispod naslova: 41 država i 15 godišnjih pokazatelja (provjereno: /api/drzave i /api/pokazatelji);
 // konstante, da se početna ne bi čekala na backend
 const BROJKE = [
-  { broj: '40', opis: 'država' },
+  { broj: '41', opis: 'država' },
   { broj: '15', opis: 'pokazatelja' },
   { broj: 'svaki sat', opis: 'struja i vazduh uživo' },
 ]
 
 const ULAZI = [
-  { do: '/mapa', ikona: Map, naslov: 'Mapa Evrope', opis: 'Uporedi 40 država, pogledaj trend i Put do 2030.' },
+  { do: '/mapa', ikona: Map, naslov: 'Mapa Evrope', opis: 'Uporedi 41 državu, pogledaj trend i Put do 2030.' },
   { do: '/moj-dan', ikona: Sun, naslov: 'Moj dan', opis: 'Struja i vazduh u tvom gradu, sat po sat.' },
   // Zagonetka još nije gotova: kartica vodi na postojeću stranicu („uskoro")
   { do: '/zagonetka', ikona: Puzzle, naslov: 'Pogodi državu', opis: 'Nova zagonetka svakog dana, šest pokušaja.' },
@@ -30,7 +30,7 @@ export default function StranicaPocetna() {
     <div className="pocetna">
       <section className="pocetna-prvi">
         <div className="pocetna-tekst">
-          <div className="natpis">Zelena agenda · 40 evropskih država</div>
+          <div className="natpis">Zelena agenda · 41 evropska država</div>
           <h1>Gdje je tvoja država na putu ka zelenoj Evropi?</h1>
           <p className="pocetna-uvod">
             Uporedi emisije, obnovljive izvore, otpad i vazduh. Pogledaj koliko je struja čista baš sada

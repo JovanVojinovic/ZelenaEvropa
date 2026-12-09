@@ -20,7 +20,7 @@ def test_izvor_struje_za_svaku_drzavu():
 
 
 def test_drzave_za_koje_entsoe_ne_objavljuje_proizvodnju_imaju_razlog():
-    for iso3 in ("MLT", "UKR", "ISL"):
+    for iso3 in ("MLT", "UKR", "ISL", "TUR"):
         assert DRZAVE[iso3]["razlog_bez_struje"].startswith("ENTSO-E"), iso3
     assert DRZAVE["MNE"]["razlog_bez_struje"] is None
     assert DRZAVE["DNK"]["razlog_bez_struje"] is None  # Danska ima podatke preko Energinet-a
@@ -46,6 +46,25 @@ def test_eurostat_napomena_samo_za_uk_i_eurostat_pokazatelje():
     assert napomena_bez_podatka(uk, eurostat) == EUROSTAT_BEZ_UK
     assert napomena_bez_podatka(uk, owid) is None
     assert napomena_bez_podatka(srbija, eurostat) is None
+
+
+def test_turska_bez_udjela_oie_u_bruto_potrosnji():
+    turska = SimpleNamespace(**DRZAVE["TUR"])
+    oie = SimpleNamespace(izvor="Eurostat (nrg_ind_ren)")
+    otpad = SimpleNamespace(izvor="Eurostat (env_wasmun)")
+    assert napomena_bez_podatka(turska, oie) == "Eurostat ne objavljuje ovaj pokazatelj za Tursku"
+    assert razlog_bez_podatka(turska, oie) == "Eurostat ne objavljuje ovaj pokazatelj za Tursku."
+    # ostale Eurostat tabele Turska ima; ako neka godina fali, opšta poruka
+    assert napomena_bez_podatka(turska, otpad) is None
+    # ista napomena ne važi za druge države
+    assert napomena_bez_podatka(SimpleNamespace(**DRZAVE["SRB"]), oie) is None
+
+
+def test_turska_kandidat_bez_struje_uzivo():
+    t = DRZAVE["TUR"]
+    assert t["status"] == "kandidat" and t["eic"] == "10YTR-TEIAS----W"
+    assert t["izvor_struje"] is None  # ENTSO-E nema ni proizvodnju ni prognoze (provjereno 9. 12. 2026)
+    assert t["vremenska_zona"] == "Europe/Istanbul"
 
 
 def test_razlog_za_tooltip_na_mapi():

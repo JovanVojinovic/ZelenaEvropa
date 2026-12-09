@@ -34,7 +34,7 @@ GRADOVI = [
     ("SVN", "Ljubljana", "Ljubljana", True), ("ESP", "Madrid", "Madrid", True), ("SWE", "Stokholm", "Stockholm", True),
     ("UKR", "Kijev", "Kyiv", True), ("MDA", "Kišinjev", "Chisinau", True), ("GEO", "Tbilisi", "Tbilisi", True),
     ("GBR", "London", "London", True), ("NOR", "Oslo", "Oslo", True), ("CHE", "Bern", "Bern", True),
-    ("ISL", "Rejkjavik", "Reykjavik", True),
+    ("ISL", "Rejkjavik", "Reykjavik", True), ("TUR", "Ankara", "Ankara", True),
     # Crna Gora
     ("MNE", "Podgorica", "Podgorica", True), ("MNE", "Nikšić", "Niksic", False), ("MNE", "Pljevlja", "Pljevlja", False),
     ("MNE", "Bijelo Polje", "Bijelo Polje", False), ("MNE", "Bar", "Bar", False), ("MNE", "Herceg Novi", "Herceg Novi", False),

@@ -12,13 +12,18 @@ from app.servisi.poredjenje import posljednje_vrijednosti, rangiraj
 ruter = APIRouter(prefix="/api", tags=["pokazatelji i mapa"])
 
 EUROSTAT_BEZ_UK = "Eurostat ne objavljuje podatke za UK od 2020"
+# Pojedinačni pokazatelji koje Eurostat za neku državu uopšte ne objavljuje: (iso3, izvor pokazatelja) -> razlog
+EUROSTAT_BEZ_POKAZATELJA = {
+    ("TUR", IZVOR_EUROSTAT + " (nrg_ind_ren)"): "Eurostat ne objavljuje ovaj pokazatelj za Tursku",
+}
 
 
 def napomena_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str | None:
-    """Objašnjenje umjesto praznog polja. Eurostat posle Brexita nema UK (u našim tabelama ni ranije godine)."""
+    """Objašnjenje umjesto praznog polja. Eurostat posle Brexita nema UK (u našim tabelama ni ranije godine);
+    za Tursku Eurostat ne objavljuje udio OIE u bruto finalnoj potrošnji (nrg_ind_ren)."""
     if drzava.eurostat == "UK" and pokazatelj.izvor.startswith(IZVOR_EUROSTAT):
         return EUROSTAT_BEZ_UK
-    return None
+    return EUROSTAT_BEZ_POKAZATELJA.get((drzava.iso3, pokazatelj.izvor))
 
 
 def razlog_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str:

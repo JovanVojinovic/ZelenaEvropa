@@ -164,7 +164,7 @@ def vremenska_masina_drzave(iso3: str, pokazatelj: str, sesija: Session = Depend
     drzava = nadji_drzavu(sesija, iso3)
     p = nadji_pokazatelj(sesija, pokazatelj)
     nazivi = {d.iso3: d.naziv for d in sesija.scalars(select(Drzava))}
-    # samo naših 40 država, bez agregata EU27
+    # samo naše države (41), bez agregata EU27
     serije = {k: v for k, v in serije_pokazatelja(sesija, pokazatelj).items() if k in nazivi}
     vlastite = [TackaTrenda(godina=g, vrijednost=v) for g, v in serije.get(drzava.iso3, [])]
     osnova = dict(iso3=drzava.iso3, naziv=drzava.naziv,

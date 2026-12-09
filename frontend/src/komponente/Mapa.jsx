@@ -171,7 +171,7 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       renderer: rendereri.drzave,
       style: (f) => (f.properties.iso3
         ? { ...GLATKO, fillOpacity: 1, weight: 1 }
-        // Susjedi van naših 40 država: neutralna pozadina bez ivica, bez klika
+        // Susjedi van naših država: neutralna pozadina bez ivica, bez klika
         : { fillOpacity: 1, weight: 1, interactive: false }),
       onEachFeature: (f, sloj) => {
         const iso3 = f.properties.iso3

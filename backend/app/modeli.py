@@ -8,7 +8,7 @@ from app.db import Baza
 
 
 class Drzava(Baza):
-    """Jedna od 40 država sa svim varijantama kodova (učitava se iz data/drzave.csv)."""
+    """Jedna od 41 države sa svim varijantama kodova (učitava se iz data/drzave.csv)."""
     __tablename__ = "drzave"
 
     iso3: Mapped[str] = mapped_column(String(8), primary_key=True)

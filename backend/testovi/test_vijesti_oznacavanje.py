@@ -43,6 +43,10 @@ def test_svaka_kljucna_rijec_je_za_poznatu_drzavu():
     ("North Macedonia's Skopje", {"MKD"}),
     ("Ireland and Northern Ireland share a grid", {"IRL", "GBR"}),
     ("Solarni park na Malti", {"MLT"}),
+    ("Türkiye’s new solar auction", {"TUR"}),
+    ("Turkey's coal plants and Istanbul grid", {"TUR"}),
+    ("Gasovod od Turske do Bugarske", {"TUR", "BGR"}),
+    ("Turski ministar energetike u Ankari", {"TUR"}),
 ])
 def test_drzave_se_prepoznaju(tekst, drzave):
     assert oznaci(tekst) == drzave
@@ -63,6 +67,8 @@ def test_drzave_se_prepoznaju(tekst, drzave):
     ("Slovenski jezici i kultura", "SVN"),  # slovenski = slovenski narodi, ne Slovenija
     ("Poljski radovi kasne zbog kiše", "POL"),  # poljski = koji se odnosi na polje
     ("Microplastics in the Mediterranean", "ITA"),
+    ("The carbon footprint of a roast turkey", "TUR"),  # turkey = ćurka (malim slovima)
+    ("EU accedes to the Istanbul Convention", "TUR"),  # konvencija Savjeta Evrope, ne Turska
 ])
 def test_lazni_pogoci(tekst, nije):
     assert nije not in oznaci(tekst)

@@ -15,7 +15,8 @@ Bez panela za nastavnike i bez korisničkih naloga: korisnik sam čita i istraž
 ## 1. Funkcionalnosti
 
 ### 1.1 Interaktivna mapa Evrope (godišnji režim)
-- Choropleth mapa (~40 evropskih država) prema izabranom pokazatelju: **CO₂ po stanovniku**, **udio OIE**, **komunalni otpad po stanovniku**, **kvalitet vazduha (PM2.5)**; legenda.
+- **Izbor država (41):** sve članice EU, sve države kandidati (uključujući Zapadni Balkan), EFTA osim Lihtenštajna i Ujedinjeno Kraljevstvo. Namjerno izostavljeni: Lihtenštajn (premali, nema sopstvene podatke o struji jer je dio švajcarske zone, Eurostat ima malo podataka), Jermenija (nije kandidat, samo posmatrač u Energetskoj zajednici), Bjelorusija, Rusija i Azerbejdžan (van okvira Zelene agende, bez podataka Eurostata i ENTSO-E), Andora, Monako, San Marino i Vatikan (bez podataka).
+- Choropleth mapa (41 evropska država) prema izabranom pokazatelju: **CO₂ po stanovniku**, **udio OIE**, **komunalni otpad po stanovniku**, **kvalitet vazduha (PM2.5)**; legenda.
 - Klik na državu otvara **panel države**: ključne brojke, poređenje sa prosjekom EU (iznad/ispod, %), rang među državama, grafik trenda kroz godine (država i prosjek EU), status (članica EU / Zapadni Balkan / kandidat / van EU) sa kratkim tekstom o obavezama prema Zelenoj agendi, **najnovije 3 vijesti** o državi, dugme „kviz o ovoj državi" (sakriveno dok je kviz odložen) i dio „Put do 2030" (1.11).
 - **Poređenje država:** na grafiku trenda dugme **„dodaj državu za poređenje"**; na istom grafiku se pojavi linija još jedne države (najviše 2–3 uz liniju prosjeka EU). Koristi isti endpoint za pokazatelje jedne države.
 

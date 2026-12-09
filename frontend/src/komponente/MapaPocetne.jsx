@@ -42,8 +42,8 @@ export default function MapaPocetne() {
         viewBox={mapa ? `0 0 ${mapa.sirina} ${mapa.visina}` : '0 0 600 558'}
         role="img"
         aria-label={boje
-          ? `Mapa 40 evropskih država obojena po CO₂ po stanovniku u odnosu na prosjek EU${godina ? ` (${godina}.)` : ''}`
-          : 'Mapa 40 evropskih država'}
+          ? `Mapa 41 evropske države obojena po CO₂ po stanovniku u odnosu na prosjek EU${godina ? ` (${godina}.)` : ''}`
+          : 'Mapa 41 evropske države'}
         style={{ '--kasnjenje-mne': `${kasnjenjeMne}ms` }}
       >
         {boje && (

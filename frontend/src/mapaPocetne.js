@@ -1,5 +1,5 @@
 // Mapa na početnoj strani (D5): isti GeoJSON kao velika mapa, ali bez Leaflet-a – projekcija u SVG putanje,
-// pojednostavljena (izbačene tačke bliže od 1,4 jedinice, oko 1 px na ekranu), samo naših 40 država, bez udaljenih ostrva.
+// pojednostavljena (izbačene tačke bliže od 1,4 jedinice, oko 1 px na ekranu), samo naše države (41), bez udaljenih ostrva.
 // Bez Reacta, da se može testirati.
 
 const SIRINA = 600 // širina viewBox-a; visina slijedi iz okvira Evrope

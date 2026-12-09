@@ -29,7 +29,7 @@ def nadji_drzavu(sesija: Session, iso3: str) -> Drzava:
     "",
     response_model=list[DrzavaOdgovor],
     summary="Spisak država",
-    description="Svih 40 država sa kodovima i statusom u odnosu na EU.",
+    description="Sve naše države (41) sa kodovima i statusom u odnosu na EU.",
 )
 def spisak_drzava(sesija: Session = Depends(daj_sesiju)):
     return sesija.scalars(select(Drzava).order_by(Drzava.naziv)).all()

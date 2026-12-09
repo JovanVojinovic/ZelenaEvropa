@@ -40,7 +40,7 @@ export function karticaPremaEu(naziv, vrijednost, jedinica, prosjekEu, veceJeBol
   return { ...kartica, opis: `${smjer} · ${rijec}`, ocjena }
 }
 
-// nazivi: { iso3: naziv } za svih 40 država (iz /api/drzave)
+// nazivi: { iso3: naziv } za sve naše države, 41 (iz /api/drzave)
 export function bojenjePokazatelja(podaci, nazivi = {}) {
   const { pokazatelj, prosjek_eu: eu, vrijednosti, razlozi_bez_podatka: razlozi } = podaci
   const drzave = bezPodatka(nazivi)

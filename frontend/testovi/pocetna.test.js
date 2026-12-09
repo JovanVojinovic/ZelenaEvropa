@@ -22,8 +22,8 @@ test('obična početna (bez parametara mape) se ne preusmjerava', () => {
 const geojson = JSON.parse(readFileSync(new URL('../public/granice_evrope.geojson', import.meta.url), 'utf8'))
 const mapa = pripremiMapu(geojson)
 
-test('mapa početne ima svih 40 država, svaka sa putanjom', () => {
-  assert.equal(mapa.drzave.length, 40)
+test('mapa početne ima sve naše države (41), svaka sa putanjom', () => {
+  assert.equal(mapa.drzave.length, 41)
   for (const d of mapa.drzave) assert.match(d.d, /^M[\d.]+ [\d.]+L/, d.iso3)
   assert.ok(mapa.visina > 300 && mapa.visina < 1200)
 })
@@ -33,7 +33,8 @@ test('Crna Gora se boji posljednja, ostale od zapada ka istoku', () => {
   assert.equal(redosljed.at(-1), POSLJEDNJA)
   assert.ok(redosljed.indexOf('ISL') < 3, 'Island je među prvima')
   assert.ok(redosljed.indexOf('PRT') < redosljed.indexOf('ESP'))
-  assert.ok(redosljed.indexOf('GEO') >= 36, 'Gruzija je među posljednjima prije Crne Gore')
+  assert.equal(redosljed.indexOf('GEO'), 39, 'Gruzija je posljednja prije Crne Gore')
+  assert.ok(redosljed.indexOf('TUR') > redosljed.indexOf('CYP') && redosljed.indexOf('TUR') < redosljed.indexOf('GEO'))
   const xs = mapa.drzave.slice(0, -1).map((d) => d.centar[0])
   assert.deepEqual(xs, [...xs].sort((a, b) => a - b))
 })

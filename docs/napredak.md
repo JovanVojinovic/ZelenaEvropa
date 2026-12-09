@@ -5,13 +5,13 @@
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Početna stranica | urađeno | naslov, „Otvori mapu" i „Moj dan", animirana SVG mapa po CO₂ po stanovniku (ne čeka backend), tri kartice-ulaza (D5) |
-| Interaktivna mapa (godišnji režim) | urađeno | na `/mapa` (stari linkovi `/?drzava=…` preusmjereni); 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
+| Interaktivna mapa (godišnji režim) | urađeno | 41 država (Turska dodata 9. 12. 2026); na `/mapa` (stari linkovi `/?drzava=…` preusmjereni); 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
-| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
+| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja" (raspored iz D4), „Tvoja utičnica", „Vazduh"; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan" |
-| Zagonetka „Pogodi državu" | nije urađeno | |
+| Zagonetka „Pogodi državu" | nije urađeno | skup država je 41 (sa Turskom); redosljed još ne postoji |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
 | „Šta ti možeš da uradiš" | nije urađeno | |
@@ -95,7 +95,7 @@
   - `pokazatelji(kod PK, naziv, jedinica, vece_je_bolje, izvor, opis, na_mapi, zbirni, redosljed)`;
   - `godisnje_vrijednosti(id PK, iso3, godina, pokazatelj, vrijednost, jedinica, izvor)`, jedinstveno (iso3, godina, pokazatelj). Dugi format: jedan red = jedna država, godina i pokazatelj.
 - Odluke i zašto:
-  - **40 država:** EU27, Zapadni Balkan (6), Ukrajina, Moldavija, Gruzija (kandidati i ugovorne strane Energetske zajednice), UK, Norveška, Švajcarska, Island.
+  - **40 država:** EU27, Zapadni Balkan (6), Ukrajina, Moldavija, Gruzija (kandidati i ugovorne strane Energetske zajednice), UK, Norveška, Švajcarska, Island. *(Izmijenjeno 9. 12. 2026: 41 država, dodata Turska; vidi unos „Turska kao 41. država".)*
   - **Prosjek EU = agregat EU27 iz samog izvora** (OWID „European Union (27)", World Bank `EUU`, Eurostat `EU27_2020`), ne računamo ga sami. Agregat je ponderisan stanovništvom, a prost prosjek država ne bi bio. Poređenje je sa prosjekom EU za istu godinu kao vrijednost države (ili najbližu raniju).
   - **Udio OIE na mapi = Eurostat `nrg_ind_ren`** (bruto finalna potrošnja): ista mjera kao ciljevi za 2030. i pokriva Zapadni Balkan. OWID-ov udio OIE u primarnoj energiji nema Albaniju, BiH, Crnu Goru, Srbiju, Kosovo, Moldaviju, Gruziju ni Maltu.
   - **PM2.5 iz World Bank-a (`EN.ATM.PM25.MC.M3`)** umjesto Eurostat `sdg_11_50`: taj Eurostat skup više nije dostupan („not available for dissemination"), a u katalogu je ostao samo `sdg_11_52` (prerane smrti, ne izloženost). World Bank pokriva sve države osim Kosova, a posljednja godina je 2023.
@@ -1015,3 +1015,28 @@
   - Zašto tirkizna samo za interfejs, a zelena/crvena za podatke.
   - Zašto početna ne čeka API, šta je `prefers-reduced-motion` i zašto Leaflet renderer crta cijelu Evropu (padding).
 
+## Turska kao 41. država – urađeno (2026-12-09)
+- Šta radi: Turska je nova država na mapi (svi režimi), u panelu, „Put do 2030", „Vremenskoj mašini", „Moj dan" (Ankara), vijestima i na animiranoj mapi početne. Svi tekstovi koji su pisali 40 država sada pišu 41.
+- **Kriterijum za izbor država** (upisan i u `docs/specifikacija.md`, 1.1): sve članice EU, sve države kandidati (uključujući Zapadni Balkan), EFTA osim Lihtenštajna i Ujedinjeno Kraljevstvo. Turska je kandidat i nedostajala je. Namjerno izostavljeni: Lihtenštajn (premali, nema sopstvene podatke o struji jer je dio švajcarske zone, Eurostat ima malo podataka), Jermenija (nije kandidat, samo posmatrač u Energetskoj zajednici), Bjelorusija, Rusija i Azerbejdžan (van okvira Zelene agende, bez podataka Eurostata i ENTSO-E), Andora, Monako, San Marino i Vatikan (bez podataka).
+- Glavni fajlovi: `data/drzave.csv` (Turska: `TR` za Eurostat, `TUR` za World Bank, OWID i Natural Earth, EIC `10YTR-TEIAS----W`, status kandidat, zona `Europe/Istanbul`), `data/gradovi.csv` (Ankara, GeoNames 323786), `data/vijesti_kljucne_rijeci.csv`, `frontend/public/granice_evrope.geojson` (Turska dobila `iso3`), `backend/skripte/pripremi_granice.py` i `pripremi_gradove.py` (Turska više nije sivi susjed; Ankara na listi), `backend/app/api/pokazatelji.py` (razlog bez podatka), tekstovi početne (`StranicaPocetna.jsx`, `MapaPocetne.jsx`), testovi.
+- Endpointi: bez novih; `/api/drzave` vraća 41 državu, `/api/mapa/udio_oie_u_bruto_potrosnji` za Tursku vraća razlog „Eurostat ne objavljuje ovaj pokazatelj za Tursku.".
+- Provjera ENTSO-E (kao `provjeri_eic.py`, samo za EIC `10YTR-TEIAS----W`, 9. 12. 2026): **nema ništa** – ni proizvodnje po izvorima (ni juče, ni prije 30 ni 365 dana), ni prognoze potrošnje, ni prognoze vjetra i sunca („No matching data found"). Zato je `izvor_struje` prazan, a razlog „ENTSO-E ne objavljuje proizvodnju struje po izvorima za Tursku." (kao Island; Malta i Ukrajina imaju isti mehanizam). EIC kod ostaje upisan u tabeli, ali se ENTSO-E za Tursku ne pita (pita se samo za `izvor_struje = entsoe`).
+- Godišnji podaci za Tursku (lokalni uvoz 9. 12. 2026): **14 od 15 pokazatelja**.
+  - OWID: CO₂ po stanovniku i ukupno, udio OIE/uglja/fosilnih u struji, ugljenični intenzitet struje (2000–2025), gasovi staklene bašte po stanovniku i udio OIE u energiji (2000–2024);
+  - World Bank: stanovništvo, BDP po stanovniku (2000–2025), šume (2000–2024), PM2.5 (2000–2023);
+  - Eurostat: komunalni otpad po stanovniku (2000–2024, ne samo od 2010), stopa reciklaže samo **2016–2021**; **udio OIE u bruto finalnoj potrošnji (`nrg_ind_ren`) nema uopšte**.
+- Odluke i zašto:
+  - **Šrafura za udio OIE:** isti mehanizam kao za UK, ali samo za taj jedan pokazatelj (`EUROSTAT_BEZ_POKAZATELJA` u `pokazatelji.py`), jer ostale Eurostat tabele Turska ima.
+  - **„Put do 2030":** bez cilja u `ciljevi.csv` (Turska je u Energetskoj zajednici samo posmatrač, a cilj EU je samo za članice), pa status „nema cilja" i tekst „Turska nema obavezujući cilj obnovljivih izvora u okviru EU ili Energetske zajednice" – tekst odgovara i kandidatu. Kako Turska nema ni Eurostat udio OIE, broj se ne prikazuje.
+  - **GeoJSON nije ponovo preuzet:** Turska je u fajlu već bila (kao sivi susjed), pa joj je samo upisan `iso3 = TUR`; ostale granice su bajt po bajt iste. Povezivanje preko `ADM0_A3 = TUR` (skripta).
+  - **Okvir mape nije mijenjan.** Početna (SVG): okvir je isti (600 × 556), Turska staje cijela. Velika mapa: na računaru se početni pogled i „Cijela Evropa" prilagođavaju visini, pa se vidi i cijela Turska; na telefonu (uzak ekran) „Cijela Evropa" ide do 42° istočno, pa je krajnji istok Turske (oko 3°, kod jezera Van) odsječen, isto kao Gruzija od ranije; početni pogled na telefonu (5–33° istočno) pokazuje samo zapad Turske. Tim odlučuje da li to treba mijenjati.
+  - **Klase boja:** ne računaju se iz podataka nego prema prosjeku EU (agregat EU27 iz izvora) sa fiksnim pragovima ±10 % i ±30 %, pa ih Turska nije pomjerila. Rang („X. od N") se računa iz broja država sa podatkom, pa je N sada do 41.
+  - **Moj dan, Ankara:** `Europe/Istanbul` je UTC+3 cijele godine (bez ljetnjeg računanja), pa lokalna ponoć pada u 21:00 UTC i svaki dan ima 24 sata (test `test_vrijeme.py`). Blok „Struja" piše razlog (nema ENTSO-E), vazduh radi (Open-Meteo, 68 gradova).
+  - **Vijesti:** pojmovi Turkey, Türkiye, Turkiye, Turkish, Ankar*, Istanbul*, Tursk*/tursk*. „Turkey" sa velikim slovom ne pogađa „turkey" (ćurka); izuzetak „Istanbul Convention" / „Istanbulsk* konvencij*" (konvencija Savjeta Evrope). U lokalnoj bazi (102 vijesti posle osvježavanja 9. 12.) nijedna nije označena kao Turska, ni lažno, pa `vijesti_preskoci.csv` nije mijenjan.
+  - **Zagonetka** još ne postoji (nema redosljeda), pa nema problema sa determinisanošću; Turska će biti u skupu, a za „Pomoć" status je kandidat. Napomena za taj korak: nagovještaj „udio OIE" za Tursku mora biti iz OWID-a (u struji ili u energiji), jer Eurostat udio nema.
+- Ograničenja i poznati problemi: za Tursku nema struje uživo (ni režim „Sada" za OIE/intenzitet, ni „Tvoja utičnica"). Reciklaža se prikazuje za 2021. (posljednja godina). Na hostingu Turska ima godišnje podatke tek posle `uvoz_godisnjih.py --neon` (tabele iz `data/` se same sinhronizuju pri pokretanju).
+- Provjera: backend 321 test (bilo 309; novi: razlozi za Tursku, kandidat bez struje, vremenska zona, ključne riječi), frontend 33 testa (početna mapa: 41 država, Turska između Kipra i Gruzije), build bez grešaka; endpointi pozvani na lokalnoj bazi. Izgled u pregledaču provjerava tim.
+- Za odbranu (2–3 stvari):
+  - Zašto nema Bjelorusije, a ima Turske (kriterijum: EU + kandidati + EFTA bez Lihtenštajna + UK).
+  - Zašto Turska nema podatak za udio OIE u bruto potrošnji (Eurostat ga ne objavljuje za Tursku), kako se to vidi na mapi (šrafura sa razlogom) i zašto „Put do 2030" za Tursku piše „nema cilja".
+  - Zašto je za Tursku `izvor_struje` prazan iako ima EIC kod, i kako se računa ponoć u Ankari (UTC+3, bez ljetnjeg računanja).

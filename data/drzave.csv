@@ -35,6 +35,7 @@ SRB,RS,Srbija,RS,SRB,SRB,SRB,10YCS-SERBIATSOV,zapadni_balkan,Europe/Belgrade,ent
 UKR,UA,Ukrajina,UA,UKR,UKR,UKR,10Y1001C--00003F,kandidat,Europe/Kyiv,entsoe,ENTSO-E ne objavljuje proizvodnju struje za Ukrajinu od 2022.
 MDA,MD,Moldavija,MD,MDA,MDA,MDA,10Y1001A1001A990,kandidat,Europe/Chisinau,entsoe,
 GEO,GE,Gruzija,GE,GEO,GEO,GEO,10Y1001A1001B012,kandidat,Asia/Tbilisi,entsoe,
+TUR,TR,Turska,TR,TUR,TUR,TUR,10YTR-TEIAS----W,kandidat,Europe/Istanbul,,ENTSO-E ne objavljuje proizvodnju struje po izvorima za Tursku.
 GBR,GB,Ujedinjeno Kraljevstvo,UK,GBR,GBR,GBR,10YGB----------A,van_eu,Europe/London,neso,
 NOR,NO,Norveška,NO,NOR,NOR,NOR,10YNO-0--------C,van_eu,Europe/Oslo,entsoe,
 CHE,CH,Švajcarska,CH,CHE,CHE,CHE,10YCH-SWISSGRIDZ,van_eu,Europe/Zurich,entsoe,
