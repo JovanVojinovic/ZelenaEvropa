@@ -1297,21 +1297,17 @@
   border-radius: 12px;
   background: var(--surface-2);
 }
+/* Tri reda objašnjenja lijevo, ⓘ desno (u istom redu, da okvir bude što niži) */
 .okvir-pm25-red {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
-.okvir-pm25-red p {
-  flex: 1;
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text);
-}
-/* ⓘ: vidljivo 32×32, a zona za klik 44×44 (pseudo-element 6 px oko dugmeta) */
+/* ⓘ: vidljivo 32×32, a zona za klik 44×44 (pseudo-element oko dugmeta; mjeri se od unutrašnje ivice obruba od 1 px) */
 .dugme-izvori-ikona {
   position: relative;
+  z-index: 1;
   flex: none;
   width: 32px;
   height: 32px;
@@ -1327,7 +1323,9 @@
 .dugme-izvori-ikona::before {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -7px;
+  /* bez ovoga ga place-items: center dugmeta skupi na sredinu, pa zona za klik ne bi bila 44×44 */
+  place-self: stretch;
 }
 .dugme-izvori-ikona:hover,
 .dugme-izvori-ikona[aria-expanded='true'] {
@@ -1338,7 +1336,7 @@
   outline-offset: 2px;
 }
 .skala-pm25 {
-  height: 36px;
+  height: 34px;
 }
 .skala-pm25 svg {
   display: block;
@@ -1395,7 +1393,7 @@
 .skala-objasnjenje {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
