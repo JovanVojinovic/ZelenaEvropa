@@ -3,13 +3,28 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.sheme import MapaOdgovor, PokazateljOdgovor, ProsjekEu, VrijednostNaMapi
+from app.api.sheme import MapaOdgovor, PokazateljOdgovor, ProsjekEu, RazlogBezPodatka, VrijednostNaMapi
 from app.db import daj_sesiju
 from app.modeli import Drzava, GodisnjaVrijednost, Pokazatelj
-from app.pokazatelji import EU_KOD
+from app.pokazatelji import EU_KOD, IZVOR_EUROSTAT
 from app.servisi.poredjenje import posljednje_vrijednosti, rangiraj
 
 ruter = APIRouter(prefix="/api", tags=["pokazatelji i mapa"])
+
+EUROSTAT_BEZ_UK = "Eurostat ne objavljuje podatke za UK od 2020"
+
+
+def napomena_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str | None:
+    """Objašnjenje umjesto praznog polja. Eurostat posle Brexita nema UK (u našim tabelama ni ranije godine)."""
+    if drzava.eurostat == "UK" and pokazatelj.izvor.startswith(IZVOR_EUROSTAT):
+        return EUROSTAT_BEZ_UK
+    return None
+
+
+def razlog_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str:
+    """Razlog za tooltip na mapi: poznata napomena ili opšte „izvor nema podatak"."""
+    napomena = napomena_bez_podatka(drzava, pokazatelj)
+    return f"{napomena}." if napomena else f"{pokazatelj.izvor} nema podatak za ovu državu."
 
 
 def nadji_pokazatelj(sesija: Session, kod: str) -> Pokazatelj:
@@ -35,11 +50,13 @@ def spisak_pokazatelja(sesija: Session = Depends(daj_sesiju)):
     response_model=MapaOdgovor,
     summary="Podaci za bojenje mape",
     description="Za svaku državu posljednja dostupna vrijednost pokazatelja (i godina na koju se odnosi), "
-                "rang među državama i prosjek EU (agregat EU27 iz izvora).",
+                "rang među državama i prosjek EU (agregat EU27 iz izvora). Za države bez podatka i razlog "
+                "(za tooltip na mapi).",
 )
 def podaci_za_mapu(pokazatelj: str, sesija: Session = Depends(daj_sesiju)):
     p = nadji_pokazatelj(sesija, pokazatelj)
-    drzave = {d.iso3: d.naziv for d in sesija.scalars(select(Drzava))}
+    sve = {d.iso3: d for d in sesija.scalars(select(Drzava))}
+    drzave = {iso3: d.naziv for iso3, d in sve.items()}
     redovi = sesija.execute(
         select(GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)
         .where(GodisnjaVrijednost.pokazatelj == pokazatelj)
@@ -59,4 +76,8 @@ def podaci_za_mapu(pokazatelj: str, sesija: Session = Depends(daj_sesiju)):
         vrijednosti=vrijednosti,
         prosjek_eu=ProsjekEu(vrijednost=eu.vrijednost, godina=eu.godina) if eu else None,
         bez_podatka=sorted(drzave[i] for i in set(drzave) - set(posljednje)),
+        razlozi_bez_podatka=[
+            RazlogBezPodatka(iso3=i, naziv=drzave[i], razlog=razlog_bez_podatka(sve[i], p))
+            for i in sorted(set(drzave) - set(posljednje), key=lambda i: drzave[i])
+        ],
     )

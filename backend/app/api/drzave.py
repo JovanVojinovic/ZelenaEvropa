@@ -5,26 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.pokazatelji import nadji_pokazatelj
+# napomena_bez_podatka i EUROSTAT_BEZ_UK su u api/pokazatelji.py (koristi ih i mapa)
+from app.api.pokazatelji import EUROSTAT_BEZ_UK, nadji_pokazatelj, napomena_bez_podatka  # noqa: F401
 from app.api.sheme import (
     DrzavaOdgovor, PanelDrzaveOdgovor, PokazateljDrzave, PokazateljOdgovor, ProsjekEu, TackaTrenda, TrendOdgovor,
 )
 from app.db import daj_sesiju
 from app.modeli import Drzava, GodisnjaVrijednost, Pokazatelj
-from app.pokazatelji import EU_KOD, IZVOR_EUROSTAT
+from app.pokazatelji import EU_KOD
 from app.servisi.poredjenje import odstupanje_od_eu, posljednje_vrijednosti, rangiraj, vrijednost_za_godinu
 
 ruter = APIRouter(prefix="/api/drzave", tags=["države"])
-
-
-EUROSTAT_BEZ_UK = "Eurostat ne objavljuje podatke za UK od 2020"
-
-
-def napomena_bez_podatka(drzava: Drzava, pokazatelj: Pokazatelj) -> str | None:
-    """Objašnjenje umjesto praznog polja. Eurostat posle Brexita nema UK (u našim tabelama ni ranije godine)."""
-    if drzava.eurostat == "UK" and pokazatelj.izvor.startswith(IZVOR_EUROSTAT):
-        return EUROSTAT_BEZ_UK
-    return None
 
 
 def nadji_drzavu(sesija: Session, iso3: str) -> Drzava:

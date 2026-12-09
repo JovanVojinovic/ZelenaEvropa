@@ -1,7 +1,7 @@
 """Države bez podataka dobijaju objašnjenje umjesto praznog polja (struja uživo i Eurostat za UK)."""
 from types import SimpleNamespace
 
-from app.api.drzave import EUROSTAT_BEZ_UK, napomena_bez_podatka
+from app.api.pokazatelji import EUROSTAT_BEZ_UK, napomena_bez_podatka, razlog_bez_podatka
 from app.api.sada import NEMA_TRENUTNO, napomena_struje
 from app.referentni_podaci import ucitaj_drzave_iz_csv
 
@@ -46,3 +46,11 @@ def test_eurostat_napomena_samo_za_uk_i_eurostat_pokazatelje():
     assert napomena_bez_podatka(uk, eurostat) == EUROSTAT_BEZ_UK
     assert napomena_bez_podatka(uk, owid) is None
     assert napomena_bez_podatka(srbija, eurostat) is None
+
+
+def test_razlog_za_tooltip_na_mapi():
+    uk = SimpleNamespace(**DRZAVE["GBR"])
+    moldavija = SimpleNamespace(**DRZAVE["MDA"])
+    eurostat = SimpleNamespace(izvor="Eurostat (env_wasmun)")
+    assert razlog_bez_podatka(uk, eurostat) == EUROSTAT_BEZ_UK + "."
+    assert razlog_bez_podatka(moldavija, eurostat) == "Eurostat (env_wasmun) nema podatak za ovu državu."

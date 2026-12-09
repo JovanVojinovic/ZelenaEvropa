@@ -37,11 +37,19 @@ class ProsjekEu(BaseModel):
     godina: int
 
 
+class RazlogBezPodatka(BaseModel):
+    iso3: str
+    naziv: str
+    razlog: str
+
+
 class MapaOdgovor(BaseModel):
     pokazatelj: PokazateljOdgovor
     vrijednosti: list[VrijednostNaMapi]
     prosjek_eu: ProsjekEu | None = Field(description="Agregat EU27 iz izvora, posljednja godina")
     bez_podatka: list[str] = Field(description="Nazivi država za koje nema podatka")
+    razlozi_bez_podatka: list[RazlogBezPodatka] = Field(
+        default_factory=list, description="Države bez podatka sa razlogom (za tooltip na mapi)")
 
 
 class PokazateljDrzave(BaseModel):
@@ -236,12 +244,6 @@ class TackaVazduhaOdgovor(BaseModel):
     lat: float
     lon: float
     vazduh: VazduhSataOdgovor | None
-
-
-class RazlogBezPodatka(BaseModel):
-    iso3: str
-    naziv: str
-    razlog: str
 
 
 class SadaMapaOdgovor(BaseModel):
