@@ -7,7 +7,7 @@
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
-| „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh", red „[Država]: N novih vijesti u posljednjih 7 dana →" |
+| „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja" (raspored iz D4), „Tvoja utičnica", „Vazduh"; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan" |
 | Zagonetka „Pogodi državu" | nije urađeno | |
@@ -19,7 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape) i D3 (panel države sa karticama) urađeno; D4–D6 slijede |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape), D3 (panel države sa karticama) i D4 (Moj dan: Struja, „Kako računamo?") urađeno; D5–D6 slijede |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -854,7 +854,7 @@
     |---|---|
     | 1920×1080 | ništa (prostor 642) |
     | 1536×864 | samo Vremeplov (479 / 426) |
-    | 1366×768 | Vremeplov (479 / 372), Pregled „Put do 2030" (408 / 373), Trend „Put do 2030" (415 / 373) |
+    | 1366×768 | Vremeplov (479 / 372), Pregled „Put do 2030" (408 / 373), Trend „Put do 2030" (419 / 373) |
 
     Na 1366×768 staju Pregled (i sa trakom puta), Trend i Vijesti. Pravi prozor pregledača je niži od ekrana (traka sa karticama, adresa, Windows traka), pa je na laptopu bolje prikazivati preko cijelog ekrana (F11).
   - Ispravka uz put: pravilo za debljinu ivica iz D2 (`--k-poteza`) je bilo jače od deblje ivice za fokus države tastaturom; dodato je jače pravilo, pa fokus opet ima ivicu 2,5 px.
@@ -864,3 +864,35 @@
   - Šta znače `role="tablist"`, `tab` i `tabpanel`, `aria-selected` i `aria-controls` i zašto samo izabrana kartica ima `tabIndex=0` („roving tabindex").
   - Zašto je izabrana kartica stanje stranice (`StranicaMapa`), a ne panela (panel se ponovo montira za svaku državu preko `key`).
   - Kako panel zna da „Put do 2030" prikaže drugačije (vrh sa statusom, Trend sa procjenom) i zašto je procjena uvijek označena kao procjena.
+
+## Izmjene dizajna, D4: Moj dan, kartica Struja – urađeno (2026-12-09)
+- Šta radi:
+  - Kartica „Struja" ima raspored iz D4 (skica `3-moj-dan-struja`):
+    - zaglavlje „Struja" i „Crna Gora · sada, 13–14 h"; oznaka „procjena" desno kad država kasni;
+    - velika vrijednost g CO₂/kWh, čip prema EU („18,8 % iznad EU · lošije", ikonica i riječ, ne samo boja) i prosjek EU ispod čipa;
+    - istaknuta zelena kartica „Najčistija struja danas: 15–21 h" sa rečenicom „U najprljavijim satima (00–06 h) nastaje oko 2,3 puta više CO₂ po kWh.";
+    - grafik po satu (zeleno, tamno sivo, crveno) sa legendom i izborom Danas/Sjutra;
+    - dvije male pločice: Obnovljivi izvori (sa EU) i Posljednji izmjereni sat („juče 23–24 h · ENTSO-E kasni").
+  - Svi izvori, metode i ograničenja su iza dugmeta **„Kako računamo?"** (ikonica ⓘ), koje se otvara i zatvara („Sakrij objašnjenje"):
+    - **Struja:** zašto procjena (kašnjenje ENTSO-E, pretpostavka), kako se računa ugljenični intenzitet, prosjek EU (sat, broj članica, ponderisanje), izvori i vrijeme preuzimanja, ograničenja (bez uvoza/izvoza, reverzibilne HE, države koje ne prijavljuju sve izvore);
+    - **Tvoja utičnica:** formula CO₂ i uštede, izvor potrošnje uređaja; oznaka „procjena" je ostala uz poruku o uštedi;
+    - **Vazduh:** puna napomena o modelu CAMS, kako se bira „najbolji vazduh danas" (najduži niz uzastopnih sati sa indeksom do 5 iznad najnižeg, `TOLERANCIJA_AQI`), izvor i vrijeme preuzimanja. Vidljivo je ostalo „procjena modela (CAMS, ~11 km), ne mjerenje stanice" i napomena uz savjet (EEA, „ne medicinski savjet"), jer to CLAUDE.md traži uz podatak.
+  - Panel države (Put do 2030, Trend) koristi isto dugme za pretpostavku procjene („Kako je procijenjeno?"), umjesto ranijeg `<details>`.
+- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`, `MojDanVazduh.jsx`, `KakoRacunamo.jsx` (novo), `PutDo2030.jsx`, `frontend/src/formati.js` (`recenicaNajprljavijih`), `frontend/src/App.css`, `frontend/testovi/formati.test.js`.
+- Endpointi: bez izmjena (`GET /api/moj-dan`).
+- Odluke i zašto:
+  - Ništa nije obrisano, samo je premješteno iza klika: na odbrani sve objašnjenje i dalje postoji, a stranica se lakše čita.
+  - „Kako računamo?" je obično dugme sa `aria-expanded` i `aria-controls`; sadržaj je skriven atributom `hidden` (čitač ekrana ga ne čita dok je zatvoren). Strelica se okreće, a tekst se blago pojavljuje; uz `prefers-reduced-motion` bez animacije.
+  - Rečenica o najprljavijim satima koristi postojeći `opisOdnosa` („oko 2,3 puta više", „oko duplo više", „44 % više"), pa važi i kad je razlika mala. Umjesto „Noću je…" iz skice piše „U najprljavijim satima (00–06 h)…", jer najprljaviji sati nisu uvijek noću (npr. Njemačka 00–04 h i 07–09 h).
+  - Kašnjenje ENTSO-E više nije poseban okvir ispod brojke: vidi se u oznaci „procjena", u pločici „Posljednji izmjereni sat" (sa „ENTSO-E kasni") i potpuno u „Kako računamo?".
+  - Čip prema EU koristi isti prag ±10 % kao mapa (`ocjenaPremaEu`, manje CO₂ je bolje).
+  - U panelu države na desktopu dugme nema dodatnu visinu, da „Put do 2030" i dalje stane bez skrola na 1536×864; na telefonu ima visinu 32 px zbog dodira.
+- Ograničenja i poznati problemi:
+  - Otvoreno „Kako računamo?" produži karticu Struja za oko 600 px (na 1536 px širine), jer ima 5 pasusa; zatvoreno je podrazumijevano.
+  - Rečenica o najprljavijim satima je za izabrani dan (Danas/Sjutra); ako jedan dan nema jasno čiste ili prljave sate, piše „nema velike razlike između sati".
+- Provjera: obje teme, 1536×864 i 375 px (bez bočnog skrola), Crna Gora (kasni, procjena) i Njemačka (izmjereno), dugme otvoreno i zatvoreno, konzola bez grešaka; 15 frontend testova prolazi (2 nova za rečenicu), build bez grešaka.
+- Za odbranu (2–3 stvari):
+  - Zašto je objašnjenje skriveno atributom `hidden`, a ne obrisano iz koda, i šta znači `aria-expanded`.
+  - Kako se dobija „oko 2,3 puta više": prosjek intenziteta u najprljavijim satima podijeljen prosjekom u najčistijim satima istog dana.
+  - Zašto se Crna Gora prikazuje kao procjena (ENTSO-E kasni), a Njemačka kao izmjereni sat.
+

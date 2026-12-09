@@ -3,6 +3,7 @@ import { Sun, Users, Wind } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 import GrafikDana from './GrafikDana'
+import KakoRacunamo from './KakoRacunamo'
 import Pojava from './Pojava'
 import { VelikaBrojka } from './Uzivo'
 
@@ -74,7 +75,7 @@ export function BlokVazduh({ podaci }) {
           <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
           <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />
         </div>
-        <p className="izvor"><span className="oznaka-procjena">procjena</span>{vazduh.napomena}</p>
+        <p className="izvor"><span className="oznaka-procjena">procjena</span>modela (CAMS, ~11 km), ne mjerenje stanice</p>
         <div className="podkartice">
           <div className="podkartica">
             <small>PM2.5 (sitne čestice)</small>
@@ -130,10 +131,18 @@ export function BlokVazduh({ podaci }) {
         </section>
       )}
 
-      <p className="izvor">
-        Izvor: {vazduh.izvor}.
-        {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
-      </p>
+      {/* Izvori i metode: ništa se ne briše, samo se otvara na klik */}
+      <KakoRacunamo>
+        <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
+        <p>
+          <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh danas" je najduži niz
+          uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
+        </p>
+        <p>
+          <b>Izvor:</b> {vazduh.izvor}.
+          {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
+        </p>
+      </KakoRacunamo>
     </Pojava>
   )
 }

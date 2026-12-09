@@ -1,7 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu } from '../src/formati.js'
+import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu, recenicaNajprljavijih } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
   assert.equal(PRAG_BLIZU_EU, 10)
@@ -34,4 +34,16 @@ test('panel i mapa se slažu: „blizu" je uvijek siva klasa mape', () => {
       else assert.match(klasa, ocekivano, `v=${v}`)
     }
   }
+})
+
+test('rečenica o najprljavijim satima: odnos kao „puta više", „duplo" ili procenat', () => {
+  assert.equal(recenicaNajprljavijih('00–06 h', 2.21), 'U najprljavijim satima (00–06 h) nastaje oko 2,2 puta više CO₂ po kWh.')
+  assert.equal(recenicaNajprljavijih('18–22 h', 2), 'U najprljavijim satima (18–22 h) nastaje oko duplo više CO₂ po kWh.')
+  assert.equal(recenicaNajprljavijih('18–22 h', 1.35), 'U najprljavijim satima (18–22 h) nastaje 35 % više CO₂ po kWh.')
+})
+
+test('rečenica o najprljavijim satima izostaje kad nema razlike ili sati', () => {
+  assert.equal(recenicaNajprljavijih('00–06 h', 1), null)
+  assert.equal(recenicaNajprljavijih('', 2.5), null)
+  assert.equal(recenicaNajprljavijih('00–06 h', NaN), null)
 })

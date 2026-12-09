@@ -6,6 +6,7 @@ import { formatirajBroj, formatirajPp } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
 import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 import { cssBoja, useTema } from '../tema'
+import KakoRacunamo from './KakoRacunamo'
 
 const IKONE = {
   ispunila: CircleCheck, na_putu: TrendingUp, blizu_cilja: Target, kasni: Clock, nazaduje: TrendingDown,
@@ -201,10 +202,9 @@ export function PutTrend({ put, greska }) {
       {put.tacke.length > 0 && <GrafikPuta put={put} />}
       {put.eu && <PoredjenjeEu eu={put.eu} />}
       {/* Pretpostavka procjene: odmah ispod, na jedan klik (procjena je iznad označena kao procjena) */}
-      <details className="kako-racunamo">
-        <summary>Kako je procijenjeno?</summary>
-        <p className="izvor">{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
-      </details>
+      <KakoRacunamo naslov="Kako je procijenjeno?">
+        <p>{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
+      </KakoRacunamo>
     </section>
   )
 }

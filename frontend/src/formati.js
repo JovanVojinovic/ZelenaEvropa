@@ -173,3 +173,10 @@ export function opisOdnosa(odnos) {
   if (odnos >= 1.7) return 'skoro duplo više'
   return `${formatirajBroj(Math.round((odnos - 1) * 100))} % više`
 }
+
+// Rečenica ispod „Najčistija struja danas" (D4): koliko više CO₂ po kWh nastaje u najprljavijim satima
+export function recenicaNajprljavijih(prljaviSati, odnos) {
+  const opis = opisOdnosa(odnos)
+  if (!prljaviSati || !opis) return null
+  return `U najprljavijim satima (${prljaviSati}) nastaje ${opis} CO₂ po kWh.`
+}

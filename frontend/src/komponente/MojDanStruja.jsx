@@ -2,11 +2,13 @@
 import { useMemo, useState } from 'react'
 import { Leaf, Plug, Zap } from 'lucide-react'
 import {
-  danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, opisOdnosa, satOznaka,
+  danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, recenicaNajprljavijih, satOznaka,
 } from '../formati'
 import GrafikDana from './GrafikDana'
+import KakoRacunamo from './KakoRacunamo'
+import { CipEu } from './OcjenaEu'
 import Pojava from './Pojava'
-import { Kasnjenje, PoredjenjeSaEu, VelikaBrojka } from './Uzivo'
+import { VelikaBrojka } from './Uzivo'
 
 const JEDINICA = 'g CO₂/kWh'
 // Boje podataka (D1): zeleno = čisti sati, crveno = najprljaviji, tamno sivo = ostali; tirkizna je samo za interfejs
@@ -52,22 +54,23 @@ function NemaStruje({ podaci }) {
   )
 }
 
-// Najčistije i najprljavije doba izabranog dana, sa odnosom (da se razlika vidi i usred zelenih sati)
-function NajcistijeNajprljavije({ sati, struja, dan, zona }) {
+// Istaknuta kartica: najčistiji sati izabranog dana i koliko je struja prljavija u najgorim satima
+function NajcistijiSati({ sati, struja, dan, zona }) {
   const cisti = intervaliDana(struja.zeleni_intervali, dan, zona)
   const prljavi = intervaliDana(struja.prljavi_intervali, dan, zona)
+  const naziv = nazivDana(sati[0].vrijeme, zona) === 'danas' ? 'danas' : 'sjutra'
   if (!cisti || !prljavi) {
-    return <p className="istaknuto istaknuto-zeleno mali-tekst">{nazivDana(sati[0].vrijeme, zona) === 'danas' ? 'Danas' : 'Sjutra'} nema velike razlike između sati.</p>
+    return <p className="istaknuto istaknuto-zeleno mali-tekst">{naziv === 'danas' ? 'Danas' : 'Sjutra'} nema velike razlike između sati.</p>
   }
   const odnos = prosjek(sati.filter((s) => s.prljavi).map((s) => s.intenzitet))
     / prosjek(sati.filter((s) => s.zeleni).map((s) => s.intenzitet))
-  const opis = opisOdnosa(odnos)
+  const recenica = recenicaNajprljavijih(prljavi, odnos)
   return (
     <div className="istaknuto istaknuto-zeleno najcistije">
-      <div><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />Najčistija struja: <b className="tekst-bolje">{cisti}</b></div>
+      <Leaf size={20} strokeWidth={2} aria-hidden="true" className="najcistije-ikona" />
       <div>
-        <span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />Najprljavija: <b className="tekst-losije">{prljavi}</b>
-        {opis && <> ({opis} CO₂ po kWh)</>}
+        <div className="najcistije-naslov">Najčistija struja {naziv}: <b className="tekst-bolje">{cisti}</b></div>
+        {recenica && <div className="sporedno">{recenica}</div>}
       </div>
     </div>
   )
@@ -94,6 +97,9 @@ export function BlokStruja({ podaci }) {
   const sadaVrijednost = struja.kasni ? struja.intenzitet_sada : sat.intenzitet
   // Tekući sat (po vremenu servera): prvi sat procjene koji još nije prošao
   const tekuci = struja.prognoza.find((s) => !s.proslo)
+  const satPrikaza = struja.kasni && tekuci ? tekuci.vrijeme : sat.vrijeme
+  const kadaPrikaz = struja.kasni ? `sada, ${satNaziv(satPrikaza, zona)}` : satNaziv(satPrikaza, zona)
+  const razlikaEu = eu ? ((sadaVrijednost - eu.intenzitet) / Math.abs(eu.intenzitet)) * 100 : null
   const satiDana = struja.prognoza.filter((s) => danZa(s.vrijeme, zona) === dan)
   const zaGrafik = satiDana.map((s) => ({
     vrijeme: s.vrijeme,
@@ -102,44 +108,30 @@ export function BlokStruja({ podaci }) {
     proslo: s.proslo,
     tekuci: s === tekuci,
     dodatno: [
-      s.zeleni ? 'zeleni sat' : s.prljavi ? 'najprljaviji sati' : null,
+      s.zeleni ? 'najčistiji sat' : s.prljavi ? 'najprljaviji sati' : null,
       s.izmjereno !== null ? `izmjereno: ${formatirajBroj(s.izmjereno, JEDINICA)}` : 'procjena',
     ].filter(Boolean).join(' · '),
   }))
 
   return (
     <Pojava className="kartica blok-moj-dan">
-      <ZaglavljeBloka ikona={Zap} naslov="Struja" mjesto={`${podaci.drzava.naziv} · cijela država`} />
+      <ZaglavljeBloka ikona={Zap} naslov="Struja" mjesto={`${podaci.drzava.naziv} · ${kadaPrikaz}`}>
+        {struja.kasni && <span className="oznaka-procjena zaglavlje-desno">procjena</span>}
+      </ZaglavljeBloka>
 
+      {/* Velika vrijednost i čip prema prosjeku EU (manje CO₂ je bolje) */}
       <div className="glavna-brojka">
-        <div className="sporedno">
-          {struja.kasni
-            ? <><span className="oznaka-procjena">procjena</span>Ugljenični intenzitet sada{tekuci && <> · {intervalSata(tekuci.vrijeme, zona)}</>}</>
-            : <>Ugljenični intenzitet · {nazivDana(sat.vrijeme, zona)} {intervalSata(sat.vrijeme, zona)}</>}
-        </div>
-        <VelikaBrojka key={`${podaci.drzava.iso3}-${sadaVrijednost}`} vrijednost={sadaVrijednost} jedinica={JEDINICA} />
-        {struja.kasni && <Kasnjenje vrijeme={sat.vrijeme} zona={zona} napomena={struja.napomena_kasnjenja} />}
-        <div className="podkartice">
-          <div className="podkartica">
-            <small>vs. prosjek EU{eu ? ` (${formatirajBroj(eu.intenzitet, JEDINICA)})` : ''}</small>
-            {eu ? <PoredjenjeSaEu vrijednost={sadaVrijednost} eu={eu.intenzitet} veceJeBolje={false} />
-              : <span className="sporedno">nema prosjeka EU</span>}
-          </div>
-          <div className="podkartica">
-            <small>Udio OIE{struja.kasni ? ` (${kadaJe(sat.vrijeme, zona)})` : ''}</small>
-            <b>{formatirajBroj(sat.udio_oie, '%')}</b>
-            {eu && <small>EU: {formatirajBroj(eu.udio_oie, '%')}</small>}
+        <div className="sporedno">Ugljenični intenzitet struje</div>
+        <div className="brojka-red">
+          <VelikaBrojka key={`${podaci.drzava.iso3}-${sadaVrijednost}`} vrijednost={sadaVrijednost} jedinica={JEDINICA} />
+          <div className="brojka-strana">
+            <CipEu razlikaPosto={razlikaEu} ocjena={eu ? ocjenaPremaEu(sadaVrijednost, eu.intenzitet, false) : null} />
+            {eu && <span className="sporedno">prosjek EU: {formatirajBroj(eu.intenzitet, JEDINICA)}</span>}
           </div>
         </div>
-        {eu && (
-          <p className="izvor">
-            Prosjek EU: {nazivDana(eu.vrijeme, zona)} {intervalSata(eu.vrijeme, zona)}, izmjereno ({eu.broj_drzava} od 27
-            članica sa podacima za taj sat, ponderisano proizvodnjom).
-          </p>
-        )}
       </div>
 
-      {satiDana.length > 0 && <NajcistijeNajprljavije sati={satiDana} struja={struja} dan={dan} zona={zona} />}
+      {satiDana.length > 0 && <NajcistijiSati sati={satiDana} struja={struja} dan={dan} zona={zona} />}
 
       <section className="grafik-blok">
         <div className="grafik-blok-vrh">
@@ -157,19 +149,53 @@ export function BlokStruja({ podaci }) {
         </div>
         <GrafikDana key={dan} sati={zaGrafik} zona={zona} jedinica={JEDINICA} naziv="Intenzitet" osaY={{ beginAtZero: true }} />
         <div className="legenda-grafika">
-          <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />zeleni sati</span>
+          <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />najčistiji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />najprljaviji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_OSTALI})` }} />ostali</span>
           <span className="sporedno">blijeđe = sati koji su prošli</span>
         </div>
         {struja.napomena_sjutra && <p className="napomena-info mali-tekst">{struja.napomena_sjutra}</p>}
-        <p className="izvor"><span className="oznaka-procjena">procjena</span>{struja.pretpostavka}</p>
-        <p className="izvor">
-          Izvor: {struja.izvor}.
+      </section>
+
+      {/* Dvije male pločice: udio OIE (sa EU) i posljednji izmjereni sat */}
+      <div className="podkartice">
+        <div className="podkartica">
+          <small>Obnovljivi izvori</small>
+          <b>{formatirajBroj(sat.udio_oie, '%')}</b>
+          {eu && <small>EU: {formatirajBroj(eu.udio_oie, '%')}</small>}
+        </div>
+        <div className="podkartica">
+          <small>Posljednji izmjereni sat</small>
+          <b>{nazivDana(sat.vrijeme, zona)} {intervalSati(sat.vrijeme, new Date(new Date(sat.vrijeme).getTime() + 3600 * 1000).toISOString(), zona)}</b>
+          {struja.kasni && <small>ENTSO-E kasni</small>}
+        </div>
+      </div>
+
+      {/* Svi izvori, metode i ograničenja: ništa se ne briše, samo se otvara na klik */}
+      <KakoRacunamo>
+        <p>
+          <b>Zašto procjena?</b>{' '}
+          {struja.kasni
+            ? <>Posljednji potpuni podaci su od {kadaJe(sat.vrijeme, zona)}. {struja.napomena_kasnjenja} Sate koji fale procjenjujemo. </>
+            : <>Sati koji još nisu izmjereni su procjena. </>}
+          {struja.pretpostavka}
+        </p>
+        <p>
+          <b>Ugljenični intenzitet:</b> proizvodnja po izvorima × emisioni faktor izvora, podijeljeno ukupnom proizvodnjom.
+          Najčistiji i najprljaviji sati se biraju iz satnih vrijednosti izabranog dana.
+        </p>
+        {eu && (
+          <p>
+            <b>Prosjek EU:</b> {formatirajBroj(eu.intenzitet, JEDINICA)}, OIE {formatirajBroj(eu.udio_oie, '%')}; {nazivDana(eu.vrijeme, zona)}{' '}
+            {intervalSata(eu.vrijeme, zona)}, izmjereno ({eu.broj_drzava} od 27 članica sa podacima za taj sat, ponderisano proizvodnjom).
+          </p>
+        )}
+        <p>
+          <b>Izvori:</b> {struja.izvor}.
           {azurirano.struja && <> Preuzeto {kadaJe(azurirano.struja, zona)} (lokalno vrijeme).</>}
         </p>
-        <p className="izvor">{struja.napomena}</p>
-      </section>
+        <p><b>Ograničenja:</b> {struja.napomena}</p>
+      </KakoRacunamo>
     </Pojava>
   )
 }
@@ -242,6 +268,7 @@ export function BlokUticnica({ podaci }) {
       <div className="istaknuto istaknuto-zeleno usteda">
         <Leaf size={18} strokeWidth={2} aria-hidden="true" />
         <span>
+          <span className="oznaka-procjena">procjena</span>
           {sadaJeNajbolje
             ? 'Sada je najčistiji sat do kraja procjene: dobro vrijeme za uključivanje.'
             : sadaJeZeleni && struja.mala_razlika
@@ -252,11 +279,16 @@ export function BlokUticnica({ podaci }) {
         </span>
       </div>
 
-      <p className="izvor">
-        <span className="oznaka-procjena">procjena</span>
-        CO₂ = potrošnja uređaja × ugljenični intenzitet struje u tom satu. Potrošnja: {u.izvor}
-        {u.link && <> (<a href={u.link} target="_blank" rel="noreferrer">izvor</a>)</>}.
-      </p>
+      <KakoRacunamo>
+        <p>
+          <b>Formula:</b> CO₂ = potrošnja uređaja × ugljenični intenzitet struje u tom satu (iz bloka „Struja").
+          Ušteda = CO₂ sada − CO₂ u najzelenijem satu do kraja procjene (0 ako je sada najbolje).
+        </p>
+        <p>
+          <b>Potrošnja:</b> {u.izvor}
+          {u.link && <> (<a href={u.link} target="_blank" rel="noreferrer">izvor</a>)</>}.
+        </p>
+      </KakoRacunamo>
     </Pojava>
   )
 }

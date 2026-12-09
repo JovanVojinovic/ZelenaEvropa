@@ -781,10 +781,27 @@
 }
 .najcistije {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 12px;
   padding: 14px 16px;
   font-size: 0.92rem;
+}
+.najcistije-ikona {
+  flex: none;
+  margin-top: 1px;
+  color: var(--tekst-bolje);
+}
+.najcistije-naslov {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.blok-zaglavlje > div {
+  min-width: 0;
+}
+.zaglavlje-desno {
+  margin-left: auto;
+  align-self: flex-start;
 }
 .tacka-legende {
   display: inline-block;
@@ -1006,15 +1023,69 @@
   gap: 4px;
   font-size: 0.85rem;
 }
-/* „Kako je procijenjeno?" – pretpostavka procjene na jedan klik */
-.kako-racunamo summary {
-  cursor: pointer;
+/* „Kako računamo?" (ⓘ): izvori, metode i ograničenja na jedan klik (D4) */
+.dugme-kako {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 0;
+  border: none;
+  background: none;
   color: var(--accent);
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
+  cursor: pointer;
 }
-.kako-racunamo[open] summary {
-  margin-bottom: 4px;
+.dugme-kako:hover {
+  text-decoration: underline;
+}
+.dugme-kako:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.strelica-kako {
+  transition: transform 0.2s ease;
+}
+/* U panelu države na desktopu dugme ne smije povećati visinu kartice (staje bez skrola na 1536×864) */
+@media (min-width: 901px) {
+  .panel .dugme-kako {
+    min-height: 0;
+    padding: 0;
+  }
+}
+.dugme-kako[aria-expanded='true'] .strelica-kako {
+  transform: rotate(180deg);
+}
+.kako-tekst {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.kako-tekst p {
+  margin: 0 0 8px;
+}
+.kako-tekst p:last-child {
+  margin-bottom: 0;
+}
+.kako-tekst b {
+  color: var(--text);
+}
+.kako-tekst:not([hidden]) {
+  animation: kako-pojava 0.2s ease;
+}
+@keyframes kako-pojava {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strelica-kako { transition: none; }
+  .kako-tekst:not([hidden]) { animation: none; }
 }
 .vrh-red {
   display: flex;
