@@ -501,10 +501,86 @@
   width: 12px;
   height: 12px;
 }
-.legenda-napomena {
-  margin: 6px 0 0;
+/* E3: na desktopu manja legenda (manje margine, sitniji font). Skala bolje → lošije u jednom redu od pet
+   kvadratića (.legenda-desktop); kategorije (Put do 2030, vazduh) u dvije kolone, bez podnaslova.
+   Na telefonu (do 900 px) legenda je ispod mape kao do sada (.legenda-telefon, vidi @media max-width: 900px). */
+@media (min-width: 901px) {
+  .legenda-kartica {
+    padding: 6px 9px 6px;
+    max-width: none;
+    border-radius: 10px;
+    font-size: 0.68rem;
+  }
+  .legenda-telefon,
+  .legenda-kartica .legenda-podnaslov {
+    display: none;
+  }
+  .legenda-kartica .legenda-naslov {
+    margin-bottom: 4px;
+  }
+  .legenda-kategorije ul {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 1px 12px;
+  }
+  .legenda-kategorije .kvadrat {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .legenda-kategorije .kruzic {
+    width: 10px;
+    height: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .legenda-desktop,
+  .legenda-dodatak {
+    display: none;
+  }
+}
+.legenda-naslov-red {
+  margin: 0 0 4px;
   color: var(--text-muted);
-  line-height: 1.35;
+  white-space: nowrap;
+}
+.legenda-naslov-red strong {
+  color: var(--text);
+}
+.skala-red {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.skala-kvadrati {
+  display: flex;
+  gap: 2px;
+}
+.skala-kvadrati .kvadrat {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+}
+.skala-krajevi {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 1px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+.skala-nema {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  line-height: 12px;
+  white-space: nowrap;
+}
+.skala-nema .kvadrat {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
 }
 .tabela-kartica {
   margin-top: 16px;

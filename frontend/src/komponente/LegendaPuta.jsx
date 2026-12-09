@@ -2,27 +2,29 @@ import { formatirajBroj } from '../formati'
 import { STATUSI_PUTA } from '../tekstovi'
 import { LinkIzvora } from './Izvori'
 
-// Mala legenda za režim „Put do 2030" u donjem lijevom uglu mape: status bojom i riječju, uz broj država
+// Mala legenda za režim „Put do 2030" u donjem lijevom uglu mape: status bojom i riječju, uz broj država.
+// Riječi ostaju (kategorije nisu skala bolje/lošije); na desktopu dvije kolone i bez podnaslova (E3).
+// Prag „blizu cilja / kasni" je u title kategorija i u „Izvori ⓘ" ispod mape.
 export default function LegendaPuta({ podaci }) {
   const broj = {}
   podaci.drzave.forEach((d) => { broj[d.status] = (broj[d.status] ?? 0) + 1 })
   const g = formatirajBroj(podaci.granica_blizu_pp)
+  const prag = { blizu_cilja: ` Procjena do ${g} p.p. ispod cilja.`, kasni: ` Procjena više od ${g} p.p. ispod cilja.` }
 
   return (
-    <div className="legenda-kartica" aria-label="Legenda: Put do 2030">
-      <p className="legenda-naslov">
+    <div className="legenda-kartica legenda-kategorije" aria-label="Legenda: Put do 2030">
+      <p className="legenda-naslov" title="udio OIE naspram cilja za 2030.">
         <strong>Put do 2030</strong>
-        <span className="sporedno">udio OIE naspram cilja za 2030.</span>
+        <span className="sporedno legenda-podnaslov">udio OIE naspram cilja za 2030.</span>
       </p>
       <ul>
         {Object.entries(STATUSI_PUTA).filter(([k]) => broj[k]).map(([k, s]) => (
-          <li key={k} title={s.opis}>
+          <li key={k} title={s.opis + (prag[k] ?? '')}>
             <span className={`kvadrat ${s.boja ? '' : 'bez-podatka'}`} style={s.boja ? { background: `var(${s.boja})` } : undefined} />
             {s.naziv} ({broj[k]})
           </li>
         ))}
       </ul>
-      <p className="legenda-napomena">Blizu cilja: procjena do {g} p.p. ispod cilja; kasni: više od {g} p.p.</p>
     </div>
   )
 }

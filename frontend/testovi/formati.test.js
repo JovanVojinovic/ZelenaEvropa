@@ -1,7 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu } from '../src/formati.js'
+import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu, opisKlase } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
   assert.equal(PRAG_BLIZU_EU, 10)
@@ -34,4 +34,11 @@ test('panel i mapa se slažu: „blizu" je uvijek siva klasa mape', () => {
       else assert.match(klasa, ocekivano, `v=${v}`)
     }
   }
+})
+
+test('opis klase u legendi: smjer „ispod/iznad" zavisi od toga da li je veće bolje', () => {
+  assert.equal(opisKlase('bolje', false), 'bolje: 10–30 % ispod prosjeka EU')
+  assert.equal(opisKlase('bolje', true), 'bolje: 10–30 % iznad prosjeka EU')
+  assert.equal(opisKlase('mnogo_losije', false), 'mnogo lošije: više od 30 % iznad prosjeka EU')
+  assert.equal(opisKlase('blizu', true), 'blizu prosjeka EU: ± 10 %')
 })

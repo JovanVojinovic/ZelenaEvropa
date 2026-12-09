@@ -41,6 +41,21 @@ export const KLASE = [
   { kljuc: 'mnogo_losije', naziv: 'mnogo lošije od prosjeka EU (više od 30 %)', boja: '--mapa-k5' },
 ]
 
+// Opis klase za kompaktnu legendu na desktopu (title i aria-label kvadratića, E3): „bolje" znači ispod prosjeka EU
+// kad je manje bolje (CO₂), a iznad kad je veće bolje (OIE)
+export function opisKlase(kljuc, veceJeBolje) {
+  const bolje = veceJeBolje ? 'iznad' : 'ispod'
+  const losije = veceJeBolje ? 'ispod' : 'iznad'
+  const opisi = {
+    mnogo_bolje: `mnogo bolje: više od ${PRAG_MNOGO_EU} % ${bolje} prosjeka EU`,
+    bolje: `bolje: ${PRAG_BLIZU_EU}–${PRAG_MNOGO_EU} % ${bolje} prosjeka EU`,
+    blizu: `blizu prosjeka EU: ± ${PRAG_BLIZU_EU} %`,
+    losije: `lošije: ${PRAG_BLIZU_EU}–${PRAG_MNOGO_EU} % ${losije} prosjeka EU`,
+    mnogo_losije: `mnogo lošije: više od ${PRAG_MNOGO_EU} % ${losije} prosjeka EU`,
+  }
+  return opisi[kljuc]
+}
+
 // Koliko je država bolja od prosjeka EU, u % (pozitivno = bolje, bez obzira na smjer pokazatelja)
 export function prednostNadEu(vrijednost, prosjekEu, veceJeBolje) {
   if (!prosjekEu) return null

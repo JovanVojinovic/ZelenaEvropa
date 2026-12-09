@@ -90,7 +90,12 @@ Panel prikazuje samo izabrani pokazatelj:
 - Na dnu panela mali red „Ostali pokazatelji": kompaktne pilule sa vrijednošću i ✓/✗; klik prebacuje izbor iznad mape. Bez dugačke liste svih pokazatelja.
 
 Mapa:
-- Legenda je mala zaobljena kartica u donjem lijevom uglu mape, poluprozirna i čitljiva u obje teme. Rečenica o prosjeku EU i izvoru ide sitno ispod mape.
+- Legenda je mala zaobljena kartica u donjem lijevom uglu mape, poluprozirna i čitljiva u obje teme. *(Izmijenjeno 9. 12. 2026, E3:)* na desktopu je kompaktna:
+  - **skala bolje → lošije** (godišnji pokazatelji, struja u režimu „Sada"): naslov u jednom redu („CO₂ po stanovniku · prema prosjeku EU"), jedan red od pet kvadratića sa „bolje"/„lošije" samo na krajevima i u istom redu šrafura + „nema podatka". Pragovi (± 10 %, 10–30 %, > 30 %) su u `title` i `aria-label` svakog kvadratića; „manje/veće je bolje" u `title` naslova;
+  - **kategorije** (Put do 2030, vazduh): riječi ostaju (nisu skala bolje/lošije), u dvije kolone, sitniji font, bez podnaslova; kod vazduha je „procjena modela" u naslovu;
+  - na telefonu (do 900 px) legenda je ispod mape kao ranije (puna lista).
+- Ispod mape je jedan kratak red: prosjek EU sa godinom (ili satom i „ažurirano …" u režimu „Sada"), dugme „Izvori ⓘ" i „Prikaži kao tabelu" (*izmijenjeno 9. 12. 2026, E2*).
+- **„Izvori ⓘ" (E2, `Izvori.jsx`):** izvori, kodovi skupova, metode i ograničenja na mapi i u panelu su u malom prozorčiću (popover) uz dugme; vrijeme podatka ostaje vidljivo uz brojke. Dugme je u stilu „Kako računamo?" (ikonica `Info`, boja akcenta). Prozorčić se otvara klikom (ne prelazom mišem), zatvara klikom van njega, ponovnim klikom, dugmetom X i tasterom Esc; fokus ide u prozorčić i vraća se na dugme; linkovi u novoj kartici. Do 600 px širine je pune širine ekrana ispod dugmeta, šire do 340 px; iznad dugmeta samo ako ispod nema mjesta.
 - Na dugmadima pokazatelja kratki nazivi („CO₂ po stanovniku", „Obnovljivi izvori", „Otpad", „PM2.5", „Put do 2030"); puni naziv u legendi i panelu.
 - Hover: granica države pod mišem jasno podebljana (~2,5–3 px, boja `--text`), crtana kao poseban neinteraktivni sloj u pane-u sa `pointer-events: none`, **bez `bringToFront()`** (premještanje putanja u DOM-u kvari klik i zatvaranje tooltipa). Izabrana država ima drugačiju ivicu od hover-a (deblja, u boji akcenta).
 - Dugmad za pogled: „Cijela Evropa" poništava izabranu državu (obris, panel, kartica na telefonu, `?drzava` u adresi) i vraća pogled na cijelu Evropu; „Zapadni Balkan" zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor.

@@ -1,7 +1,7 @@
-import { formatirajBroj, intervalSata, kadaJe, KLASE, ZONA_EU } from '../formati'
+import { formatirajBroj, intervalSata, kadaJe, KLASE, opisKlase, ZONA_EU } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 
-// Kratki nazivi klasa za malu legendu na mapi (puni opis je u title, za prelaz mišem)
+// Kratki nazivi klasa za legendu na telefonu (puni opis je u title, za prelaz mišem)
 const KRATKO = {
   mnogo_bolje: 'mnogo bolje (> 30 %)',
   bolje: 'bolje (10–30 %)',
@@ -10,31 +10,57 @@ const KRATKO = {
   mnogo_losije: 'mnogo lošije (> 30 %)',
 }
 
-// Mala legenda u donjem lijevom uglu mape
-export default function Legenda({ podaci }) {
-  const { pokazatelj } = podaci
+// Legenda za skalu bolje → lošije prema prosjeku EU (godišnji pokazatelji i struja u režimu „Sada").
+// Dvije varijante, bira ih CSS: na telefonu (do 900 px) lista ispod mape kao do sada; na desktopu (E3) jedan red
+// od pet kvadratića sa „bolje"/„lošije" na krajevima i „nema podatka" u istom redu, a pragovi su u title/aria-label.
+function LegendaSkale({ pokazatelj }) {
+  const smjer = pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'
   return (
-    <div className="legenda-kartica" aria-label={`Legenda: ${pokazatelj.naziv}`}>
-      <p className="legenda-naslov">
-        <strong>{pokazatelj.naziv}</strong>
-        <span className="sporedno">
-          naspram prosjeka EU · {pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'}
-        </span>
-      </p>
-      <ul>
-        {KLASE.map((k) => (
-          <li key={k.kljuc} title={k.naziv}>
-            <span className="kvadrat" style={{ background: `var(${k.boja})` }} />
-            {KRATKO[k.kljuc]}
+    <div className="legenda-kartica legenda-skale" role="group" aria-label={`Legenda: ${pokazatelj.naziv}, prema prosjeku EU, ${smjer}`}>
+      <div className="legenda-telefon">
+        <p className="legenda-naslov">
+          <strong>{pokazatelj.naziv}</strong>
+          <span className="sporedno">naspram prosjeka EU · {smjer}</span>
+        </p>
+        <ul>
+          {KLASE.map((k) => (
+            <li key={k.kljuc} title={k.naziv}>
+              <span className="kvadrat" style={{ background: `var(${k.boja})` }} />
+              {KRATKO[k.kljuc]}
+            </li>
+          ))}
+          <li>
+            <span className="kvadrat bez-podatka" />
+            nema podatka
           </li>
-        ))}
-        <li>
-          <span className="kvadrat bez-podatka" />
-          nema podatka
-        </li>
-      </ul>
+        </ul>
+      </div>
+      <div className="legenda-desktop">
+        <p className="legenda-naslov-red" title={smjer}>
+          <strong>{pokazatelj.naziv}</strong> · prema prosjeku EU
+        </p>
+        <div className="skala-red">
+          <div className="skala">
+            <div className="skala-kvadrati">
+              {KLASE.map((k) => (
+                <span key={k.kljuc} className="kvadrat" role="img" aria-label={opisKlase(k.kljuc, pokazatelj.vece_je_bolje)}
+                  title={opisKlase(k.kljuc, pokazatelj.vece_je_bolje)} style={{ background: `var(${k.boja})` }} />
+              ))}
+            </div>
+            <div className="skala-krajevi" aria-hidden="true"><span>bolje</span><span>lošije</span></div>
+          </div>
+          <span className="skala-nema">
+            <span className="kvadrat bez-podatka" aria-hidden="true" /> nema podatka
+          </span>
+        </div>
+      </div>
     </div>
   )
+}
+
+// Legenda u donjem lijevom uglu mape (na telefonu ispod mape)
+export default function Legenda({ podaci }) {
+  return <LegendaSkale pokazatelj={podaci.pokazatelj} />
 }
 
 // Sitan red ispod mape (E2): vidljiv je prosjek EU sa godinom; godine država i izvor su u „Izvori ⓘ" (IzvoriMape)
@@ -67,48 +93,26 @@ export function IzvoriMape({ podaci }) {
 
 // ---------- Režim „Sada" ----------
 
-// Legenda za struju uživo (ista skala kao godišnje) ili za vazduh (kategorije evropskog indeksa)
+// Legenda za struju uživo (ista skala kao godišnje) ili za vazduh (kategorije evropskog indeksa: riječi ostaju,
+// jer to nije skala bolje/lošije prema EU; na desktopu dvije kolone i bez podnaslova, „procjena modela" u naslovu)
 export function LegendaSada({ podaci }) {
   const { pokazatelj, kategorije } = podaci
-  if (pokazatelj.kod === 'vazduh') {
-    return (
-      <div className="legenda-kartica" aria-label={`Legenda: ${pokazatelj.naziv}`}>
-        <p className="legenda-naslov">
-          <strong>{pokazatelj.naziv}</strong>
-          <span className="sporedno">evropski indeks (EEA) · procjena modela</span>
-        </p>
-        <ul>
-          {kategorije.map((k) => (
-            <li key={k.kategorija}>
-              <span className="kruzic" style={{ background: `var(${BOJE_AQI[k.kategorija]})` }} />
-              {k.naziv} ({formatirajBroj(k.aqi_od)}{k.aqi_do !== null ? `–${formatirajBroj(k.aqi_do)}` : '+'})
-            </li>
-          ))}
-          <li>
-            <span className="kruzic bez-podatka" />
-            nema podatka
-          </li>
-        </ul>
-      </div>
-    )
-  }
+  if (pokazatelj.kod !== 'vazduh') return <LegendaSkale pokazatelj={pokazatelj} />
   return (
-    <div className="legenda-kartica" aria-label={`Legenda: ${pokazatelj.naziv}`}>
-      <p className="legenda-naslov">
-        <strong>{pokazatelj.naziv}</strong>
-        <span className="sporedno">
-          naspram prosjeka EU · {pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'}
-        </span>
+    <div className="legenda-kartica legenda-kategorije" aria-label={`Legenda: ${pokazatelj.naziv}`}>
+      <p className="legenda-naslov" title="evropski indeks kvaliteta vazduha (EEA) · procjena modela">
+        <strong>{pokazatelj.naziv}<span className="legenda-dodatak"> · procjena modela</span></strong>
+        <span className="sporedno legenda-podnaslov">evropski indeks (EEA) · procjena modela</span>
       </p>
       <ul>
-        {KLASE.map((k) => (
-          <li key={k.kljuc} title={k.naziv}>
-            <span className="kvadrat" style={{ background: `var(${k.boja})` }} />
-            {KRATKO[k.kljuc]}
+        {kategorije.map((k) => (
+          <li key={k.kategorija}>
+            <span className="kruzic" style={{ background: `var(${BOJE_AQI[k.kategorija]})` }} />
+            {k.naziv} ({formatirajBroj(k.aqi_od)}{k.aqi_do !== null ? `–${formatirajBroj(k.aqi_do)}` : '+'})
           </li>
         ))}
         <li>
-          <span className="kvadrat bez-podatka" />
+          <span className="kruzic bez-podatka" />
           nema podatka
         </li>
       </ul>

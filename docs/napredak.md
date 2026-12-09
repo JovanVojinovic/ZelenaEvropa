@@ -21,7 +21,7 @@
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
-| Izmjene E1–E3 (izvori na klik, manja legenda) | djelimično | E1 Vremeplov i E2 izvori urađeni; E3 u toku |
+| Izmjene E1–E3 (izvori na klik, manja legenda) | urađeno | E1 Vremeplov, E2 izvori na jedan klik (`Izvori.jsx`), E3 kompaktna legenda na desktopu |
 | Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
 
 ## Tim mora dopuniti
@@ -1055,7 +1055,7 @@
   - Šta je `position: sticky` i zašto traka ostaje gore pri skrolovanju.
   - Zašto je boja trake CSS promjenljiva (`--bg`) i kako se time sama mijenja u tamnoj temi.
 
-## Izmjene E1–E3: izvori na jedan klik, manja legenda – djelimično (2026-12-09)
+## Izmjene E1–E3: izvori na jedan klik, manja legenda – urađeno (2026-12-09)
 - Šta radi: manje teksta na ekranu, a ništa se ne briše. Izvori, kodovi skupova, metode i ograničenja su iza dugmeta „Izvori ⓘ", koje otvara mali prozorčić (popover) uz dugme. Vrijeme podatka (godina, „Ažurirano …", „Preuzeto …") ostaje vidljivo uz brojke.
   - **E1 – Vremeplov:** pasus „Ilustracija, ne predviđanje … Izvor: Our World in Data …" prešao je u „Izvori ⓘ" na dnu kartice. Vidljivi su okvir „Vremenska mašina" sa rečenicom o uzoru, grafik i red „Na tom nivou bile su i države: …".
   - **E2 – jedno dugme „Izvori ⓘ" po bloku:**
@@ -1067,6 +1067,10 @@
     6. Panel, Pregled u režimu Put do 2030: vidljivo „Cilj: obavezujući cilj (Energetska zajednica)". Pravni akt (link) i objašnjenje NECP doprinosa su u prozorčiću.
     7. Panel, Sada (struja): napomena o kašnjenju uz brojku i „Preuzeto danas u 23:01" ostaju vidljivi. Izvor i „Računa se samo proizvodnja u državi…" su u prozorčiću.
     8. Panel, Sada (vazduh): oznaka „procjena" uz brojku i „Preuzeto …" ostaju vidljivi; izvor je u prozorčiću.
+  - **E3 – manja legenda na desktopu:**
+    - Godišnji pokazatelji i struja u režimu „Sada": naslov u jednom redu („CO₂ po stanovniku · prema prosjeku EU"), jedan red od pet kvadratića, „bolje"/„lošije" na krajevima, a u istom redu šrafura + „nema podatka".
+    - Put do 2030 i vazduh: riječi ostaju, ali u dvije kolone, sitnijim fontom i bez podnaslova.
+    - Na telefonu legenda ostaje ispod mape kao ranije.
 - Glavni fajlovi: `frontend/src/komponente/Izvori.jsx` (zajednička komponenta), `frontend/src/prozorcic.js` (položaj prozorčića, čista funkcija), `frontend/testovi/prozorcic.test.js`, `frontend/src/komponente/VremenskaMasina.jsx`, `frontend/src/App.css` (`.dugme-izvori`, `.prozorcic-izvori`, `.red-izvori`, `.mapa-opis`); E2: `Legenda.jsx` (`OpisMape`/`IzvoriMape`, `OpisSada`/`IzvoriSada`), `LegendaPuta.jsx` (`OpisPuta`/`IzvoriPuta`), `StranicaMapa.jsx`, `PanelDrzave.jsx`, `PutDo2030.jsx`, `PanelSada.jsx`.
 - Endpointi: bez promjena.
 - Odluke i zašto:
@@ -1083,8 +1087,17 @@
   - Mapa na početnoj stranici ima izvor samo u SVG naslovu (`<title>`, vidi se pri prelazu mišem), ne kao tekst na ekranu, pa nije dirana.
   - Red ispod mape sada se prelama (`flex-wrap`) i na telefonu, umjesto da ide u kolonu; „Prikaži kao tabelu" je uvijek desno.
   - U prozorčiću „Put do 2030" ispod mape umjesto kratke rečenice „Procjena uz pretpostavku da se tempo nastavlja" stoji puna pretpostavka iz API-ja (prozor do 10 godina, linearni trend, najmanje 5 godina podataka).
+  - E3:
+    - Pragovi (± 10 %, 10–30 %, > 30 %) su u `title` i `aria-label` svakog kvadratića, sa smjerom („bolje: 10–30 % ispod prosjeka EU" za CO₂, „iznad" za OIE). Tekst pravi `opisKlase` u `formati.js`, iz istih pragova kao bojenje, i ima test.
+    - „Manje je bolje" / „veće je bolje" je u `title` naslova i u `aria-label` legende, ne kao vidljiv tekst. „Bolje"/„lošije" na krajevima skale već kažu smjer.
+    - Legenda ima dvije varijante u istom elementu (`.legenda-telefon` i `.legenda-desktop`), a CSS bira jednu na granici od 900 px (ista granica na kojoj legenda prelazi ispod mape). Tako telefon ostaje nepromijenjen.
+    - Kod vazduha je „procjena modela" u naslovu legende umjesto u podnaslovu, jer procjena mora biti označena.
+    - Napomena „Blizu cilja: do 3 p.p. …; kasni: više od 3 p.p." izašla je iz legende Put do 2030, i na telefonu. Sada je u `title` kategorija „blizu cilja" i „kasni" i u „Izvori ⓘ" ispod mape.
+    - Legenda ostaje preko mape, u donjem lijevom uglu (tražena varijanta).
 - Ograničenja i poznati problemi: prozorčić nije modalan (ostatak stranice radi dok je otvoren).
 - Za odbranu (2–3 stvari):
   - Zahtjev „uz svaki podatak izvor i vrijeme" i dalje važi: vrijeme je uvijek vidljivo, izvor je na jedan klik u istom bloku.
   - Zašto klik, a ne prelaz mišem (telefon), i zašto portal (`transform` na roditelju i skrol panela).
+  - Zašto legenda ne smije izgubiti „nema podatka": bijela država bi inače izgledala kao „blizu prosjeka" ili kao greška; šrafura i isprekidana ivica su isti znak kao na mapi.
+  - Zašto riječi ostaju u legendi vazduha i „Put do 2030": to su kategorije sa značenjem (EEA indeks, status cilja), a ne skala bolje/lošije prema EU; boja bez riječi ne bi bila dovoljna (pravilo iz D1, i zbog daltonista).
 
