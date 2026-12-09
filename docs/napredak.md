@@ -1094,7 +1094,12 @@
     - Kod vazduha je „procjena modela" u naslovu legende umjesto u podnaslovu, jer procjena mora biti označena.
     - Napomena „Blizu cilja: do 3 p.p. …; kasni: više od 3 p.p." izašla je iz legende Put do 2030, i na telefonu. Sada je u `title` kategorija „blizu cilja" i „kasni" i u „Izvori ⓘ" ispod mape.
     - Legenda ostaje preko mape, u donjem lijevom uglu (tražena varijanta).
-- Ograničenja i poznati problemi: prozorčić nije modalan (ostatak stranice radi dok je otvoren).
+- Provjera (9. 12. 2026): Chrome bez ekrana, samo mjerenja, bez snimaka. Obje teme, 1536 i 375 px, svih 8 režima mape (4 godišnja, Put do 2030, Sada: OIE, intenzitet, vazduh) i sve kartice panela (za CO₂ i za Put do 2030, i panel „Sada").
+  - Za svako dugme „Izvori": prozorčić se otvara, fokus je u njemu, cijeli je u ekranu (na 375 px 359 px širok, od x = 8), Esc ga zatvara i vraća fokus na dugme, klik van njega ga zatvara, linkovi imaju `target="_blank"` i `noopener`.
+  - Legenda na desktopu je 220–350 × 60 px (skala) i 260–303 × 100 px (kategorije), ranije oko 240 × 150 px. Prelaz mišem preko njene površine: u početnom pogledu ispod nje nije nijedna država, a u pogledu „Zapadni Balkan" samo Italija.
+  - Konzola bez grešaka.
+  - Provjera je našla grešku: fokus nije ulazio u prozorčić, jer je pozvan dok je prozorčić još bio nevidljiv (prije mjerenja položaja). Popravljeno: fokus ide u prozorčić kad dobije položaj.
+- Ograničenja i poznati problemi: prozorčić nije modalan (ostatak stranice radi dok je otvoren). Legenda za „Udio OIE u bruto finalnoj potrošnji energije" je najšira (350 px), jer je naslov u jednom redu.
 - Za odbranu (2–3 stvari):
   - Zahtjev „uz svaki podatak izvor i vrijeme" i dalje važi: vrijeme je uvijek vidljivo, izvor je na jedan klik u istom bloku.
   - Zašto klik, a ne prelaz mišem (telefon), i zašto portal (`transform` na roditelju i skrol panela).

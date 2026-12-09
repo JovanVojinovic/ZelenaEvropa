@@ -38,9 +38,14 @@ export default function Izvori({ naslov = 'Izvori', children }) {
     if (otvoreno) postavi()
   }, [otvoreno, postavi])
 
+  // Fokus u prozorčić tek kad ima položaj: dok je nevidljiv (visibility: hidden, prije mjerenja) ne može dobiti fokus
+  const imaPolozaj = polozaj !== null
+  useEffect(() => {
+    if (otvoreno && imaPolozaj) prozor.current?.focus({ preventScroll: true })
+  }, [otvoreno, imaPolozaj])
+
   useEffect(() => {
     if (!otvoreno) return
-    prozor.current?.focus({ preventScroll: true })
     const naPritisak = (e) => {
       if (prozor.current?.contains(e.target) || dugme.current?.contains(e.target)) return
       zatvori(false)
