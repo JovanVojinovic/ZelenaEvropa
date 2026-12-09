@@ -40,7 +40,8 @@ const opisIntervala = (i, sada, zona) => (i.od <= sada && sada < i.do ? `sada, d
  * sati: prognoza ({vrijeme, intenzitet, zeleni, prljavi}); sada: početak tekućeg sata (ms);
  * od: odakle se traži (za „Danas" = sada, za „Sjutra" = početak sjutrašnjeg dana).
  * Vraća:
- *  - {vrsta: 'period', glavno, zatim[], uToku, recenica} – sljedeći najčistiji period i ostali tog dana;
+ *  - {vrsta: 'period', glavno, zatim[], uToku, recenica, naziv, period, doSata} – sljedeći najčistiji period i ostali
+ *    tog dana; naziv = „danas"/„sjutra"/datum, period = „15–21 h", doSata = „21" (za karticu-sažetak u Moj dan);
  *  - {vrsta: 'prosli', prosli, imaKasnije} – najčistiji sati danas su prošli, a kasnije nema čistijih;
  *  - {vrsta: 'bez_razlike', dan} – nema izdvojenih najčistijih sati;
  *  - {vrsta: 'nema_procjene'} – svi sati u podacima su prošli.
@@ -67,7 +68,10 @@ export function najcistijiPeriod({ sati, sada, od = sada, zona }) {
   const uToku = prvi.od <= sada && sada < prvi.do
   const glavno = uToku ? opisIntervala(prvi, sada, zona) : `${naziv} ${odDo(prvi, zona)}`
   const zatim = ovogDana.slice(1).map((i) => odDo(i, zona))
-  return { vrsta: 'period', glavno, zatim, uToku, recenica: recenicaPrljavih({ sati, dan, naziv, sada, od, zona }) }
+  return {
+    vrsta: 'period', glavno, zatim, uToku, recenica: recenicaPrljavih({ sati, dan, naziv, sada, od, zona }),
+    naziv, period: odDo(prvi, zona), doSata: kraj(prvi, zona),
+  }
 }
 
 // Najprljaviji sati istog dana kao najčistiji period: oni koji tek dolaze (ili traju), a ako su svi prošli, ti prošli.

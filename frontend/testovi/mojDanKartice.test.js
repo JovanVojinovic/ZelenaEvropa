@@ -1,0 +1,87 @@
+// Moj dan (G1): izbor kartice (link, pregledač, podrazumijevano), država bez struje i tekstovi kartica-sažetaka
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  pocetnaKartica, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
+} from '../src/mojDanKartice.js'
+
+// localStorage u Node-u ne postoji: jednostavna zamjena u memoriji (lokalno.js koristi globalni localStorage)
+const skladiste = new Map()
+globalThis.localStorage = {
+  getItem: (k) => (skladiste.has(k) ? skladiste.get(k) : null),
+  setItem: (k, v) => skladiste.set(k, String(v)),
+  removeItem: (k) => skladiste.delete(k),
+}
+const lokalno = await import('../src/lib/lokalno.js')
+beforeEach(() => skladiste.clear())
+
+const ZONA = 'Europe/Podgorica'
+const sat = (d, h) => new Date(Date.UTC(2026, 11, d, h - 1)).toISOString() // lokalno = UTC + 1 h u decembru
+
+test('kartica iz linka ima prednost, pa sačuvana, pa „struja"', () => {
+  assert.equal(pocetnaKartica('vazduh', 'uticnica'), 'vazduh')
+  assert.equal(pocetnaKartica(null, 'uticnica'), 'uticnica')
+  assert.equal(pocetnaKartica(null, null), 'struja')
+  assert.equal(pocetnaKartica('nepoznata', null), 'struja')
+  assert.equal(pocetnaKartica('nepoznata', 'vazduh'), 'vazduh')
+})
+
+test('država bez struje uživo uvijek prikazuje Vazduh (i za ?kartica=struja)', () => {
+  assert.equal(prikazanaKartica('struja', false), 'vazduh')
+  assert.equal(prikazanaKartica('uticnica', false), 'vazduh')
+  assert.equal(prikazanaKartica('uticnica', true), 'uticnica')
+})
+
+test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa „Obriši moje podatke"', () => {
+  assert.equal(lokalno.procitajKarticuMojDan(), null)
+  lokalno.sacuvajMjesto({ drzava: 'ISL', grad: 'Rejkjavik' })
+  assert.equal(lokalno.sacuvajKarticuMojDan('vazduh'), true)
+  assert.equal(lokalno.procitajKarticuMojDan(), 'vazduh')
+  assert.deepEqual(lokalno.procitajMjesto(), { drzava: 'ISL', grad: 'Rejkjavik' })
+  assert.deepEqual(JSON.parse(skladiste.get('ze_v1')), { drzava: 'ISL', grad: 'Rejkjavik', kartica_moj_dan: 'vazduh' })
+  assert.equal(lokalno.sacuvajKarticuMojDan('<script>'), false)
+  lokalno.obrisiMojePodatke()
+  assert.equal(lokalno.procitajKarticuMojDan(), null)
+})
+
+test('„Struja sada": kad država kasni, uzima se procjena za tekući sat; tekst kao čip', () => {
+  const struja = {
+    ima_podatke: true, kasni: true, intenzitet_sada: 454.5, sada: { intenzitet: 400 },
+    prosjek_eu: { intenzitet: 257.6 }, prognoza: [],
+  }
+  const s = sazetakStruje(struja)
+  assert.equal(s.vrijednost, 454.5)
+  assert.equal(s.ocjena, 'losije')
+  assert.equal(s.tekst, '76,4 % iznad EU · lošije')
+  assert.equal(sazetakStruje({ ima_podatke: false }).tekst, 'nema podatka')
+})
+
+// Dan 10. 12.: zeleni 15–21 h, ostali sati obični; prošli sati do 14 h
+function prognoza(sadaSat) {
+  return Array.from({ length: 24 }, (_, h) => ({
+    vrijeme: sat(10, h), intenzitet: h >= 15 && h < 21 ? 200 : 300,
+    zeleni: h >= 15 && h < 21, prljavi: false, proslo: h < sadaSat,
+  }))
+}
+
+test('„Kad uključiti": period koji dolazi, period u toku i prošli period', () => {
+  const dolazi = sazetakKadUkljuciti({ ima_podatke: true, prognoza: prognoza(14) }, ZONA)
+  assert.equal(dolazi.vrijednost, '15–21 h')
+  assert.match(dolazi.tekst, /^najčistija struja /)
+  assert.equal(dolazi.ton, 'bolje')
+  const uToku = sazetakKadUkljuciti({ ima_podatke: true, prognoza: prognoza(17) }, ZONA)
+  assert.deepEqual(uToku, { vrijednost: 'do 21 h', tekst: 'najčistija struja je sada', ton: 'bolje' })
+  const prosao = sazetakKadUkljuciti({ ima_podatke: true, prognoza: prognoza(22) }, ZONA)
+  assert.equal(prosao.ton, null)
+  assert.equal(sazetakKadUkljuciti({ ima_podatke: false }, ZONA).vrijednost, null)
+})
+
+test('„Vazduh": indeks, kategorija i najbolji vazduh danas', () => {
+  const v = sazetakVazduha({
+    ima_podatke: true,
+    sada: { european_aqi: 55.6, kategorija: 3, naziv_kategorije: 'Umjeren' },
+    najbolji_danas: { od: sat(10, 11), do: sat(10, 16) },
+  }, ZONA)
+  assert.deepEqual(v, { vrijednost: 56, kategorija: 3, naziv: 'Umjeren', tekst: 'najbolji vazduh danas 11–16 h' })
+  assert.equal(sazetakVazduha({ ima_podatke: false }, ZONA).tekst, 'nema podatka')
+})

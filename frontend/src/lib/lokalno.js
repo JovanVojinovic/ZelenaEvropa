@@ -45,6 +45,19 @@ export function sacuvajMjesto({ drzava, grad }) {
   return dopuni({ drzava, grad: jeNaziv(grad) ? grad : null })
 }
 
+// Izabrana kartica u „Moj dan" (G1): samo kratak ključ; stranica provjerava da li je to poznata kartica
+const jeKljucKartice = (v) => typeof v === 'string' && /^[a-z_]{1,20}$/.test(v)
+
+export function procitajKarticuMojDan() {
+  const { kartica_moj_dan: k } = procitajSve()
+  return jeKljucKartice(k) ? k : null
+}
+
+export function sacuvajKarticuMojDan(kartica) {
+  if (!jeKljucKartice(kartica)) return false
+  return dopuni({ kartica_moj_dan: kartica })
+}
+
 // Tema: 'light', 'dark' ili null (korisnik nije birao, prati se sistem)
 export function procitajTemu() {
   try {
@@ -64,7 +77,7 @@ export function sacuvajTemu(tema) {
   }
 }
 
-// „Obriši moje podatke": briše sve što aplikacija čuva u ovom pregledaču (mjesto, tema, kasnije zagonetka)
+// „Obriši moje podatke": briše sve što aplikacija čuva u ovom pregledaču (mjesto, kartica u Moj dan, tema, kasnije zagonetka)
 export function obrisiMojePodatke() {
   try {
     localStorage.removeItem(KLJUC)

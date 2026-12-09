@@ -1,7 +1,7 @@
 // Poređenje sa prosjekom EU: "23,4 % ispod" + ikonica i riječ (bolje / blizu prosjeka / lošije), ne samo boja.
 // Ocjena koristi prag ±10 % kao boje mape (formati.js, PRAG_BLIZU_EU), pa panel i mapa govore isto.
 import { Check, Equal, X } from 'lucide-react'
-import { formatirajProcenat } from '../formati'
+import { formatirajProcenat, tekstPremaEu } from '../formati'
 
 const OZNAKE = {
   bolje: { ikona: Check, tekst: 'bolje' },
@@ -32,13 +32,11 @@ export default function OcjenaEu({ razlikaPosto, ocjena }) {
 // uz ikonicu i riječ, da značenje ne zavisi samo od boje
 export function CipEu({ razlikaPosto, ocjena }) {
   if (razlikaPosto === null || razlikaPosto === undefined) return <span className="cip-eu">nema prosjeka EU</span>
-  const iznos = formatirajProcenat(Math.abs(razlikaPosto)).replace('+', '')
-  const tekst = razlikaPosto === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlikaPosto > 0 ? 'iznad' : 'ispod'} EU`
   const oznaka = OZNAKE[ocjena]
   return (
     <span className={`cip-eu ${ocjena ?? ''}`}>
       {oznaka && <oznaka.ikona size={14} strokeWidth={2.5} aria-hidden="true" />}
-      {tekst}{oznaka && ` · ${oznaka.tekst}`}
+      {tekstPremaEu(razlikaPosto, ocjena)}
     </span>
   )
 }

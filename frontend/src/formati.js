@@ -69,6 +69,16 @@ export const PRAG_BLIZU_EU = 10
 // Preko ovoliko % razlike je „mnogo bolje" / „mnogo lošije" (tamnije boje na mapi)
 export const PRAG_MNOGO_EU = 30
 
+// Tekst čipa prema EU, npr. „66 % iznad EU · lošije" (čip u panelu i kartica-sažetak „Struja sada" u Moj dan).
+// razlikaPosto: odstupanje od prosjeka EU u %; ocjena: 'bolje' | 'blizu' | 'losije' | null
+const RIJECI_OCJENE = { bolje: 'bolje', blizu: 'blizu prosjeka', losije: 'lošije' }
+export function tekstPremaEu(razlikaPosto, ocjena) {
+  if (razlikaPosto === null || razlikaPosto === undefined) return 'nema prosjeka EU'
+  const iznos = formatirajProcenat(Math.abs(razlikaPosto)).replace('+', '')
+  const tekst = razlikaPosto === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlikaPosto > 0 ? 'iznad' : 'ispod'} EU`
+  return RIJECI_OCJENE[ocjena] ? `${tekst} · ${RIJECI_OCJENE[ocjena]}` : tekst
+}
+
 // 'bolje' | 'blizu' | 'losije' prema prosjeku EU (null ako nema prosjeka)
 export function ocjenaPremaEu(vrijednost, prosjekEu, veceJeBolje) {
   const p = prednostNadEu(vrijednost, prosjekEu, veceJeBolje)
