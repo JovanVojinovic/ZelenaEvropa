@@ -120,27 +120,23 @@ export function PutRed({ put, naKlik }) {
   )
 }
 
-// Detalji „Puta do 2030" (podatke učitava panel, jer ih koristi i red ispod brojke i pilula)
-export default function PutDo2030({ put, greska }) {
-  if (greska) return <section className="podkartica-velika"><p className="poruka-greska">Podaci za „Put do 2030" trenutno nisu dostupni.</p></section>
-  if (!put) return <section className="podkartica-velika" aria-busy="true"><span className="skeleton skeleton-grafik" /></section>
+// Greška ili učitavanje (zajedničko za Pregled i Trend u panelu)
+function Stanje({ put, greska }) {
+  if (greska) return <p className="poruka-greska">Podaci za „Put do 2030" trenutno nisu dostupni.</p>
+  if (!put) return <span className="skeleton skeleton-grafik" aria-busy="true" />
+  return null
+}
+
+// Kartica „Pregled" u režimu „Put do 2030": vrsta cilja, traka do cilja, preostalo i tempo, izvor cilja, EU
+export function PutPregled({ put, greska }) {
+  if (greska || !put) return <Stanje put={put} greska={greska} />
 
   const imaBrojke = put.cilj && put.posljednja_vrijednost !== null
   const napredak = imaBrojke ? Math.max(0, Math.min(100, (put.posljednja_vrijednost / put.cilj.vrijednost) * 100)) : 0
   const tempoDovoljan = put.stvarni_tempo !== null && put.potreban_tempo !== null && put.stvarni_tempo >= put.potreban_tempo
 
   return (
-    <section className="podkartica-velika put">
-      <div className="put-zaglavlje">
-        <h3>Put do 2030</h3>
-        <OznakaStatusa status={put.status} />
-      </div>
-      {put.cilj && (
-        <p className="vrsta-cilja">
-          Cilj: <strong>{VRSTE_CILJA[put.cilj.vrsta]?.naziv ?? put.cilj.vrsta}</strong>
-        </p>
-      )}
-
+    <section className="put">
       {put.status === 'nema_cilja' && (
         <p className="sporedno">
           {put.naziv} nema obavezujući cilj obnovljivih izvora u okviru EU ili Energetske zajednice
@@ -181,26 +177,39 @@ export default function PutDo2030({ put, greska }) {
               </b>
             </div>
           </div>
-
-          <Procjena put={put} />
-          {put.tacke.length > 0 && <GrafikPuta put={put} />}
         </>
       )}
 
+      {/* Vrsta cilja i pravni akt u jednom sitnom redu */}
       {put.cilj && (
         <p className="izvor">
+          Cilj: <strong>{VRSTE_CILJA[put.cilj.vrsta]?.naziv ?? put.cilj.vrsta}</strong>.{' '}
           {put.cilj.vrsta === 'nacionalni_doprinos_NECP'
-            ? 'Doprinos iz nacionalnog energetsko-klimatskog plana (NECP); članice EU same određuju doprinose, '
+            ? 'Članice EU same određuju doprinose u nacionalnom energetsko-klimatskom planu (NECP), '
               + 'a obavezujući je samo zajednički cilj EU. Izvor: '
-            : 'Izvor cilja: '}
+            : 'Izvor: '}
           <a href={put.cilj.link} target="_blank" rel="noreferrer">
             {put.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
           </a>
-          <br />
-          {put.pretpostavka} Podaci: {put.pokazatelj.izvor}.
         </p>
       )}
+    </section>
+  )
+}
 
+// Kartica „Trend" u režimu „Put do 2030": procjena (označena kao procjena) i grafik prema cilju
+export function PutTrend({ put, greska }) {
+  if (greska || !put) return <Stanje put={put} greska={greska} />
+  const imaBrojke = put.cilj && put.posljednja_vrijednost !== null
+  if (!imaBrojke) {
+    return <p className="sporedno">Za ovu državu nema dovoljno podataka za grafik prema cilju.</p>
+  }
+  return (
+    <section className="put">
+      <h3 className="naslov-sitni">Udio OIE prema cilju za {put.cilj.godina}.</h3>
+      <Procjena put={put} />
+      {put.tacke.length > 0 && <GrafikPuta put={put} />}
+      <p className="izvor">{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
       {put.eu && <PoredjenjeEu eu={put.eu} />}
     </section>
   )

@@ -27,3 +27,18 @@ export default function OcjenaEu({ razlikaPosto, ocjena }) {
     </span>
   )
 }
+
+// Čip ispod velike brojke u panelu: „23,4 % ispod EU · bolje" u bojama iz D1 (zelena / crvena / siva),
+// uz ikonicu i riječ, da značenje ne zavisi samo od boje
+export function CipEu({ razlikaPosto, ocjena }) {
+  if (razlikaPosto === null || razlikaPosto === undefined) return <span className="cip-eu">nema prosjeka EU</span>
+  const iznos = formatirajProcenat(Math.abs(razlikaPosto)).replace('+', '')
+  const tekst = razlikaPosto === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlikaPosto > 0 ? 'iznad' : 'ispod'} EU`
+  const oznaka = OZNAKE[ocjena]
+  return (
+    <span className={`cip-eu ${ocjena ?? ''}`}>
+      {oznaka && <oznaka.ikona size={14} strokeWidth={2.5} aria-hidden="true" />}
+      {tekst}{oznaka && ` · ${oznaka.tekst}`}
+    </span>
+  )
+}

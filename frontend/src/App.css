@@ -433,6 +433,8 @@
 .mapa .leaflet-srafuraBezPodatka-pane path { stroke-width: calc(1.6px * var(--k-poteza, 1)); }
 .mapa .leaflet-hoverDrzava-pane path { stroke-width: calc(2.75px * var(--k-poteza, 1)); }
 .mapa .leaflet-izabranaDrzava-pane path { stroke-width: calc(3px * var(--k-poteza, 1)); }
+/* Fokus tastaturom na državi: deblja ivica u boji akcenta (mora biti jače pravilo od debljine iznad) */
+.mapa .leaflet-overlay-pane path.leaflet-interactive:focus-visible { stroke-width: calc(2.5px * var(--k-poteza, 1)); }
 @media (prefers-reduced-motion: reduce) {
   .mapa .leaflet-overlay-pane path,
   .mapa .leaflet-srafuraBezPodatka-pane path {
@@ -974,19 +976,176 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* Vrh panela (D3): oznaka, naziv, zatvaranje i glavna vrijednost; uvijek vidljiv */
 .panel-vrh {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 12px;
+}
+.panel-vrh .naziv-drzave {
+  margin-top: 6px;
+}
+.vrh-red {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 0.85rem;
+}
+/* Čip „23,4 % ispod EU · bolje" u bojama iz D1 (uz ikonicu i riječ) */
+.cip-eu {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cip-eu.bolje {
+  background: var(--bolje-soft);
+  color: var(--tekst-bolje);
+}
+.cip-eu.losije {
+  background: var(--losije-soft);
+  color: var(--tekst-losije);
+}
+
+/* Kartice panela: Pregled / Trend / Vremeplov / Vijesti (role tablist/tab) */
+.kartice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 18px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.kartice [role='tab'] {
+  min-height: 36px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+.kartice [role='tab']:hover {
+  color: var(--text);
+}
+.kartice [role='tab'].aktivna {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kartice [role='tab']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sadrzaj-kartice {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: pojava-panela 0.2s ease-out both;
+}
+.sadrzaj-kartice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.naslov-sitni {
+  margin: 0 0 8px;
+  font-size: 0.82rem !important;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+/* Sadržaj kartica je zbijeniji nego ranije u dugoj koloni, da kartica stane u visinu panela bez skrola */
+.panel .grafik {
+  height: 170px;
+}
+.panel-vrh .velika-brojka .broj {
+  font-size: 2.5rem;
+}
+.panel-vrh .glavna-brojka {
+  gap: 2px;
+}
+.panel .grafik.grafik-mali {
+  height: 160px;
+}
+.panel .istaknuto {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.panel .istaknuto p {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.panel .vremenska-masina {
+  gap: 8px;
+}
+.panel .podkartice-3 .podkartica {
+  padding: 8px 10px;
+}
+.panel .podkartice-3 b {
+  font-size: 0.92rem;
+}
+.panel .put {
+  gap: 10px;
+}
+/* „Ostali pokazatelji" u kartici Pregled: mreža 2×2, svaka ćelija je dugme (bira pokazatelj iznad mape) */
+.mreza-pokazatelja {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.celija-pokazatelja {
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px 18px 8px;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease-out;
+}
+.celija-pokazatelja:hover {
+  border-color: var(--accent);
+}
+.celija-pokazatelja small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.celija-pokazatelja strong {
+  font-size: 1.02rem;
+}
+.celija-pokazatelja span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 .panel-tijelo {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 18px 16px;
+  padding: 14px 18px 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1686,7 +1845,8 @@ select {
   .naziv-drzave {
     font-size: 1.6rem;
   }
-  .velika-brojka .broj {
+  .velika-brojka .broj,
+  .panel-vrh .velika-brojka .broj {
     font-size: 2.3rem;
   }
   .dugme-ikona.hamburger {

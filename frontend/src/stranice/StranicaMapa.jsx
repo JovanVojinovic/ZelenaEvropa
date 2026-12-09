@@ -56,6 +56,8 @@ export default function StranicaMapa() {
   const podaciSada = svjeze(kesSada[pokazateljSada]) ? kesSada[pokazateljSada].podaci : null
   const rezimSada = rezim === SADA
   const [prikaziTabelu, setPrikaziTabelu] = useState(false)
+  // Kartica u panelu države (Pregled / Trend / Vremeplov / Vijesti) ostaje ista kad se klikne druga država
+  const [karticaPanela, setKarticaPanela] = useState('pregled')
   const [greska, setGreska] = useState(null)
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
   // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
@@ -221,6 +223,8 @@ export default function StranicaMapa() {
               pokazatelj={izabraniPokazatelj}
               naIzbor={setIzabraniPokazatelj}
               naZatvori={() => setIzabranaDrzava(null)}
+              kartica={karticaPanela}
+              naKarticu={setKarticaPanela}
             />
           ) : (
             <div className="kartica panel panel-prazan">
