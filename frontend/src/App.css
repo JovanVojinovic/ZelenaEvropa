@@ -1287,6 +1287,141 @@
   color: var(--tekst-losije);
 }
 
+/* Okvir „Sitne čestice" u zaglavlju panela (F1): rečenica + ⓘ, skala 0–25 µg/m³, tri reda objašnjenja */
+.okvir-pm25 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.okvir-pm25-red {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.okvir-pm25-red p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+/* ⓘ: vidljivo 32×32, a zona za klik 44×44 (pseudo-element 6 px oko dugmeta) */
+.dugme-izvori-ikona {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.dugme-izvori-ikona::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.dugme-izvori-ikona:hover,
+.dugme-izvori-ikona[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+.dugme-izvori-ikona:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.skala-pm25 {
+  height: 36px;
+}
+.skala-pm25 svg {
+  display: block;
+  overflow: visible;
+}
+.skala-traka {
+  fill: var(--skala-traka);
+}
+.skala-ispuna {
+  fill: var(--skala-ispuna);
+}
+.skala-crtica {
+  stroke: var(--skala-crtica);
+  stroke-width: 2;
+}
+.skala-eu,
+.crtica-eu line {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+.skala-tacka {
+  fill: var(--text);
+  stroke: var(--surface-2);
+  stroke-width: 3;
+}
+.skala-tacka.bolje {
+  fill: var(--skala-bolje);
+}
+.skala-tacka.losije {
+  fill: var(--skala-losije);
+}
+.skala-broj {
+  font-family: var(--font-tekst);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text);
+}
+.skala-broj.sitno {
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--text-muted);
+}
+.skala-broj.vrijednost {
+  font-weight: 700;
+}
+.skala-broj.vrijednost.bolje {
+  fill: var(--tekst-bolje);
+}
+.skala-broj.vrijednost.losije {
+  fill: var(--tekst-losije);
+}
+.skala-objasnjenje {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.skala-objasnjenje b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.skala-objasnjenje .sa-crticom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.crtica-eu {
+  flex: none;
+}
+/* Posljednji pasus u prozorčiću „Izvori" odvojen crtom (npr. veza ka Moj dan) */
+.prozorcic-izvori .izvori-dno {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 /* Kartice panela: Pregled / Trend / Vremeplov / Vijesti (role tablist/tab) */
 .kartice {
   display: grid;

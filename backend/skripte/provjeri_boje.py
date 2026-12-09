@@ -61,6 +61,15 @@ KONTRAST = [
     ("stubić „ostali sat“ u sjenci prošlih sati", "--sati-ostali", "--grafik-proslo", 3.0),
     ("linija „sada“ na kartici", "--grafik-sada", "--surface", 3.0),
     ("linija „sada“ u sjenci prošlih sati", "--grafik-sada", "--grafik-proslo", 3.0),
+    # Skala sitnih čestica (PM2.5) u panelu: okvir ima pozadinu --surface-2
+    ("skala PM2.5: tačka „bolje“", "--skala-bolje", "--surface-2", 3.0),
+    ("skala PM2.5: tačka „lošije“", "--skala-losije", "--surface-2", 3.0),
+    ("skala PM2.5: tačka „blizu prosjeka“", "--text", "--surface-2", 3.0),
+    ("skala PM2.5: crtice 5 i 10", "--skala-crtica", "--surface-2", 3.0),
+    ("skala PM2.5: isprekidana linija prosjeka EU", "--text", "--surface-2", 3.0),
+    ("skala PM2.5: linija prosjeka EU preko ispune", "--text", "--skala-ispuna", 3.0),
+    ("skala PM2.5: ispuna naspram prazne trake", "--skala-ispuna", "--skala-traka", 1.5),
+    ("skala PM2.5: brojevi 0, 5 i 10", "--text-muted", "--surface-2", 4.5),
 ]
 
 

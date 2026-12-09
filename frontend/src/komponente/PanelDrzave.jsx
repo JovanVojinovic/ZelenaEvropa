@@ -11,6 +11,7 @@ import { ListaKartica, SadrzajKartice } from './Kartice'
 import { OznakaStatusa, PutPregled, PutRed, PutTrend } from './PutDo2030'
 import VremenskaMasina from './VremenskaMasina'
 import Izvori from './Izvori'
+import OkvirPm25, { KOD_PM25 } from './OkvirPm25'
 import { VijestiDrzave } from './Vijesti'
 
 const NAJVISE_ZA_POREDJENJE = 2
@@ -226,6 +227,10 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
         {rezimPuta
           ? <VrhPuta put={put} greska={greskaPuta} />
           : izabrani && <VrhPokazatelja key={`brojka-${izabrani.pokazatelj.kod}`} stavka={izabrani} />}
+        {/* Sitne čestice (F1): šta je to i skala sa orijentirima, odmah ispod brojke (samo kad država ima podatak) */}
+        {!rezimPuta && izabrani?.pokazatelj.kod === KOD_PM25 && izabrani.vrijednost !== null && (
+          <OkvirPm25 stavka={izabrani} nazivDrzave={drzava.naziv} />
+        )}
       </div>
 
       <ListaKartica kartice={KARTICE} izabrana={kartica} naIzbor={izaberiKarticu} prefiks="panel"

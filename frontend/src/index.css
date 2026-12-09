@@ -92,6 +92,12 @@
   --serija-3: #1baf7a;
   --grafik-eu: #6b7280;
   --grafik-mreza: #eceef1;
+  /* Skala sitnih čestica u panelu (F1): traka, ispuna do vrijednosti, crtice 5 i 10, tačka države */
+  --skala-traka: #dde2e8;
+  --skala-ispuna: #8a94a3;
+  --skala-crtica: #5f6673;
+  --skala-bolje: #15803d;
+  --skala-losije: #be123c;
 }
 
 :root[data-theme='dark'] {
@@ -168,6 +174,11 @@
   --serija-3: #199e70;
   --grafik-eu: #94a3b8;
   --grafik-mreza: #1f2935;
+  --skala-traka: #243041;
+  --skala-ispuna: #4b5a6e;
+  --skala-crtica: #94a3b8;
+  --skala-bolje: #4ade80;
+  --skala-losije: #e11d48;
 }
 
 * {

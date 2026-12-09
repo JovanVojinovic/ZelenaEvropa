@@ -12,7 +12,8 @@ import { polozajProzorcica } from '../prozorcic'
 
 const ekran = () => ({ sirina: document.documentElement.clientWidth, visina: window.innerHeight })
 
-export default function Izvori({ naslov = 'Izvori', children }) {
+// samoIkona: dugme je samo ⓘ (vidljivo 32×32, zona za klik 44×44), npr. u okviru sitnih čestica u zaglavlju panela (F1)
+export default function Izvori({ naslov = 'Izvori', samoIkona = false, children }) {
   const [otvoreno, setOtvoreno] = useState(false)
   const [polozaj, setPolozaj] = useState(null)
   const id = useId()
@@ -84,9 +85,10 @@ export default function Izvori({ naslov = 'Izvori', children }) {
 
   return (
     <>
-      <button ref={dugme} type="button" className="dugme-kako dugme-izvori" aria-expanded={otvoreno}
-        aria-controls={id} onClick={() => (otvoreno ? zatvori(false) : setOtvoreno(true))}>
-        {naslov}
+      <button ref={dugme} type="button" className={samoIkona ? 'dugme-izvori-ikona' : 'dugme-kako dugme-izvori'}
+        aria-expanded={otvoreno} aria-controls={id} aria-label={samoIkona ? `${naslov} i napomene` : undefined}
+        onClick={() => (otvoreno ? zatvori(false) : setOtvoreno(true))}>
+        {!samoIkona && naslov}
         <Info size={15} strokeWidth={2} aria-hidden="true" />
       </button>
       {createPortal(
