@@ -1400,7 +1400,8 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 0;
+  /* malo vazduha između skale i objašnjenja (uz gap okvira od 4 px ukupno 10 px) */
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
   font-size: 0.75rem;
