@@ -16,8 +16,11 @@ import TabelaRanga from '../komponente/TabelaRanga'
 import TabelaPuta from '../komponente/TabelaPuta'
 import TabelaSada from '../komponente/TabelaSada'
 
-// Podaci uživo se na otvorenoj stranici ponovo učitavaju svakih 10 minuta (backend osvježava jednom na sat)
-const OSVJEZI_PRIKAZ_MS = 10 * 60 * 1000
+// Podaci uživo („Sada") važe u kešu najviše 5 minuta: stariji se ne prikazuju nego se traže ponovo, a izabrani
+// pokazatelj se na otvorenoj stranici ponovo učitava svakih 5 minuta (backend osvježava jednom na sat).
+// Godišnji podaci ostaju u kešu do osvježavanja stranice.
+const ROK_SADA_MS = 5 * 60 * 1000
+const svjeze = (unos) => Boolean(unos) && Date.now() - unos.preuzeto < ROK_SADA_MS
 
 export default function StranicaMapa() {
   const [pokazatelji, setPokazatelji] = useState([])
@@ -48,8 +51,9 @@ export default function StranicaMapa() {
   }
   // Režim „Sada": udio OIE, intenzitet ili vazduh
   const [pokazateljSada, setPokazateljSada] = useState('intenzitet')
+  // { pokazatelj: { podaci, preuzeto (ms) } }
   const [kesSada, setKesSada] = useState({})
-  const podaciSada = kesSada[pokazateljSada] ?? null
+  const podaciSada = svjeze(kesSada[pokazateljSada]) ? kesSada[pokazateljSada].podaci : null
   const rezimSada = rezim === SADA
   const [prikaziTabelu, setPrikaziTabelu] = useState(false)
   const [greska, setGreska] = useState(null)
@@ -95,14 +99,26 @@ export default function StranicaMapa() {
   // Režim „Sada": podaci uživo za izabrani pokazatelj; na otvorenoj stranici se ponovo učitavaju
   useEffect(() => {
     if (!rezimSada) return
-    // Viđeni pokazatelj se odmah prikaže iz keša, a novi podaci ga tiho zamijene
     const ucitaj = () => preuzmi(`/api/sada/mapa?pokazatelj=${pokazateljSada}`)
-      .then((podaci) => setKesSada((k) => ({ ...k, [pokazateljSada]: podaci })))
+      .then((podaci) => setKesSada((k) => ({ ...k, [pokazateljSada]: { podaci, preuzeto: Date.now() } })))
       .catch(() => setGreska('Podaci uživo trenutno nisu dostupni. Pokušaj ponovo za koji minut.'))
-    ucitaj()
-    const tajmer = setInterval(ucitaj, OSVJEZI_PRIKAZ_MS)
-    return () => clearInterval(tajmer)
-  }, [rezimSada, pokazateljSada])
+    let tajmer
+    const zakazi = (ms) => {
+      tajmer = setTimeout(() => {
+        ucitaj()
+        zakazi(ROK_SADA_MS)
+      }, ms)
+    }
+    // Svjež unos iz keša se prikaže odmah, bez zahtjeva; novi se traži kad mu istekne rok
+    const unos = kesSada[pokazateljSada]
+    if (svjeze(unos)) {
+      zakazi(ROK_SADA_MS - (Date.now() - unos.preuzeto))
+    } else {
+      ucitaj()
+      zakazi(ROK_SADA_MS)
+    }
+    return () => clearTimeout(tajmer)
+  }, [rezimSada, pokazateljSada]) // keš se namjerno čita samo pri promjeni režima ili pokazatelja
 
   // Podaci su spremni kad odgovaraju izabranom režimu (dok traje učitavanje novog, ne prikazuju se stari)
   const ucitano = rezimSada

@@ -417,8 +417,18 @@
   filter: drop-shadow(0 0 calc(3px * var(--k-poteza, 1)) var(--accent))
     drop-shadow(0 0 calc(8px * var(--k-poteza, 1)) color-mix(in srgb, var(--accent) 45%, transparent));
 }
-/* Debljina ivica ostaje ista i dok mapa leti (Mapa.jsx postavlja --k-poteza; 1 kad mapa miruje).
-   Iste debljine kao u Mapa.jsx: države 1, šrafura 1,6, hover 2,75, izabrana 3. */
+/* Debljina ivica ostaje ista i dok mapa leti ili zumira (Mapa.jsx postavlja --k-poteza; 1 kad mapa miruje).
+   @property omogućava CSS prelaz promjenljive: tokom animacije zuma ide istim tempom kao uvećanje slike
+   (Leaflet: transform 0.25s cubic-bezier(0,0,0.25,1)). Pregledač bez @property samo preskoči prelaz. */
+@property --k-poteza {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.mapa .leaflet-map-pane.leaflet-zoom-anim {
+  transition: --k-poteza 0.25s cubic-bezier(0, 0, 0.25, 1);
+}
+/* Iste debljine kao u Mapa.jsx: države 1, šrafura 1,6, hover 2,75, izabrana 3. */
 .mapa .leaflet-overlay-pane path { stroke-width: calc(1px * var(--k-poteza, 1)); }
 .mapa .leaflet-srafuraBezPodatka-pane path { stroke-width: calc(1.6px * var(--k-poteza, 1)); }
 .mapa .leaflet-hoverDrzava-pane path { stroke-width: calc(2.75px * var(--k-poteza, 1)); }

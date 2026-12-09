@@ -146,18 +146,23 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
     }
     // Dok mapa leti ili se povlači nema hover obrisa (inače bi iskakali na državama koje prolaze ispod miša)
     let uPokretu = false
-    // Tokom leta (flyTo) Leaflet ne crta ponovo nego uvećava cijelu SVG sliku, pa bi i ivice bile deblje
-    // i na kraju leta naglo se stanjile. CSS promjenljiva --k-poteza poništava to uvećanje (App.css).
-    const okvir = mapa.getContainer()
+    // Tokom leta (flyTo) i animacije zuma (točkić, +/−) Leaflet ne crta ponovo nego uvećava cijelu SVG sliku,
+    // pa bi i ivice bile deblje i na kraju se naglo stanjile. CSS promjenljiva --k-poteza poništava to
+    // uvećanje (App.css). Postavlja se na mapPane: tokom animacije zuma on ima klasu leaflet-zoom-anim,
+    // pa se i promjenljiva mijenja istim CSS prelazom kao i uvećanje slike.
+    const okvir = mapa.getPanes().mapPane
     let zumCrtanja = mapa.getZoom()
     const naZum = () => okvir.style.setProperty('--k-poteza', mapa.getZoomScale(zumCrtanja, mapa.getZoom()))
+    const naAnimacijuZuma = (e) => okvir.style.setProperty('--k-poteza', mapa.getZoomScale(zumCrtanja, e.zoom))
     const naPocetakPokreta = () => { uPokretu = true; skloniHover() }
     const naKrajPokreta = () => {
       uPokretu = false
       zumCrtanja = mapa.getZoom()
       okvir.style.setProperty('--k-poteza', 1)
     }
-    const dogadjaji = { movestart: naPocetakPokreta, moveend: naKrajPokreta, viewreset: naKrajPokreta, zoom: naZum }
+    const dogadjaji = {
+      movestart: naPocetakPokreta, moveend: naKrajPokreta, viewreset: naKrajPokreta, zoom: naZum, zoomanim: naAnimacijuZuma,
+    }
     mapa.on(dogadjaji)
 
     const slojDrzava = L.geoJSON(granice, {
