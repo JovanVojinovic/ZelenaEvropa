@@ -226,16 +226,19 @@ export default function PanelSada({ iso3, pokazatelj, naIzbor, naZatvori }) {
 
   return (
     <div className="kartica panel panel-pojava">
+      {/* Isto zaglavlje kao panel države (D3): naziv i oznaka u redu, zatvaranje desno */}
       <div className="panel-vrh">
-        <div>
-          <span className="oznaka oznaka-akcenat">
-            <Radio size={13} strokeWidth={2.25} aria-hidden="true" /> Uživo
-          </span>
-          <h2 className="naziv-drzave">{podaci.naziv}</h2>
+        <div className="panel-zaglavlje">
+          <div className="naziv-red">
+            <h2 className="naziv-drzave">{podaci.naziv}</h2>
+            <span className="oznaka oznaka-akcenat">
+              <Radio size={13} strokeWidth={2.25} aria-hidden="true" /> Uživo
+            </span>
+          </div>
+          <button type="button" className="dugme-ikona" onClick={naZatvori} aria-label="Zatvori panel">
+            <X size={18} strokeWidth={2} />
+          </button>
         </div>
-        <button type="button" className="dugme-ikona" onClick={naZatvori} aria-label="Zatvori panel">
-          <X size={18} strokeWidth={2} />
-        </button>
       </div>
       <div className="panel-tijelo" ref={tijelo}>
         {pokazatelj === 'vazduh' ? <Vazduh podaci={podaci} /> : <Struja podaci={podaci} pokazatelj={pokazatelj} />}

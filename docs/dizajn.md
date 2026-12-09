@@ -8,7 +8,7 @@ Uredno, moderno, prozračno. Ozbiljna informativna platforma, ne „eko" plakat.
 
 ## Šta preuzimamo iz prototipa
 
-- Gornja traka: logo lijevo; meni u sredini kao „pilule" (Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna) i „Prijava". Traka ostaje gore pri skrolovanju, sa blagim zamućenjem pozadine.
+- Gornja traka: logo lijevo (vodi na početnu); meni u sredini kao „pilule" (Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna). Nema prijave (aplikacija nema korisničke naloge). Traka ostaje gore pri skrolovanju, sa blagim zamućenjem pozadine.
 - Naslovi sekcija: mali natpis velikim slovima iznad (npr. „INTERAKTIVNA MAPA", „MOJ DAN"), ispod veliki naslov.
 - Kartice sa zaobljenim uglovima, tankom ivicom i mekom sjenkom; unutrašnje „podkartice" sa blažom pozadinom (npr. „vs. prosjek EU", „rang").
 - Segmentni prekidači kao pilule (Godišnje / Sada, filteri vijesti).
@@ -34,7 +34,20 @@ Tamna tema (okvirno):
 Pravila:
 - Akcenat samo za: aktivnu stavku menija, glavna dugmad, linkove, ključne brojke i istaknute blokove. Velike površine su neutralne.
 - **Mapa:** boje prema odstupanju od prosjeka EU ostaju divergentne, **plava (bolje) – siva (blizu prosjeka) – narandžasta/crvena (lošije)**. Takva skala je razumljiva i ljudima koji ne razlikuju crvenu i zelenu. Bolje/lošije se uvijek pokazuje i tekstom ili ikonom (✓/✗), ne samo bojom.
-- Države bez podatka: neutralno siva sa isprekidanom ivicom i tekstom „nema podatka".
+- Države bez podatka: šrafura (SVG `pattern`, dijagonalne linije) i deblja svijetla isprekidana ivica (1,6 px, `5 4`, iste debljine pri zumu); isti znak u legendi kod „nema podatka", a razlog u tooltipu.
+- **Tirkizna (`--accent`) je samo boja interfejsa** (dugmad, aktivni meni, linkovi, fokus, obris izabrane države), nikad boja podatka.
+- **Boje podataka** (bolje/lošije od EU, čisti/prljavi sati), CSS promjenljive u `index.css`:
+
+  | značenje | svijetla | tamna |
+  |---|---|---|
+  | bolje – oblik (`--podatak-bolje`) | `#16A34A` | `#4ADE80` |
+  | bolje – tekst (`--tekst-bolje`) | `#166534` | `#86EFAC` |
+  | bolje – pozadina (`--bolje-soft`) | `#E3F5E8` | `#13301F` |
+  | lošije – oblik (`--podatak-losije`) | `#9F1239` | `#E11D48` |
+  | lošije – tekst (`--tekst-losije`) | `#BE123C` | `#FDA4AF` |
+
+  Crvena je u svijetloj temi tamnija jer je `#E11D48` za deuteranopiju skoro ista kao zelena. Žuta se ne koristi u grafiku struje; vazduh ostaje u EEA bojama, uvijek uz riječ (Dobar, Umjeren…). Bolje/lošije uvijek i riječju ili ✓/✗. Prag „blizu prosjeka EU" je ±10 % svuda (mapa, panel, Moj dan).
+- **Mapa (koraci legende, obje teme):** `--mapa-k1` `#1C5CAB`, `--mapa-k2` `#86B6EF`, `--mapa-k3` `#DEDBD4`, `--mapa-k4` `#E5807A`, `--mapa-k5` `#C42F2F`. Provjera: `python backend\skripte\provjeri_boje.py` (ΔE OKLab × 100: daltonizam ≥ 8, normalan vid ≥ 15; tekst 4,5:1, oblici 3:1).
 - **Boje podataka se nikad ne blijede preko providnosti** (opacity/rgba), ni na grafiku ni na mapi: izblijeđene nijanse su za daltoniste najteže za razlikovanje. Prošlo/sadašnje, izabrano/ostalo se pokazuje drugim sredstvom (linija, sjenka u pozadini, obris, sjaj).
   - **Jedini izuzetak:** na mapi, kad je država izabrana, ostale države imaju neprozirnost **0,9** (`IZBLIJEDJELO` u `Mapa.jsx`), a izabrana se izdvaja i tirkiznim obrisom i sjajem. Provjereno skriptom `provjeri_boje.py` (boje pomiješane sa bojom mora, kao u SVG-u): za daltoniste svi koraci legende ostaju razdvojeni (najmanja ΔE 9,5, cilj 8); za normalan vid dva para padaju malo ispod cilja 15 – „blizu cilja" / „nema cilja" (Put do 2030) 14,4 u svijetloj i 14,2 u tamnoj temi, „bolje" / „blizu prosjeka" 15,0 u svijetloj temi. Tim je to prihvatio; skripta ih prijavljuje kao upozorenje. „Blizu prosjeka" / „lošije": 19,9 (normalan vid), 16,7 (deuteranopija).
 - **Grafik po satu** (Moj dan, struja i vazduh): svi stubići u punoj boji kategorije; prošli sati imaju blagu sjenku u pozadini (`--grafik-proslo`), a između prošlog i tekućeg sata je okomita linija sa natpisom „sada" (`--grafik-sada`); tekući sat ima obris. Legenda: „prošli sati" i „sada (tekući sat uokviren)".
@@ -69,7 +82,7 @@ Raspored:
 - Mapa ~2/3 širine, panel ~1/3 (najmanje ~380, najviše ~460 px). Visina mape popunjava ekran ispod gornje trake i reda sa dugmadima pokazatelja (`calc(100vh − traka − red sa dugmadima)`, najmanje ~560 px). Naslov stranice i dugmad pokazatelja su u jednom redu.
 
 Panel prikazuje samo izabrani pokazatelj:
-- Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost panela; naziv države sa zatvaranjem (X) i dugme „Kviz o ovoj državi" su uvijek vidljivi.
+- Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost kartice; naziv države sa zatvaranjem (X) je uvijek vidljiv (dugme „Kviz o ovoj državi" je sakriveno dok je kviz odložen).
 - Vodoravni izbor iznad mape (CO₂ po stanovniku, Obnovljivi izvori, Otpad, PM2.5, Put do 2030) je **jedini izbor** i određuje i boje mape i sadržaj panela. U panelu nema posebnih kartica ni padajućeg menija za pokazatelj.
 - Sadržaj panela: oznaka regiona, naziv države, opis statusa prema EU skraćen na 1–2 rečenice sa „više", velika brojka sa godinom, „vs. prosjek EU" i „rang", grafik trenda tog pokazatelja (sa „dodaj državu za poređenje") i Vremenska mašina za taj pokazatelj.
   - Za „Obnovljivi izvori" ispod brojke ide jedan red sa statusom „Put do 2030" (traka + oznaka); klik prebacuje izbor na „Put do 2030".
@@ -83,10 +96,22 @@ Mapa:
 - Dugmad za pogled: „Cijela Evropa" poništava izabranu državu (obris, panel, kartica na telefonu, `?drzava` u adresi) i vraća pogled na cijelu Evropu; „Zapadni Balkan" zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor.
 - Klik na državu: mapa animirano klizi do države (`flyToBounds` sa razmakom, ~0,6 s), sa ograničenim zumom da se vide i susjedi (male države kao Crna Gora ne popunjavaju mapu). Dugme „Cijela Evropa" na mapi i zatvaranje panela vraćaju početni pogled. Uz `prefers-reduced-motion` bez animacije. Učitavanje sa `?drzava=` ne zumira.
 - Najviše jedan otvoren tooltip; klikovi moraju raditi i posle hovera.
+- Nema praznih kvadrata pri pomjeranju i zumiranju: poseban SVG renderer (`RendererEvrope` u `Mapa.jsx`) uvijek crta cijelu oblast oko Evrope, a ne samo vidljivi dio + 10 % kao Leaflet podrazumijevano.
+- Promjena pokazatelja ili režima ne crta sloj ponovo: isti oblici dobijaju novi stil (`setStyle`) uz CSS prelaz boje 0,5 s (bez prelaza uz `prefers-reduced-motion`).
+- Nikad tekst sa imenima država na mapi; ime i brojka su u tooltipu, kartici i panelu.
+- Telefon: pokazatelji u jednom redu koji se pomjera prstom; kad je država izabrana, na dnu mape kratka kartica (ime, vrijednost, razlika prema EU, dugme „Detalji" koje skroluje do panela).
+
+Panel države (D3):
+- Uvijek vidljivo gore: oznaka grupe i naziv države u jednom redu, zatvaranje (X) desno, velika vrijednost (Space Grotesk) i desno od nje čip „X % ispod/iznad EU · bolje/lošije" i rang. Isto zaglavlje ima i panel „Sada" (oznaka „Uživo").
+- Ispod četiri kartice: **Pregled**, **Trend**, **Vremeplov** (Vremenska mašina), **Vijesti**; pristupačne (`role="tablist"` / `tab` / `tabpanel`, strelice na tastaturi, vidljiv fokus) u `Kartice.jsx`.
+- Na desktopu panel nema svoj skrol osim ako sadržaj kartice baš ne stane (Vremeplov smije da se skroluje).
+
+Objašnjenja metoda (D4):
+- Izvori, formule i ograničenja su iza dugmeta „Kako računamo?" (`KakoRacunamo.jsx`, `aria-expanded`), da kartica ostane kratka; na kartici ostaje samo oznaka „procjena" i kratka pretpostavka.
 
 ## Tipografija
 
-- Jedan moderan font za cijelu aplikaciju, preko npm paketa `@fontsource/...` (bez učitavanja sa tuđih servera). Ako je font iz prototipa dostupan kao `@fontsource` paket, koristi njega, inače **Inter**.
+- Fontovi preko npm paketa `@fontsource/...` (bez učitavanja sa tuđih servera): **Inter** za sav tekst, **Space Grotesk** (500–700, `--font-naslov`) za naslove (h1, h2, naziv države) i velike brojke (panel, Moj dan, početna).
 - Veliki naslovi krupno i podebljano; ključne brojke (npr. „44,0 %") još krupnije.
 - Brojevi u našem formatu: decimalni zarez, razmak prije `%` i jedinica (`44,0 %`, `420 g CO₂/kWh`). Brojke u kolonama poravnate (`font-variant-numeric: tabular-nums`).
 
@@ -121,4 +146,5 @@ Jedan set linijskih ikonica (`lucide-react`), iste debljine svuda. Bez emodžija
 
 ## Provjera
 
-Posle svake veće promjene izgleda pogledaj stranicu u **obje teme** i na **uskom ekranu** (širina telefona).
+- Boje i kontrast: `python backend\skripte\provjeri_boje.py` (ne mjeri se u pregledaču).
+- Posle veće promjene izgleda tim pogleda stranicu u **obje teme** i na **uskom ekranu**; puna provjera (obje teme, 1536 i 375 px, sve stranice, konzola) na kraju dizajna (D6) i na hostingu.

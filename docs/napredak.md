@@ -20,7 +20,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape), D3 (panel države sa karticama), D4 (Moj dan: Struja, „Kako računamo?") i D5 (početna, mapa na `/mapa`) urađeno; D6 slijedi |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -992,4 +992,25 @@
 - Za odbranu (2–3 stvari):
   - Zašto je blijeđenje 0,9 izuzetak i šta pokazuju brojke ΔE za normalan vid i za daltoniste.
   - Šta radi „Zapadni Balkan" sa izabranom državom van regiona i zašto mapa tada ne skače na početni pogled.
+
+## Izmjene dizajna, D6: provjera i kraj – urađeno (2026-12-09)
+- Šta radi:
+  - **Puna provjera** svih stranica (Početna, Mapa godišnje, Mapa „Put do 2030", Mapa „Sada", Moj dan, Vijesti, Zagonetka, Lekcije, Kviz, 404) u **tamnoj i svijetloj temi**, na **1536×864 i 375×800**: 40 kombinacija, nigdje vodoravni skrol, nema grešaka u konzoli ni poruka o grešci na ekranu.
+  - **Ispravka nađena u provjeri:** u panelu „Sada" dugme za zatvaranje (X) je bilo ispod naziva države; sada zaglavlje izgleda kao panel države iz D3 (naziv i oznaka „Uživo" u redu, X desno), pa je i panel niži za jedan red.
+  - **`docs/dizajn.md`** opisuje novo stanje: boje podataka (tabela za obje teme), koraci mape, tirkizna samo za interfejs, Space Grotesk, šrafura, renderer, kartice panela, „Kako računamo?", početna, blijeđenje 0,9 kao izuzetak, nova pravila provjere; uklonjeni zastarjeli dijelovi (dugme „Prijava", „neutralno siva" za države bez podatka, uvijek vidljiv „Kviz o ovoj državi").
+- Glavni fajlovi: `frontend/src/komponente/PanelSada.jsx`, `docs/dizajn.md`, `docs/napredak.md`.
+- Endpointi: bez izmjena.
+- Odluke i zašto – šta je odstupilo od `izmjene-dizajna.md`:
+  - **D1:** istaknuti blok (Vremenska mašina, „Najbolji vazduh danas") je tamnoplav, ne tirkizni (tirkizna nije za podatke). Crvena za oblike u svijetloj temi je `#9F1239`, tamnija od tražene nijanse, jer je `#E11D48` za deuteranopiju skoro ista kao zelena.
+  - **D2:** blijeđenje ostalih država je na kraju **0,9** (D2 je tražio „malo izblijede"; prvo 0,8, pa bez blijeđenja, pa 0,9). Dva para legende su za normalan vid malo ispod 15 (14,2–15,0), tim je to prihvatio. „Premalo podataka" i „nema podatka" u „Put do 2030" imaju isti znak (šrafura), razlikuju se tekstom.
+  - **D3:** Vremeplov smije da se skroluje u panelu na manjim ekranima (dogovoreno uz doradu za 1366×768).
+  - **D4:** umjesto „Noću je…" iz skice piše „U najprljavijim satima (…)…", jer najprljaviji sati nisu uvijek noću; kartica pokazuje najčistiji period od sadašnjeg sata (sada / danas / sjutra), što D4 nije tražio, ali je tim tražio posle pregleda. Prošli sati na grafiku nisu izblijeđeni (linija „sada" i sjenka), po zahtjevu tima zbog daltonizma.
+  - **D5:** bez dugmeta „Ponovi animaciju" (tekst ga ne traži) i bez natpisa ispod mape početne (tim tražio); meni ima 7 stavki sa „Kviz" na kraju.
+  - **D6:** dokument kaže „push tek kad korisnik kaže" – tim je to rekao u istoj poruci kao D6.
+- Ograničenja i poznati problemi: provjera izgleda je urađena snimcima iz pregledača bez ekrana; boje i kontrast su provjereni skriptom, a ne okom. Animacije nisu mjerene u D6 (provjerene u D5).
+- Provjera: backend 309 testova, frontend 33 testa, build bez grešaka, `provjeri_boje.py` prolazi (3 prihvaćena upozorenja).
+- Za odbranu (2–3 stvari):
+  - Zašto plavo-crvena mapa i kako `provjeri_boje.py` provjerava daltonizam (simulacija Machado, ΔE OKLab).
+  - Zašto tirkizna samo za interfejs, a zelena/crvena za podatke.
+  - Zašto početna ne čeka API, šta je `prefers-reduced-motion` i zašto Leaflet renderer crta cijelu Evropu (padding).
 
