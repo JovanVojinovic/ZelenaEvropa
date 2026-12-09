@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="sr-Latn-ME">
+<head>
+<meta charset="utf-8">
+<title>Boje i font</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0f14}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1060px; box-sizing: border-box; padding: 48px 56px; background: #0b0f14; color: #e6eaf0; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #2dd4bf; text-transform: uppercase">Predlog 1</div>
+    <h1 style="margin: 0; font-family: {{headFont}}; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">Jedan jezik boja za cijelu aplikaciju</h1>
+    <p style="margin: 0; font-size: 15px; color: #94a3b8; max-width: 820px">Tirkizna ostaje samo za dugmad i meni. Podaci svuda dobijaju ista značenja: zelena je bolje, siva je blizu prosjeka, koralno-crvena je lošije.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #18202b; color: #94a3b8">Sada</span>
+        <span style="font-size: 15px; font-weight: 600">Tri različita sistema</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #94a3b8">Mapa: plavo bolje, crveno lošije</div>
+        <div style="display: flex; gap: 6px">
+          <div style="width: 44px; height: 26px; border-radius: 6px; background: #1c5cab"></div>
+          <div style="width: 44px; height: 26px; border-radius: 6px; background: #86b6ef"></div>
+          <div style="width: 44px; height: 26px; border-radius: 6px; background: #c5c4be"></div>
+          <div style="width: 44px; height: 26px; border-radius: 6px; background: #f0a09d"></div>
+          <div style="width: 44px; height: 26px; border-radius: 6px; background: #c42f2f"></div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #94a3b8">Moj dan, struja po satu: tirkizno čisto, žuto prljavo</div>
+        <div style="display: flex; align-items: flex-end; gap: 3px; height: 90px">
+          <sc-for list="{{barsOld}}" as="b" hint-placeholder-count="24">
+            <div style="flex: 1; height: {{b.h}}px; background: {{b.c}}; border-radius: 3px 3px 0 0"></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #94a3b8">Kartica „Najčistija struja": zeleni okvir, iako je to dobra vijest o podacima</div>
+        <div style="background: #0d3b36; color: #e6fffb; border-radius: 12px; padding: 12px 14px; font-size: 14px">Najčistija struja: <b>15–21 h</b> · Najprljavija: <b>00–06 h</b></div>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #f28b82">Problem: žuta na mapi znači ništa, kod struje „najgore", a kod vazduha „umjereno".</p>
+    </div>
+
+    <div style="background: #121821; border: 1px solid #2dd4bf; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #12302e; color: #2dd4bf">Predlog</span>
+        <span style="font-size: 15px; font-weight: 600">Jedno pravilo</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="height: 28px; border-radius: 6px; background: #4ade80"></div>
+          <div style="font-size: 13px; font-weight: 600; color: #86efac">Bolje</div>
+          <div style="font-size: 12px; color: #94a3b8">ispod prosjeka EU, čisti sati</div>
+        </div>
+        <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="height: 28px; border-radius: 6px; background: #64748b"></div>
+          <div style="font-size: 13px; font-weight: 600; color: #cbd5e1">Blizu (±10 %)</div>
+          <div style="font-size: 12px; color: #94a3b8">nema velike razlike</div>
+        </div>
+        <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="height: 28px; border-radius: 6px; background: #e11d48"></div>
+          <div style="font-size: 13px; font-weight: 600; color: #fda4af">Lošije</div>
+          <div style="font-size: 12px; color: #94a3b8">iznad prosjeka, prljavi sati</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #94a3b8">Moj dan, struja po satu: zeleno čisto, koralno prljavo, ostali tamni</div>
+        <div style="display: flex; align-items: flex-end; gap: 3px; height: 90px">
+          <sc-for list="{{barsNew}}" as="b" hint-placeholder-count="24">
+            <div style="flex: 1; height: {{b.h}}px; background: {{b.c}}; border-radius: 3px 3px 0 0"></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #94a3b8">Istaknuta kartica: dobro zeleno, loše koralno, a dugme ostaje tirkizno</div>
+        <div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; background: #13301f; color: #ecfdf5; border-radius: 12px; padding: 12px 14px; font-size: 14px">Najčistija struja: <b style="color: #86efac">15–21 h</b> · Najprljavija: <b style="color: #fda4af">00–06 h</b></div><a href="#" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 10px; background: #2dd4bf; color: #04201d; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Moj dan</a></div>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #94a3b8">Mapa ostaje plavo-crvena (plavo = bolje), jer se tako najbolje razlikuje i daltonistima; „blizu prosjeka" je svjetlija siva, „lošije" malo jača roza. Vazduh jedini zadržava EEA boje, jer su evropski standard. Uz njih uvijek stoji riječ (Dobar, Umjeren, Loš).</p>
+    </div>
+  </div>
+
+  <div style="background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-size: 15px; font-weight: 600">Font za naslove i velike brojke</span>
+      <span style="font-size: 13px; color: #94a3b8">· tekst ostaje Inter</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 6px">Sada: samo Inter</div>
+        <div style="font-family: Inter, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.3px">Crna Gora</div>
+        <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: Inter, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: -1px">4,11</span><span style="font-size: 16px; color: #94a3b8">t CO₂ po stanovniku</span></div>
+        <div style="font-size: 14px; color: #94a3b8">23,4 % ispod prosjeka EU · rang 15. od 40 država</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 12px; color: #2dd4bf; margin-bottom: 6px">Predlog: Space Grotesk za naslove</div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">Crna Gora</div>
+        <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 56px; font-weight: 700; letter-spacing: -1.5px">4,11</span><span style="font-size: 16px; color: #94a3b8">t CO₂ po stanovniku</span></div>
+        <div style="font-size: 14px; color: #94a3b8">23,4 % ispod prosjeka EU · rang 15. od 40 država</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"naslovi":{"editor":"enum","options":["Space Grotesk","Inter"],"default":"Space Grotesk"},"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = [520,530,540,545,530,520,300,270,265,268,262,265,260,258,262,240,232,230,232,235,238,245,300,320];
+    const max = 560;
+    const kind = (i) => (i <= 5 ? 'p' : (i >= 15 && i <= 21 ? 'c' : 'o'));
+    const oldC = { p: '#f2c94c', c: '#2dd4bf', o: '#4b5a6e' };
+    const newC = { p: '#e11d48', c: '#4ade80', o: '#334155' };
+    const barsOld = v.map((x, i) => ({ h: Math.round(x / max * 90), c: oldC[kind(i)] }));
+    const barsNew = v.map((x, i) => ({ h: Math.round(x / max * 90), c: newC[kind(i)] }));
+    const f = this.props.naslovi ?? 'Space Grotesk';
+    return { barsOld, barsNew, headFont: f === 'Inter' ? 'Inter, sans-serif' : "'Space Grotesk', sans-serif" };
+  }
+}
+</script>
+</body>
+</html>

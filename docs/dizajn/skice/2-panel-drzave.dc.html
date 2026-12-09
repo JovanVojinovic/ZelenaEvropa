@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="sr-Latn-ME">
+<head>
+<meta charset="utf-8">
+<title>Panel države sa karticama</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0f14}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1040px; box-sizing: border-box; padding: 48px 56px; background: #0b0f14; color: #e6eaf0; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #2dd4bf; text-transform: uppercase">Predlog 2</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">Panel države: kartice umjesto duge kolone</h1>
+    <p style="margin: 0; font-size: 15px; color: #94a3b8; max-width: 900px">Sada se u panelu skroluje kroz brojku, trend, Vremensku mašinu, ostale pokazatelje i vijesti. Predlog: najvažnije uvijek vidljivo gore, ostalo u četiri kartice. Klikni na kartice desno.</p>
+  </div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div style="width: 360px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; color: #94a3b8">Sada: jedna kolona sa svojim scrollom</div>
+      <div style="height: 700px; background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 20px; box-sizing: border-box; display: flex; gap: 10px; overflow: hidden">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; opacity: 0.75">
+          <span style="align-self: flex-start; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #12302e; color: #2dd4bf">Zapadni Balkan</span>
+          <div style="font-size: 24px; font-weight: 700">Crna Gora</div>
+          <div style="font-size: 12px; color: #94a3b8">Kandidat ili potencijalni kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030.</div>
+          <div style="font-size: 40px; font-weight: 700">4,11 <span style="font-size: 13px; color: #94a3b8">t</span></div>
+          <div style="height: 60px; background: #18202b; border-radius: 10px"></div>
+          <div style="height: 170px; background: #18202b; border-radius: 10px"></div>
+          <div style="height: 110px; background: #0d3b36; border-radius: 10px"></div>
+          <div style="height: 120px; background: #18202b; border-radius: 10px"></div>
+          <div style="height: 120px; background: #18202b; border-radius: 10px"></div>
+        </div>
+        <div style="width: 6px; border-radius: 3px; background: #18202b; position: relative">
+          <div style="position: absolute; top: 0; left: 0; right: 0; height: 160px; border-radius: 3px; background: #4b5a6e"></div>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #94a3b8">Vremenska mašina i vijesti su na dnu, pa ih mnogi neće ni vidjeti.</div>
+    </div>
+
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; color: #2dd4bf">Predlog: zaglavlje i brojka stoje, sadržaj ispod se bira</div>
+      <div style="width: 460px; background: #121821; border: 1px solid #243041; border-radius: 16px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #12302e; color: #2dd4bf">Zapadni Balkan</span>
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">Crna Gora</h2>
+          </div>
+          <button aria-label="Zatvori panel" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #243041; background: #18202b; color: #94a3b8; display: flex; align-items: center; justify-content: center; cursor: pointer">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <div style="display: flex; align-items: flex-end; gap: 18px">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: 12px; color: #94a3b8">CO₂ po stanovniku · 2025.</div>
+            <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -1.5px; line-height: 1">4,11</span><span style="font-size: 15px; color: #94a3b8">t</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px">
+            <span style="font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: #13301f; color: #86efac">23,4 % ispod EU · bolje</span>
+            <span style="font-size: 13px; color: #94a3b8">rang 15. od 40 država</span>
+          </div>
+        </div>
+
+        <div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #18202b; border-radius: 12px">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+            <button role="tab" onClick="{{t.pick}}" style="flex: 1; height: 40px; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{isPregled}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; min-height: 250px">
+            <div style="font-size: 13px; color: #94a3b8">Ostali pokazatelji naspram prosjeka EU</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #94a3b8">Obnovljivi izvori</span><span style="font-size: 18px; font-weight: 700">39,8 %</span><span style="font-size: 12px; color: #86efac">bolje od EU</span></div>
+              <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #94a3b8">Otpad po stanovniku</span><span style="font-size: 18px; font-weight: 700">585 kg</span><span style="font-size: 12px; color: #fda4af">lošije od EU</span></div>
+              <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #94a3b8">PM2.5</span><span style="font-size: 18px; font-weight: 700">18,5 µg/m³</span><span style="font-size: 12px; color: #fda4af">lošije od EU</span></div>
+              <div style="background: #18202b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #94a3b8">Put do 2030</span><span style="font-size: 18px; font-weight: 700">kasni</span><span style="font-size: 12px; color: #fda4af">cilj OIE 50 %</span></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isTrend}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; min-height: 250px">
+            <div style="font-size: 13px; color: #94a3b8">CO₂ po stanovniku, 2000–2025 (t)</div>
+            <svg role="img" aria-label="Trend CO₂: Crna Gora raste sa oko 3,5 na 4,1 t, prosjek EU pada sa 8,6 na 5,4 t" width="414" height="170" viewBox="0 0 414 170">
+              <line x1="0" y1="20" x2="414" y2="20" stroke="#1f2935"></line>
+              <line x1="0" y1="70" x2="414" y2="70" stroke="#1f2935"></line>
+              <line x1="0" y1="120" x2="414" y2="120" stroke="#1f2935"></line>
+              <polyline points="{{euPts}}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"></polyline>
+              <polyline points="{{mnePts}}" fill="none" stroke="#3b82d6" stroke-width="2.5"></polyline>
+            </svg>
+            <div style="display: flex; gap: 16px; font-size: 12px; color: #94a3b8"><span style="color: #86b6ef">— Crna Gora</span><span>- - Prosjek EU</span></div>
+            <button style="align-self: flex-start; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px dashed #2dd4bf; background: transparent; color: #2dd4bf; font-size: 13px; font-weight: 600; cursor: pointer">+ Dodaj državu za poređenje</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isMasina}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px; min-height: 250px">
+            <div style="background: #14243a; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+              <div style="font-size: 12px; color: #86b6ef; font-weight: 600">Vremenska mašina · CO₂ po stanovniku</div>
+              <div style="font-size: 16px; line-height: 1.5">Crna Gora danas ima <b>4,11 t</b>. Na tom nivou je bila <b>Malta 2015.</b> (3,82 t). Za 10 godina stigla je do <b>3,1 t</b>.</div>
+            </div>
+            <div style="font-size: 13px; color: #94a3b8; line-height: 1.5">Ilustracija, ne predviđanje: druga država je imala drugačije uslove.</div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isVijesti}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 4px; min-height: 250px">
+            <a href="#" style="text-decoration: none; color: #e6eaf0; padding: 10px 0; border-bottom: 1px solid #243041; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Obilježavanje 70 godina nikšićke Željezare</span><span style="font-size: 12px; color: #94a3b8">Vijesti · prije 6 h</span></a>
+            <a href="#" style="text-decoration: none; color: #e6eaf0; padding: 10px 0; border-bottom: 1px solid #243041; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Strateške karte buke</span><span style="font-size: 12px; color: #94a3b8">Agencija za zaštitu životne sredine · 7. 12.</span></a>
+            <a href="#" style="text-decoration: none; color: #e6eaf0; padding: 10px 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Domaćin treninga u okviru projekta SPEEDY</span><span style="font-size: 12px; color: #94a3b8">Agencija za zaštitu životne sredine · 7. 12.</span></a>
+            <a href="#" style="font-size: 13px; font-weight: 600; margin-top: 6px">Sve vijesti →</a>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (this.state || {}).tab || 'pregled';
+    const defs = [['pregled', 'Pregled'], ['trend', 'Trend'], ['masina', 'Vremeplov'], ['vijesti', 'Vijesti']];
+    const tabs = defs.map(([id, label]) => ({
+      label,
+      bg: tab === id ? '#12302e' : 'transparent',
+      fg: tab === id ? '#2dd4bf' : '#94a3b8',
+      pick: () => this.setState({ tab: id })
+    }));
+    const mne = [3.5,3.6,3.4,3.7,3.6,3.8,3.5,3.9,4.2,3.6,3.8,4.0,3.7,3.6,3.5,3.8,3.9,4.0,4.3,4.0,3.9,4.1,4.2,4.1,4.1,4.11];
+    const eu = [8.6,8.7,8.6,8.7,8.7,8.6,8.6,8.5,8.3,7.6,7.8,7.5,7.3,7.1,6.8,6.9,6.9,6.8,6.6,6.3,5.8,6.1,5.9,5.6,5.4,5.36];
+    const y = (v) => Math.round(165 - (v - 2) / 7.5 * 160);
+    const pts = (a) => a.map((v, i) => Math.round(i * 414 / 25) + ',' + y(v)).join(' ');
+    return {
+      tabs,
+      isPregled: tab === 'pregled', isTrend: tab === 'trend', isMasina: tab === 'masina', isVijesti: tab === 'vijesti',
+      mnePts: pts(mne), euPts: pts(eu)
+    };
+  }
+}
+</script>
+</body>
+</html>
