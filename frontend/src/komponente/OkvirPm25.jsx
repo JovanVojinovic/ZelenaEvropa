@@ -1,7 +1,6 @@
-// Okvir „Sitne čestice" u zaglavlju panela (F1), samo za pokazatelj PM2.5: skala od 0 do 25 µg/m³ sa orijentirima
-// (5 SZO, 10 EU od 2030, prosjek EU) i tačkom države, tri reda objašnjenja i ⓘ sa izvorima.
-// Rečenica „Sitna prašina i čađ …" je u prozorčiću ⓘ: sa njom u okviru kartica Pregled na 1536×864 nije stala
-// bez skrolovanja (izmjereno: 20 px viška, a kod država sa dugim nazivom 42 px).
+// Okvir „Sitne čestice" u zaglavlju panela (F1), samo za pokazatelj PM2.5: rečenica šta je to (uz ⓘ sa izvorima),
+// skala od 0 do 25 µg/m³ sa orijentirima (5 SZO, 10 EU od 2030, prosjek EU) i tačkom države, tri reda objašnjenja.
+// Rečenica je namjerno vidljiva (odluka tima), iako se zbog nje kartica Pregled na 1536×864 malo skroluje.
 // Geometriju skale računa src/skalaPm25.js; ovdje se samo mjeri širina i crta SVG.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -58,6 +57,31 @@ export default function OkvirPm25({ stavka, nazivDrzave }) {
 
   return (
     <div className="okvir-pm25">
+      <div className="okvir-pm25-red">
+        <p>Sitna prašina i čađ u vazduhu koji udišemo. Najviše dolazi od grijanja na drva i ugalj i od saobraćaja.</p>
+        <Izvori samoIkona>
+          <p>
+            Podatak:{' '}
+            {adresa
+              ? <LinkIzvora href={adresa}>World Bank – PM2.5, prosječna godišnja izloženost ↗</LinkIzvora>
+              : 'World Bank – PM2.5, prosječna godišnja izloženost'}
+            . Prosjek za cijelu državu, ponderisan brojem stanovnika; procjena modela, ne mjerenje jedne stanice.
+          </p>
+          <p>
+            Orijentiri: Svjetska zdravstvena organizacija (SZO) preporučuje najviše 5 µg/m³ godišnje (smjernice iz 2021);
+            u EU je od 2030. dozvoljeno najviše 10 µg/m³ (Direktiva (EU) 2024/2881; do tada 25). EU granica se mjeri
+            na stanicama, pa je poređenje okvirno.
+          </p>
+          <p>
+            Procenat u odnosu na EU računa se iz nezaokruženih vrijednosti, pa se može malo razlikovati od računa sa
+            zaokruženim brojevima.
+          </p>
+          <p className="izvori-dno">
+            Ovo je godišnji prosjek. Vazduh danas u tvom gradu: <Link to="/moj-dan">Moj dan →</Link>
+          </p>
+        </Izvori>
+      </div>
+
       <div ref={omotac} className="skala-pm25">
         {sirina > 0 && (
           <svg role="img" aria-label={opis} width={sirina} height="34" viewBox={`0 0 ${sirina} 34`}>
@@ -80,40 +104,16 @@ export default function OkvirPm25({ stavka, nazivDrzave }) {
         )}
       </div>
 
-      <div className="okvir-pm25-red">
-        <ul className="skala-objasnjenje">
-          <li><b>{ZDRAV_VAZDUH_SZO}</b> – zdrav vazduh (Svjetska zdravstvena organizacija)</li>
-          <li><b>{GRANICA_EU_2030}</b> – najviše dozvoljeno u EU od 2030.</li>
-          {tekstEu && (
-            <li className="sa-crticom">
-              <CrticaEu />
-              <span><b>{tekstEu}</b> – prosjek EU{stavka.prosjek_eu.godina ? ` (${stavka.prosjek_eu.godina}.)` : ''}</span>
-            </li>
-          )}
-        </ul>
-        <Izvori samoIkona>
-          <p>Sitna prašina i čađ u vazduhu koji udišemo. Najviše dolazi od grijanja na drva i ugalj i od saobraćaja.</p>
-          <p>
-            Podatak:{' '}
-            {adresa
-              ? <LinkIzvora href={adresa}>World Bank – PM2.5, prosječna godišnja izloženost ↗</LinkIzvora>
-              : 'World Bank – PM2.5, prosječna godišnja izloženost'}
-            . Prosjek za cijelu državu, ponderisan brojem stanovnika; procjena modela, ne mjerenje jedne stanice.
-          </p>
-          <p>
-            Orijentiri: Svjetska zdravstvena organizacija (SZO) preporučuje najviše 5 µg/m³ godišnje (smjernice iz 2021);
-            u EU je od 2030. dozvoljeno najviše 10 µg/m³ (Direktiva (EU) 2024/2881; do tada 25). EU granica se mjeri
-            na stanicama, pa je poređenje okvirno.
-          </p>
-          <p>
-            Procenat u odnosu na EU računa se iz nezaokruženih vrijednosti, pa se može malo razlikovati od računa sa
-            zaokruženim brojevima.
-          </p>
-          <p className="izvori-dno">
-            Ovo je godišnji prosjek. Vazduh danas u tvom gradu: <Link to="/moj-dan">Moj dan →</Link>
-          </p>
-        </Izvori>
-      </div>
+      <ul className="skala-objasnjenje">
+        <li><b>{ZDRAV_VAZDUH_SZO}</b> – zdrav vazduh (Svjetska zdravstvena organizacija)</li>
+        <li><b>{GRANICA_EU_2030}</b> – najviše dozvoljeno u EU od 2030.</li>
+        {tekstEu && (
+          <li className="sa-crticom">
+            <CrticaEu />
+            <span><b>{tekstEu}</b> – prosjek EU{stavka.prosjek_eu.godina ? ` (${stavka.prosjek_eu.godina}.)` : ''}</span>
+          </li>
+        )}
+      </ul>
     </div>
   )
 }

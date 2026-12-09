@@ -1297,12 +1297,18 @@
   border-radius: 12px;
   background: var(--surface-2);
 }
-/* Tri reda objašnjenja lijevo, ⓘ desno (u istom redu, da okvir bude što niži) */
+/* Rečenica lijevo, ⓘ desno */
 .okvir-pm25-red {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 8px;
+}
+.okvir-pm25-red p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text);
 }
 /* ⓘ: vidljivo 32×32, a zona za klik 44×44 (pseudo-element oko dugmeta; mjeri se od unutrašnje ivice obruba od 1 px) */
 .dugme-izvori-ikona {
