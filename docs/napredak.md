@@ -5,7 +5,7 @@
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
-| Panel države i poređenje država | djelimično | brojke, prosjek EU, rang, trend, poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
+| Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja", „Tvoja utičnica", „Vazduh", red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
@@ -19,7 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %) i D2 (ponašanje mape) urađeno; D3–D6 slijede |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape) i D3 (panel države sa karticama) urađeno; D4–D6 slijede |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -815,3 +815,36 @@
   - Zašto mapa više ne koristi `key` za ponovno crtanje i kako to omogućava pretapanje boja (`setStyle` + CSS `transition`).
   - Šta je `padding` SVG renderera i zašto su ranije pri povlačenju bili prazni kvadrati.
   - Zašto je šrafura poseban sloj koji ne prima miš (i kako tooltip ipak dobije razlog iz backenda).
+
+## Izmjene dizajna, D3: panel države sa karticama – urađeno (2026-12-09)
+- Šta radi:
+  - **Vrh panela je uvijek vidljiv:** oznaka grupe (npr. Zapadni Balkan), naziv države, dugme za zatvaranje, naziv pokazatelja i godina, velika brojka (Space Grotesk, „odbrojava"), **čip „23,4 % ispod EU · bolje"** u bojama iz D1 (zelena, crvena ili siva, uz ikonicu i riječ) i „rang 15. od 40 država". Zbirni pokazatelji nemaju čip, jer se ne porede sa EU.
+  - **Četiri kartice ispod vrha:**
+    - **Pregled:** opis statusa države (jedna rečenica, „više") i „Ostali pokazatelji naspram prosjeka EU" kao mreža 2×2. Svaka ćelija ima vrijednost i „bolje / lošije od EU" ili „blizu prosjeka EU" i klikom bira taj pokazatelj iznad mape. Četvrta ćelija je „Put do 2030" sa statusom i ciljem.
+    - **Trend:** grafik kroz godine, „Dodaj državu za poređenje" (do 2) i izvor.
+    - **Vremeplov:** Vremenska mašina za izabrani pokazatelj.
+    - **Vijesti:** posljednje 3 vijesti o državi i „Sve vijesti →".
+  - **„Put do 2030"** (prema odgovoru tima):
+    - kad je izabran iznad mape, vrh pokazuje udio OIE, oznaku statusa (npr. „kasni") i cilj;
+    - Pregled pokazuje traku do cilja, preostalo, potreban i stvarni tempo, vrstu cilja sa pravnim aktom i ostale pokazatelje;
+    - Trend pokazuje procjenu (označenu kao procjena), grafik prema cilju, pretpostavku i poređenje sa EU kao cjelinom;
+    - kad su izabrani Obnovljivi izvori, traka „Put do 2030" je u Pregledu, a klik na nju prebacuje na „Put do 2030".
+  - **Pristupačnost:** `role="tablist"`, `role="tab"` (`aria-selected`, `aria-controls`) i `role="tabpanel"` (`aria-labelledby`). Strelice lijevo/desno idu na susjednu karticu u krug, Home i End na prvu i posljednju. Fokus je samo na izabranoj kartici („roving tabindex"), pa Tab prelazi pravo na sadržaj. Fokus je vidljiv (tirkizni obris).
+- Glavni fajlovi: `frontend/src/komponente/PanelDrzave.jsx` (vrh, kartice, mreža 2×2), `frontend/src/komponente/Kartice.jsx` (nove pristupačne kartice), `frontend/src/tastaturaKartica.js` (pravilo za tastaturu), `frontend/src/komponente/PutDo2030.jsx` (podijeljeno na `PutPregled` i `PutTrend`), `frontend/src/komponente/OcjenaEu.jsx` (`CipEu`), `frontend/src/stranice/StranicaMapa.jsx` (pamti izabranu karticu), `frontend/src/App.css`, `frontend/testovi/kartice.test.js`.
+- Endpointi: bez izmjena (koriste se postojeći `/api/drzave/{iso3}`, `/put-do-2030`, `/trend/{pokazatelj}`, `/vremenska-masina/{pokazatelj}` i `/api/vijesti?drzava=`).
+- Odluke i zašto:
+  - Izabrana kartica se čuva na stranici, ne u panelu: kad se klikne druga država, ostaje ista kartica (npr. Trend), pa je lakše porediti države.
+  - Grafik trenda se učitava tek kad se otvori kartica Trend (manje zahtjeva pri svakom kliku na državu).
+  - Prikazuje se samo sadržaj izabrane kartice (ostale se ne crtaju). Zato Vremeplov i vijesti šalju zahtjev tek kad se otvore.
+  - U režimu puta opis grupe države se ne ponavlja u Pregledu, jer vrsta cilja (npr. „obavezujući cilj (Energetska zajednica)") kaže isto. „EU kao cjelina" je prešla u Trend, uz procjenu, jer se tiče tempa prema cilju.
+  - Panel nema svoj skrol. Skroluje se samo sadržaj kartice, i to samo kad baš ne stane, dok vrh i kartice ostaju na mjestu. Da bi sadržaj stao, u panelu su grafici niži (170 px trend, 160 px vremeplov i put), Vremenska mašina zbijenija, a brojka 2,5rem. Izmjereno (sadržaj / prostor u px):
+    - na 1920×1080 sve kartice staju bez skrola (prostor 574 px);
+    - na 1400×900 staju Pregled, Trend i Vijesti (prostor 345 px), a skroluju se Vremeplov (493), Pregled sa trakom puta (383), Pregled „Put do 2030" (439) i Trend „Put do 2030" (551).
+  - Na telefonu (≤ 900 px) panel je ispod mape bez ikakvog unutrašnjeg skrola; kartice staju u jedan red i na 375 px.
+  - Ispravka uz put: pravilo za debljinu ivica iz D2 (`--k-poteza`) je bilo jače od deblje ivice za fokus države tastaturom; dodato je jače pravilo, pa fokus opet ima ivicu 2,5 px.
+- Ograničenja i poznati problemi: na nižim ekranima (oko 900 px visine prozora i manje) Vremeplov i kartice „Put do 2030" imaju skrol unutar sadržaja kartice. Panel režima „Sada" nema kartice (odluka tima), samo nove boje i font.
+- Provjera (9. 12. 2026, lokalno, Chrome bez ekrana): 1400×900 i 1920×1080, obje teme, i 375 px u obje teme. Pregledane su sve četiri kartice, Obnovljivi izvori (traka puta u Pregledu), „Put do 2030" (Pregled i Trend), tastatura (strelice u krug, Home, End, fokus na izabranoj kartici) i vidljiv fokus. Na 375 px nema bočnog skrola, a konzola je bez grešaka. 309 backend i 13 frontend testova prolazi (novi: tastatura kartica); build bez grešaka.
+- Za odbranu (2–3 stvari):
+  - Šta znače `role="tablist"`, `tab` i `tabpanel`, `aria-selected` i `aria-controls` i zašto samo izabrana kartica ima `tabIndex=0` („roving tabindex").
+  - Zašto je izabrana kartica stanje stranice (`StranicaMapa`), a ne panela (panel se ponovo montira za svaku državu preko `key`).
+  - Kako panel zna da „Put do 2030" prikaže drugačije (vrh sa statusom, Trend sa procjenom) i zašto je procjena uvijek označena kao procjena.
