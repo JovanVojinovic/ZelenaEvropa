@@ -19,7 +19,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje podataka, nijanse mape, Space Grotesk, prag ±10 %) urađeno; D2–D6 slijede |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %) i D2 (ponašanje mape) urađeno; D3–D6 slijede |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -783,3 +783,27 @@
   - Zašto je tirkizna samo za interfejs, a podaci imaju zelenu i crvenu (korisnik ne miješa „dugme" i „dobar podatak"; ista boja uvijek znači isto).
   - Šta mjeri ΔE i zašto je crvena u svijetloj temi tamnija nego u tamnoj (daltonisti razlikuju zelenu i crvenu uglavnom po svjetlini).
   - Zašto panel za 4,8 % razlike piše „blizu prosjeka" i zašto je isti prag (±10 %) i u backendu i na mapi.
+
+## Izmjene dizajna, D2: ponašanje mape – urađeno (2026-12-09)
+- Šta radi:
+  - Država bez podatka ima **šrafuru** (dijagonalne linije, SVG `pattern`) i deblju isprekidanu ivicu (1,6 px, `5 4`, zaobljeno; u tamnoj temi svijetla `#cbd5e1`). Isti znak je u legendi kod „nema podatka". Tooltip daje razlog (npr. „Eurostat ne objavljuje podatke za UK od 2020.").
+  - Pri povlačenju i zumiranju **nema praznih kvadrata**: mapa uvijek crta cijelu oblast oko Evrope, ne samo vidljivi dio.
+  - Promjena pokazatelja ili režima: oblici ostaju, **boje se pretapaju** 0,5 s (uz „smanji pokret" odmah). Dok se učitavaju novi podaci, stare boje ostaju i gore piše „Učitavam…".
+  - Izabrana država: tirkizni obris sa blagim sjajem, ostale malo izblijede (60 %). Na mapi nema natpisa sa imenima.
+  - Dugme **„Zapadni Balkan"** pored „Cijela Evropa". Novi početni pogled: desktop bliže i južnije, telefon srednja i jugoistočna Evropa (lon 5–33, lat 36–55).
+  - Telefon: pokazatelji u jednom redu koji se pomjera prstom; izabrana država dobija **kratku karticu** na dnu mape (ime, vrijednost, razlika prema EU sa pragom ±10 %, dugme „Detalji" koje skroluje do panela).
+- Glavni fajlovi: `frontend/src/komponente/Mapa.jsx` (prepisana), `frontend/src/bojenjeMape.js` (razlozi, podaci za karticu), `frontend/src/stranice/StranicaMapa.jsx`, `frontend/src/App.css`, `frontend/src/index.css` (`--srafura-pozadina`, `--srafura-linija`), `backend/app/api/pokazatelji.py`, `frontend/testovi/bojenjeMape.test.js`.
+- Endpointi: `GET /api/mapa/{pokazatelj}` sada vraća i `razlozi_bez_podatka` (iso3, naziv, razlog), kao `/api/sada/mapa`. Funkcija `napomena_bez_podatka` je premještena iz `api/drzave.py` u `api/pokazatelji.py` (koriste je panel i mapa).
+- Odluke i zašto:
+  - **Slojevi se prave jednom** (Leaflet direktno, bez `<GeoJSON key=…>` iz react-leaflet-a koji je pri svakoj promjeni brisao i crtao mapu iznova). Promjena boja je samo `setStyle`, pa CSS `transition: fill .5s` može da pretopi boje.
+  - **Renderer cijele Evrope:** Leaflet-ov SVG renderer podrazumijevano crta vidljivi dio + 10 % (`padding: 0.1`). Naš renderer prije svakog crtanja izračuna koliki razmak treba da stane oblast lat 26–75, lon −35–65, uz gornju granicu od 8000 px (na najvećem zumu se ne crta cijela oblast, da SVG ne bude ogroman). Za ~65 oblika to je brzo.
+  - Šrafura je **poseban sloj iznad država** (isti oblici, ne prima miš); za države sa podatkom je providna. Tako i šrafura ima prelaz (providnost), a hover i klik idu državi ispod.
+  - Debljina ivice ne zavisi od zuma: Leaflet putanje crta u pikselima ekrana (ne treba `vector-effect`).
+  - Sjaj izabrane države je CSS `drop-shadow` na njenom sloju; Leaflet kontrole su zatvorene u mapu (`isolation: isolate`), da pri skrolovanju na telefonu ne idu preko gornje trake.
+  - Kratka kartica se prikazuje samo kad je panel ispod mape (≤ 900 px); na širem ekranu panel je pored mape.
+- Ograničenja i poznati problemi: „premalo podataka" i „nema podatka" u „Put do 2030" imaju isti znak (šrafura), razlikuju se nazivom u legendi i tooltipu. Tokom animacije zuma Leaflet privremeno skalira SVG, pa ivice na trenutak budu deblje/tanje. Uvicorn `--reload` i dalje zna da zapne dok traje osvježavanje struje (vidi raniji unos) – tada ponovo pokrenuti `pokreni.py`.
+- Provjera (9. 12. 2026, lokalno): Chrome bez ekrana na 1400 px i 375 px, obje teme: šrafura (UK, Švajcarska, Ukrajina za OIE) i tooltip sa razlogom; povlačenje mape bez praznih dijelova; prelaz boja mjeren (≈ 0,5 s; uz „smanji pokret" trenutno); izabrana država sa sjajem; Zapadni Balkan; režim „Sada" (vazduh, 40 kružića) i „Put do 2030"; telefon bez bočnog skrola (375 px), kartica na dnu mape, „Detalji" dovodi panel ispod gornje trake; konzola bez grešaka. U Chrome-u tima stranica radi bez grešaka u konzoli (snimak ekrana nije uspio jer prozor nije bio vidljiv). 308 backend i 8 frontend testova prolazi; build bez grešaka.
+- Za odbranu (2–3 stvari):
+  - Zašto mapa više ne koristi `key` za ponovno crtanje i kako to omogućava pretapanje boja (`setStyle` + CSS `transition`).
+  - Šta je `padding` SVG renderera i zašto su ranije pri povlačenju bili prazni kvadrati.
+  - Zašto je šrafura poseban sloj koji ne prima miš (i kako tooltip ipak dobije razlog iz backenda).
