@@ -4,6 +4,7 @@ import { preuzmi } from '../api'
 import { formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI, POKAZATELJI_SADA } from '../tekstovi'
 import GrafikSata from './GrafikSata'
+import Izvori from './Izvori'
 import { Kasnjenje, PoredjenjeSaEu, VelikaBrojka } from './Uzivo'
 
 const JEDINICE = { oie: '%', intenzitet: 'g CO₂/kWh', vazduh: 'EAQI' }
@@ -57,7 +58,9 @@ function Struja({ podaci, pokazatelj }) {
       <div className="nema-podataka-blok">
         <div className="nema-podatka">nema podatka</div>
         <p className="sporedno">{struja.napomena}</p>
-        <p className="izvor">Izvor: {struja.izvor}.</p>
+        <div className="red-izvori">
+          <Izvori><p>Izvor: {struja.izvor}.</p></Izvori>
+        </div>
       </div>
     )
   }
@@ -98,11 +101,14 @@ function Struja({ podaci, pokazatelj }) {
           tacke={struja.serija.map((s) => ({ vrijeme: s.vrijeme, vrijednost: s[kljuc] }))}
           zona={zona} jedinica={jedinica} naziv={NAZIVI[pokazatelj]}
         />
-        <p className="izvor">
-          Izvor: {struja.izvor}.
-          {azurirano.struja && <> Preuzeto {kadaJe(azurirano.struja, zona)} (lokalno vrijeme).</>}
-        </p>
-        <p className="izvor">{struja.napomena}</p>
+        {/* Vrijeme preuzimanja ostaje vidljivo; izvor i ograničenja računa su iza „Izvori ⓘ" (E2) */}
+        <div className="red-izvori">
+          {azurirano.struja && <p className="izvor">Preuzeto {kadaJe(azurirano.struja, zona)} (lokalno vrijeme)</p>}
+          <Izvori>
+            <p>Izvor: {struja.izvor}.</p>
+            <p>{struja.napomena}</p>
+          </Izvori>
+        </div>
       </section>
     </>
   )
@@ -151,10 +157,10 @@ function Vazduh({ podaci }) {
           tacke={vazduh.serija.filter((s) => s.european_aqi !== null).map((s) => ({ vrijeme: s.vrijeme, vrijednost: s.european_aqi }))}
           zona={zona} jedinica="EAQI" naziv="Evropski indeks kvaliteta vazduha" boja="--serija-2"
         />
-        <p className="izvor">
-          Izvor: {vazduh.izvor}.
-          {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
-        </p>
+        <div className="red-izvori">
+          {azurirano.vazduh && <p className="izvor">Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme)</p>}
+          <Izvori><p>Izvor: {vazduh.izvor}.</p></Izvori>
+        </div>
       </section>
     </>
   )

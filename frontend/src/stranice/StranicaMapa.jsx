@@ -8,8 +8,9 @@ import { bojenjePokazatelja, bojenjePuta, bojenjeSada, bojenjeVazduha } from '..
 import { GODISNJE, KRATKI_NAZIVI, POKAZATELJI_SADA, PUT_DO_2030, SADA } from '../tekstovi'
 import Pojava from '../komponente/Pojava'
 import Mapa from '../komponente/Mapa'
-import Legenda, { LegendaSada, OpisMape, OpisSada } from '../komponente/Legenda'
-import LegendaPuta, { OpisPuta } from '../komponente/LegendaPuta'
+import Legenda, { IzvoriMape, IzvoriSada, LegendaSada, OpisMape, OpisSada } from '../komponente/Legenda'
+import LegendaPuta, { IzvoriPuta, OpisPuta } from '../komponente/LegendaPuta'
+import Izvori from '../komponente/Izvori'
 import PanelDrzave from '../komponente/PanelDrzave'
 import PanelSada from '../komponente/PanelSada'
 import TabelaRanga from '../komponente/TabelaRanga'
@@ -193,11 +194,18 @@ export default function StranicaMapa() {
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
           </Mapa>
+          {/* Vidljiv je kratak red (prosjek EU i vrijeme), ostalo je iza „Izvori ⓘ" (E2) */}
           <div className="mapa-opis">
             <p className="izvor">
               {ucitano && (rezimSada ? <OpisSada podaci={podaciSada} />
                 : rezimPuta ? <OpisPuta podaci={podaciPuta} /> : <OpisMape podaci={podaciMape} />)}
             </p>
+            {ucitano && (
+              <Izvori>
+                {rezimSada ? <IzvoriSada podaci={podaciSada} />
+                  : rezimPuta ? <IzvoriPuta podaci={podaciPuta} /> : <IzvoriMape podaci={podaciMape} />}
+              </Izvori>
+            )}
             {ucitano && (
               <button type="button" className="dugme-link mali" onClick={() => setPrikaziTabelu(!prikaziTabelu)}
                 aria-expanded={prikaziTabelu}>

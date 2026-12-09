@@ -337,13 +337,17 @@
   height: 100%;
   background: var(--mapa-more);
 }
+/* Red ispod mape (E2): kratak opis, „Izvori ⓘ" i „Prikaži kao tabelu" u istom redu ako stane */
 .mapa-opis {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 16px;
-  padding: 8px 14px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 6px 14px 8px;
   border-top: 1px solid var(--border);
+}
+.mapa-opis .izvor:empty {
+  display: none;
 }
 .mapa-opis .izvor {
   margin: 0;
@@ -352,6 +356,7 @@
 }
 .mapa-opis .dugme-link {
   white-space: nowrap;
+  margin-left: auto;
 }
 .dugme-link.mali {
   font-size: 0.8rem;
@@ -1972,9 +1977,6 @@ select {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 4px 12px;
-  }
-  .mapa-opis {
-    flex-direction: column;
   }
   .kratka-kartica {
     position: absolute;

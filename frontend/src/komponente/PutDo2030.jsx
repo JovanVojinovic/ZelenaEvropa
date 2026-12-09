@@ -6,7 +6,7 @@ import { formatirajBroj, formatirajPp } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
 import { STATUSI_PUTA, VRSTE_CILJA } from '../tekstovi'
 import { cssBoja, useTema } from '../tema'
-import KakoRacunamo from './KakoRacunamo'
+import Izvori, { LinkIzvora } from './Izvori'
 
 const IKONE = {
   ispunila: CircleCheck, na_putu: TrendingUp, blizu_cilja: Target, kasni: Clock, nazaduje: TrendingDown,
@@ -79,7 +79,7 @@ function Procjena({ put }) {
   )
 }
 
-// Za poređenje: prosjek EU27 naspram zajedničkog cilja EU (42,5 %), u jednoj kratkoj rečenici sa izvorom
+// Za poređenje: prosjek EU27 naspram zajedničkog cilja EU (42,5 %), u jednoj kratkoj rečenici (pravni akt u „Izvori ⓘ")
 function PoredjenjeEu({ eu }) {
   return (
     <p className="poredjenje-eu izvor">
@@ -87,10 +87,7 @@ function PoredjenjeEu({ eu }) {
       naspram zajedničkog cilja {formatirajBroj(eu.cilj.vrijednost, '%')}, {STATUSI_PUTA[eu.status]?.naziv ?? 'nema podatka'}
       {eu.procjena_cilj_godina !== null && (
         <> (<span className="oznaka-procjena">procjena</span> {eu.cilj.godina}. oko {formatirajBroj(eu.procjena_cilj_godina, '%')})</>
-      )}.{' '}
-      <a href={eu.cilj.link} target="_blank" rel="noreferrer">
-        {eu.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-      </a>
+      )}.
     </p>
   )
 }
@@ -171,18 +168,27 @@ export function PutPregled({ put, greska }) {
         </>
       )}
 
-      {/* Vrsta cilja i pravni akt u jednom sitnom redu */}
+      {/* Vrsta cilja ostaje vidljiva (važna informacija); objašnjenje i pravni akt su iza „Izvori ⓘ" (E2) */}
       {put.cilj && (
-        <p className="izvor">
-          Cilj: <strong>{VRSTE_CILJA[put.cilj.vrsta]?.naziv ?? put.cilj.vrsta}</strong>.{' '}
-          {put.cilj.vrsta === 'nacionalni_doprinos_NECP'
-            ? 'Članice EU same određuju doprinose u nacionalnom energetsko-klimatskom planu (NECP), '
-              + 'a obavezujući je samo zajednički cilj EU. Izvor: '
-            : 'Izvor: '}
-          <a href={put.cilj.link} target="_blank" rel="noreferrer">
-            {put.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-          </a>
-        </p>
+        <div className="red-izvori">
+          <p className="izvor">
+            Cilj: <strong>{VRSTE_CILJA[put.cilj.vrsta]?.naziv ?? put.cilj.vrsta}</strong>
+          </p>
+          <Izvori>
+            {put.cilj.vrsta === 'nacionalni_doprinos_NECP' && (
+              <p>
+                Članice EU same određuju doprinose u nacionalnom energetsko-klimatskom planu (NECP), a obavezujući je
+                samo zajednički cilj EU.
+              </p>
+            )}
+            <p>
+              Pravni akt: <LinkIzvora href={put.cilj.link}>
+                {put.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+              </LinkIzvora>
+            </p>
+            <p>Podaci o udjelu OIE: {put.pokazatelj.izvor}.</p>
+          </Izvori>
+        </div>
       )}
     </section>
   )
@@ -201,10 +207,20 @@ export function PutTrend({ put, greska }) {
       <Procjena put={put} />
       {put.tacke.length > 0 && <GrafikPuta put={put} />}
       {put.eu && <PoredjenjeEu eu={put.eu} />}
-      {/* Pretpostavka procjene: odmah ispod, na jedan klik (procjena je iznad označena kao procjena) */}
-      <KakoRacunamo naslov="Kako je procijenjeno?">
-        <p>{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
-      </KakoRacunamo>
+      {/* Pretpostavka procjene, izvor i pravni akt cilja EU na jedan klik (E2; procjena je iznad označena kao procjena) */}
+      <div className="red-izvori">
+        <Izvori>
+          <p>{put.pretpostavka}</p>
+          <p>Podaci: {put.pokazatelj.izvor}.</p>
+          {put.eu && (
+            <p>
+              Zajednički cilj EU: <LinkIzvora href={put.eu.cilj.link}>
+                {put.eu.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+              </LinkIzvora>
+            </p>
+          )}
+        </Izvori>
+      </div>
     </section>
   )
 }

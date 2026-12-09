@@ -21,7 +21,7 @@
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
-| Izmjene E1–E3 (izvori na klik, manja legenda) | djelimično | E1 Vremeplov urađeno; E2 i E3 u toku |
+| Izmjene E1–E3 (izvori na klik, manja legenda) | djelimično | E1 Vremeplov i E2 izvori urađeni; E3 u toku |
 | Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
 
 ## Tim mora dopuniti
@@ -1058,7 +1058,16 @@
 ## Izmjene E1–E3: izvori na jedan klik, manja legenda – djelimično (2026-12-09)
 - Šta radi: manje teksta na ekranu, a ništa se ne briše. Izvori, kodovi skupova, metode i ograničenja su iza dugmeta „Izvori ⓘ", koje otvara mali prozorčić (popover) uz dugme. Vrijeme podatka (godina, „Ažurirano …", „Preuzeto …") ostaje vidljivo uz brojke.
   - **E1 – Vremeplov:** pasus „Ilustracija, ne predviđanje … Izvor: Our World in Data …" prešao je u „Izvori ⓘ" na dnu kartice. Vidljivi su okvir „Vremenska mašina" sa rečenicom o uzoru, grafik i red „Na tom nivou bile su i države: …".
-- Glavni fajlovi: `frontend/src/komponente/Izvori.jsx` (zajednička komponenta), `frontend/src/prozorcic.js` (položaj prozorčića, čista funkcija), `frontend/testovi/prozorcic.test.js`, `frontend/src/komponente/VremenskaMasina.jsx`, `frontend/src/App.css` (`.dugme-izvori`, `.prozorcic-izvori`, `.red-izvori`).
+  - **E2 – jedno dugme „Izvori ⓘ" po bloku:**
+    1. Ispod mape, godišnji pokazatelji: vidljivo „Prosjek EU (EU27): 5,36 t (2025)" + „Izvori ⓘ" + „Prikaži kao tabelu" (u istom redu kad stane). U prozorčiću: posljednja dostupna godina po državama, pragovi boja, izvor.
+    2. Ispod mape, Put do 2030: vidljivo „EU27: 26,2 % (2025.) naspram cilja 42,5 % – kasni". U prozorčiću: blizu cilja/kasni (3 p.p.), vrste ciljeva, pretpostavka o tempu, izvor i link ka pravnom aktu za cilj EU.
+    3. Ispod mape, Sada (struja): vidljivo „Prosjek EU: 264 g CO₂/kWh (21–22 h) · ažurirano danas u 23:01". U prozorčiću: broj članica, ponderisanje proizvodnjom, posljednji potpuni sat, države koje kasne, izvori i licence, vremenska zona.
+    4. Ispod mape, Sada (vazduh): vidljivo „Ažurirano danas u 23:01". U prozorčiću: tekući sat u glavnom gradu, procjena modela CAMS ~11 km, izvor, vremenska zona.
+    5. Panel, Trend: definicija pokazatelja i izvor u prozorčiću.
+    6. Panel, Pregled u režimu Put do 2030: vidljivo „Cilj: obavezujući cilj (Energetska zajednica)". Pravni akt (link) i objašnjenje NECP doprinosa su u prozorčiću.
+    7. Panel, Sada (struja): napomena o kašnjenju uz brojku i „Preuzeto danas u 23:01" ostaju vidljivi. Izvor i „Računa se samo proizvodnja u državi…" su u prozorčiću.
+    8. Panel, Sada (vazduh): oznaka „procjena" uz brojku i „Preuzeto …" ostaju vidljivi; izvor je u prozorčiću.
+- Glavni fajlovi: `frontend/src/komponente/Izvori.jsx` (zajednička komponenta), `frontend/src/prozorcic.js` (položaj prozorčića, čista funkcija), `frontend/testovi/prozorcic.test.js`, `frontend/src/komponente/VremenskaMasina.jsx`, `frontend/src/App.css` (`.dugme-izvori`, `.prozorcic-izvori`, `.red-izvori`, `.mapa-opis`); E2: `Legenda.jsx` (`OpisMape`/`IzvoriMape`, `OpisSada`/`IzvoriSada`), `LegendaPuta.jsx` (`OpisPuta`/`IzvoriPuta`), `StranicaMapa.jsx`, `PanelDrzave.jsx`, `PutDo2030.jsx`, `PanelSada.jsx`.
 - Endpointi: bez promjena.
 - Odluke i zašto:
   - Dugme se zove „Izvori" sa ikonicom ⓘ (kraće od „Izvori i napomene"); naslov u prozorčiću je „Izvori i napomene". Dugme ima isti stil kao „Kako računamo?" (ista ikonica `Info`, boja i debljina), ali se sadržaj otvara u prozorčiću, a ne ispod dugmeta, da ne pomjera ostatak bloka. „Moj dan" i njegov „Kako računamo?" nisu dirani.
@@ -1068,6 +1077,12 @@
   - Položaj računa `prozorcic.js`: ispod dugmeta, a iznad samo ako ispod nema mjesta. Do 600 px širine prozorčić je pune širine ekrana (8 px margine), pa na 375 px ne može izaći van ekrana. Na širem ekranu je širok do 340 px. Pri skrolu i promjeni veličine prozora položaj se ponovo računa.
   - Linkovi u prozorčiću (`LinkIzvora`) otvaraju se u novoj kartici sa `rel="noopener noreferrer"`.
   - U Vremeplovu je dugme vidljivo za svaki odgovor (i kad uzor nije nađen), jer izvor važi uvijek; napomena „Ilustracija, ne predviđanje" je samo kad postoji uzor, kao i do sada.
+  - Dodatna mjesta (E2):
+    - Panel, Sada (struja) kad država nema podatke („Izvor: …" ispod razloga) – izvor je u prozorčiću.
+    - Kartica Trend u režimu Put do 2030: link ka pravnom aktu cilja EU iz rečenice „EU kao cjelina …" i dugme „Kako je procijenjeno?" spojeni su u jedno „Izvori ⓘ" (pretpostavka, izvor podataka, pravni akt), po pravilu „jedno dugme po bloku".
+  - Mapa na početnoj stranici ima izvor samo u SVG naslovu (`<title>`, vidi se pri prelazu mišem), ne kao tekst na ekranu, pa nije dirana.
+  - Red ispod mape sada se prelama (`flex-wrap`) i na telefonu, umjesto da ide u kolonu; „Prikaži kao tabelu" je uvijek desno.
+  - U prozorčiću „Put do 2030" ispod mape umjesto kratke rečenice „Procjena uz pretpostavku da se tempo nastavlja" stoji puna pretpostavka iz API-ja (prozor do 10 godina, linearni trend, najmanje 5 godina podataka).
 - Ograničenja i poznati problemi: prozorčić nije modalan (ostatak stranice radi dok je otvoren).
 - Za odbranu (2–3 stvari):
   - Zahtjev „uz svaki podatak izvor i vrijeme" i dalje važi: vrijeme je uvijek vidljivo, izvor je na jedan klik u istom bloku.

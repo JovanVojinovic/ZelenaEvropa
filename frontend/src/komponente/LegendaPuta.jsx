@@ -1,5 +1,6 @@
 import { formatirajBroj } from '../formati'
 import { STATUSI_PUTA } from '../tekstovi'
+import { LinkIzvora } from './Izvori'
 
 // Mala legenda za režim „Put do 2030" u donjem lijevom uglu mape: status bojom i riječju, uz broj država
 export default function LegendaPuta({ podaci }) {
@@ -26,18 +27,32 @@ export default function LegendaPuta({ podaci }) {
   )
 }
 
-// Sitan red ispod mape: vrste ciljeva, poređenje EU27, pretpostavka i izvor
+// Sitan red ispod mape (E2): vidljivo je EU27 naspram cilja; kategorije, vrste ciljeva, pretpostavka i izvor
+// su u „Izvori ⓘ" (IzvoriPuta)
 export function OpisPuta({ podaci }) {
+  const { eu } = podaci
+  if (!eu) return null
   return (
     <>
-      Ciljevi: Energetska zajednica obavezujući; članice EU nacionalni doprinos iz NECP-a (indikativno).
-      {podaci.eu && (
-        <>
-          {' '}EU27: {formatirajBroj(podaci.eu.posljednja_vrijednost, '%')} ({podaci.eu.posljednja_godina}.) naspram
-          {' '}{formatirajBroj(podaci.eu.cilj.vrijednost, '%')} – {STATUSI_PUTA[podaci.eu.status]?.naziv}.
-        </>
-      )}
-      {' '}Procjena uz pretpostavku da se tempo nastavlja. Izvor: {podaci.pokazatelj.izvor}; pravni akti u panelu.
+      EU27: <strong>{formatirajBroj(eu.posljednja_vrijednost, '%')}</strong> ({eu.posljednja_godina}.) naspram cilja
+      {' '}{formatirajBroj(eu.cilj.vrijednost, '%')} – {STATUSI_PUTA[eu.status]?.naziv}
+    </>
+  )
+}
+
+export function IzvoriPuta({ podaci }) {
+  const g = formatirajBroj(podaci.granica_blizu_pp)
+  return (
+    <>
+      <p>Blizu cilja: procjena do {g} p.p. ispod cilja; kasni: više od {g} p.p.</p>
+      <p>Ciljevi: Energetska zajednica obavezujući; članice EU nacionalni doprinos iz NECP-a (indikativno).</p>
+      <p>{podaci.pretpostavka}</p>
+      <p>
+        Izvor: {podaci.pokazatelj.izvor}; pravni akti u panelu države
+        {podaci.eu && (
+          <>; cilj EU: <LinkIzvora href={podaci.eu.cilj.link}>{podaci.eu.cilj.izvor}</LinkIzvora></>
+        )}.
+      </p>
     </>
   )
 }

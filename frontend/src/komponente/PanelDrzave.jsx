@@ -10,6 +10,7 @@ import { CipEu } from './OcjenaEu'
 import { ListaKartica, SadrzajKartice } from './Kartice'
 import { OznakaStatusa, PutPregled, PutRed, PutTrend } from './PutDo2030'
 import VremenskaMasina from './VremenskaMasina'
+import Izvori from './Izvori'
 import { VijestiDrzave } from './Vijesti'
 
 const NAJVISE_ZA_POREDJENJE = 2
@@ -271,7 +272,13 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
                     </label>
                   )}
                 </div>
-                <p className="izvor">Izvor: {izabrani.pokazatelj.izvor}. {izabrani.pokazatelj.opis}</p>
+                {/* Definicija pokazatelja i izvor na jedan klik (E2) */}
+                <div className="red-izvori">
+                  <Izvori>
+                    <p>{izabrani.pokazatelj.opis}</p>
+                    <p>Izvor: {izabrani.pokazatelj.izvor}.</p>
+                  </Izvori>
+                </div>
               </section>
             )}
           </SadrzajKartice>
