@@ -1104,6 +1104,79 @@
   .strelica-kako { transition: none; }
   .kako-tekst:not([hidden]) { animation: none; }
 }
+/* „Izvori ⓘ" (E2): isto dugme kao „Kako računamo?", a sadržaj u prozorčiću uz dugme (komponenta Izvori.jsx).
+   Položaj (fixed) računa src/prozorcic.js; na uskom ekranu pune širine ispod dugmeta. */
+.dugme-izvori {
+  min-height: 28px;
+  padding: 2px 0;
+  font-size: 0.8rem;
+  flex: none;
+}
+/* Red sa dugmetom „Izvori ⓘ" na dnu bloka; uz dugme može stajati vrijeme podatka („Preuzeto …") */
+.red-izvori {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin-top: 4px;
+}
+.red-izvori .izvor {
+  margin: 0;
+}
+.prozorcic-izvori {
+  position: fixed;
+  z-index: 1200;
+  overflow-y: auto;
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--senka-hover), 0 0 0 1px var(--border);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: left;
+}
+.prozorcic-izvori:focus {
+  outline: none;
+}
+.prozorcic-izvori:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.prozorcic-izvori:not([hidden]) {
+  animation: kako-pojava 0.15s ease;
+}
+.prozorcic-vrh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.dugme-ikona.mala {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.prozorcic-izvori p {
+  margin: 0 0 6px;
+}
+.prozorcic-izvori p:last-child {
+  margin-bottom: 0;
+}
+.prozorcic-izvori b,
+.prozorcic-izvori strong {
+  color: var(--text);
+}
+.prozorcic-izvori a {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prozorcic-izvori:not([hidden]) { animation: none; }
+}
 .vrh-red {
   display: flex;
   flex-wrap: wrap;

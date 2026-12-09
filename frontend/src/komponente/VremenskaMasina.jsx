@@ -5,6 +5,7 @@ import { preuzmi } from '../api'
 import { formatirajBroj } from '../formati'
 import { linija, opcijeGrafika } from '../grafikStil'
 import { cssBoja, useTema } from '../tema'
+import Izvori from './Izvori'
 
 // Grafik: izabrana država i uzorna država pomjerena u vremenu, tako da se poklope u tački današnje vrijednosti
 function GrafikMasine({ vm }) {
@@ -98,11 +99,21 @@ export default function VremenskaMasina({ iso3, pokazatelj }) {
               Na tom nivou bile su i države: {vm.ostali.map((o) => `${o.naziv} (${o.godina_nivoa}.)`).join(', ')}.
             </p>
           )}
-          <p className="izvor">
-            Ilustracija, ne predviđanje: druga država je imala drugačije uslove. Uzor je država koja je od nivoa
-            današnje vrijednosti najviše napredovala u narednih 5–10 godina. Pokazatelj se bira iznad mape. Izvor: {vm.pokazatelj.izvor}.
-          </p>
         </>
+      )}
+      {/* Napomena i izvor na jedan klik (E1): na ekranu ostaju rečenica o uzoru, grafik i ostale države */}
+      {vm && (
+        <div className="red-izvori">
+          <Izvori>
+            {vm.status === 'nadjena' && (
+              <p>
+                Ilustracija, ne predviđanje: druga država je imala drugačije uslove. Uzor je država koja je od nivoa
+                današnje vrijednosti najviše napredovala u narednih 5–10 godina. Pokazatelj se bira iznad mape.
+              </p>
+            )}
+            <p>Izvor: {vm.pokazatelj.izvor}.</p>
+          </Izvori>
+        </div>
       )}
     </section>
   )

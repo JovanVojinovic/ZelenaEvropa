@@ -21,6 +21,7 @@
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
+| Izmjene E1–E3 (izvori na klik, manja legenda) | djelimično | E1 Vremeplov urađeno; E2 i E3 u toku |
 | Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
 
 ## Tim mora dopuniti
@@ -1053,3 +1054,22 @@
 - Za odbranu (2–3 stvari):
   - Šta je `position: sticky` i zašto traka ostaje gore pri skrolovanju.
   - Zašto je boja trake CSS promjenljiva (`--bg`) i kako se time sama mijenja u tamnoj temi.
+
+## Izmjene E1–E3: izvori na jedan klik, manja legenda – djelimično (2026-12-09)
+- Šta radi: manje teksta na ekranu, a ništa se ne briše. Izvori, kodovi skupova, metode i ograničenja su iza dugmeta „Izvori ⓘ", koje otvara mali prozorčić (popover) uz dugme. Vrijeme podatka (godina, „Ažurirano …", „Preuzeto …") ostaje vidljivo uz brojke.
+  - **E1 – Vremeplov:** pasus „Ilustracija, ne predviđanje … Izvor: Our World in Data …" prešao je u „Izvori ⓘ" na dnu kartice. Vidljivi su okvir „Vremenska mašina" sa rečenicom o uzoru, grafik i red „Na tom nivou bile su i države: …".
+- Glavni fajlovi: `frontend/src/komponente/Izvori.jsx` (zajednička komponenta), `frontend/src/prozorcic.js` (položaj prozorčića, čista funkcija), `frontend/testovi/prozorcic.test.js`, `frontend/src/komponente/VremenskaMasina.jsx`, `frontend/src/App.css` (`.dugme-izvori`, `.prozorcic-izvori`, `.red-izvori`).
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - Dugme se zove „Izvori" sa ikonicom ⓘ (kraće od „Izvori i napomene"); naslov u prozorčiću je „Izvori i napomene". Dugme ima isti stil kao „Kako računamo?" (ista ikonica `Info`, boja i debljina), ali se sadržaj otvara u prozorčiću, a ne ispod dugmeta, da ne pomjera ostatak bloka. „Moj dan" i njegov „Kako računamo?" nisu dirani.
+  - Otvara se klikom, ne prelazom mišem (telefon nema prelaz mišem). Zatvara se klikom van njega, ponovnim klikom na dugme, dugmetom X i tasterom Esc.
+  - Pristupačnost: `<button aria-expanded aria-controls>`; fokus ide u prozorčić i vraća se na dugme pri zatvaranju. Tab sa posljednjeg elementa u prozorčiću ga zatvara i nastavlja na element posle dugmeta.
+  - Prozorčić se crta na kraju stranice (React portal, `position: fixed`). Kartice i animacija pojave imaju CSS `transform`, a unutar njega `fixed` ne radi kako treba. Panel ima i svoj skrol, koji bi odsjekao prozorčić.
+  - Položaj računa `prozorcic.js`: ispod dugmeta, a iznad samo ako ispod nema mjesta. Do 600 px širine prozorčić je pune širine ekrana (8 px margine), pa na 375 px ne može izaći van ekrana. Na širem ekranu je širok do 340 px. Pri skrolu i promjeni veličine prozora položaj se ponovo računa.
+  - Linkovi u prozorčiću (`LinkIzvora`) otvaraju se u novoj kartici sa `rel="noopener noreferrer"`.
+  - U Vremeplovu je dugme vidljivo za svaki odgovor (i kad uzor nije nađen), jer izvor važi uvijek; napomena „Ilustracija, ne predviđanje" je samo kad postoji uzor, kao i do sada.
+- Ograničenja i poznati problemi: prozorčić nije modalan (ostatak stranice radi dok je otvoren).
+- Za odbranu (2–3 stvari):
+  - Zahtjev „uz svaki podatak izvor i vrijeme" i dalje važi: vrijeme je uvijek vidljivo, izvor je na jedan klik u istom bloku.
+  - Zašto klik, a ne prelaz mišem (telefon), i zašto portal (`transform` na roditelju i skrol panela).
+
