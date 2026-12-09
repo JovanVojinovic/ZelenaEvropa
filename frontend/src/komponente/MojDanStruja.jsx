@@ -2,8 +2,9 @@
 import { useMemo, useState } from 'react'
 import { Leaf, Plug, Zap } from 'lucide-react'
 import {
-  danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, recenicaNajprljavijih, satOznaka,
+  danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, satOznaka,
 } from '../formati'
+import { najcistijiPeriod } from '../najcistijiSati'
 import GrafikDana from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
 import { CipEu } from './OcjenaEu'
@@ -15,13 +16,6 @@ const JEDINICA = 'g CO₂/kWh'
 const BOJA_ZELENI = '--podatak-bolje'
 const BOJA_PRLJAVI = '--podatak-losije'
 const BOJA_OSTALI = '--sati-ostali'
-
-const prosjek = (niz) => niz.reduce((a, b) => a + b, 0) / niz.length
-
-// Intervali (od–do) koji počinju u izabranom lokalnom danu, kao "15–21 h, 23–24 h"
-function intervaliDana(intervali, dan, zona) {
-  return intervali.filter((i) => danZa(i.od, zona) === dan).map((i) => intervalSati(i.od, i.do, zona)).join(', ')
-}
 
 // Jedan sat kao "15–16 h" (danas) ili "juče 23–24 h"
 function satNaziv(iso, zona) {
@@ -54,23 +48,38 @@ function NemaStruje({ podaci }) {
   )
 }
 
-// Istaknuta kartica: najčistiji sati izabranog dana i koliko je struja prljavija u najgorim satima
-function NajcistijiSati({ sati, struja, dan, zona }) {
-  const cisti = intervaliDana(struja.zeleni_intervali, dan, zona)
-  const prljavi = intervaliDana(struja.prljavi_intervali, dan, zona)
-  const naziv = nazivDana(sati[0].vrijeme, zona) === 'danas' ? 'danas' : 'sjutra'
-  if (!cisti || !prljavi) {
-    return <p className="istaknuto istaknuto-zeleno mali-tekst">{naziv === 'danas' ? 'Danas' : 'Sjutra'} nema velike razlike između sati.</p>
+// Istaknuta kartica: sljedeći najčistiji period od sadašnjeg sata (period koji je prošao se ne prikazuje),
+// za karticu „Sjutra" cijeli sjutrašnji dan; rečenica o najprljavijim satima je za isti dan
+function NajcistijiSati({ struja, satiDana, prviDan, tekuci, zona }) {
+  // „Sada" = tekući sat po vremenu servera (isto kao istaknuti stubić na grafiku)
+  const sada = tekuci ? Date.parse(tekuci.vrijeme) : Date.now()
+  const od = prviDan ? sada : Date.parse(satiDana[0].vrijeme)
+  const r = najcistijiPeriod({ sati: struja.prognoza, sada, od, zona })
+
+  if (r.vrsta === 'nema_procjene') {
+    return <p className="istaknuto mali-tekst">Za naredne sate još nema procjene; podaci se osvježavaju jednom na sat.</p>
   }
-  const odnos = prosjek(sati.filter((s) => s.prljavi).map((s) => s.intenzitet))
-    / prosjek(sati.filter((s) => s.zeleni).map((s) => s.intenzitet))
-  const recenica = recenicaNajprljavijih(prljavi, odnos)
+  if (r.vrsta === 'bez_razlike') {
+    const dan = r.dan.charAt(0).toUpperCase() + r.dan.slice(1)
+    return <p className="istaknuto istaknuto-zeleno mali-tekst">{dan} nema velike razlike između sati.</p>
+  }
+  if (r.vrsta === 'prosli') {
+    return (
+      <p className="istaknuto mali-tekst">
+        Najčistiji sati danas ({r.prosli}) su prošli.{' '}
+        {r.imaKasnije ? 'Do kraja procjene nema izdvojenih čistijih sati.' : 'Za sjutra još nema procjene.'}
+      </p>
+    )
+  }
   return (
     <div className="istaknuto istaknuto-zeleno najcistije">
       <Leaf size={20} strokeWidth={2} aria-hidden="true" className="najcistije-ikona" />
       <div>
-        <div className="najcistije-naslov">Najčistija struja {naziv}: <b className="tekst-bolje">{cisti}</b></div>
-        {recenica && <div className="sporedno">{recenica}</div>}
+        <div className="najcistije-naslov">
+          Najčistija struja: <b className="tekst-bolje">{r.glavno}</b>
+          {r.zatim.length > 0 && <span className="sporedno"> · zatim {r.zatim.join(', ')}</span>}
+        </div>
+        {r.recenica && <div className="sporedno">{r.recenica}</div>}
       </div>
     </div>
   )
@@ -131,7 +140,9 @@ export function BlokStruja({ podaci }) {
         </div>
       </div>
 
-      {satiDana.length > 0 && <NajcistijiSati sati={satiDana} struja={struja} dan={dan} zona={zona} />}
+      {satiDana.length > 0 && (
+        <NajcistijiSati struja={struja} satiDana={satiDana} prviDan={dan === dani[0]} tekuci={tekuci} zona={zona} />
+      )}
 
       <section className="grafik-blok">
         <div className="grafik-blok-vrh">

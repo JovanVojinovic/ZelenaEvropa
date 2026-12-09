@@ -878,7 +878,16 @@
     - **Tvoja utičnica:** formula CO₂ i uštede, izvor potrošnje uređaja; oznaka „procjena" je ostala uz poruku o uštedi;
     - **Vazduh:** puna napomena o modelu CAMS, kako se bira „najbolji vazduh danas" (najduži niz uzastopnih sati sa indeksom do 5 iznad najnižeg, `TOLERANCIJA_AQI`), izvor i vrijeme preuzimanja. Vidljivo je ostalo „procjena modela (CAMS, ~11 km), ne mjerenje stanice" i napomena uz savjet (EEA, „ne medicinski savjet"), jer to CLAUDE.md traži uz podatak.
   - Panel države (Put do 2030, Trend) koristi isto dugme za pretpostavku procjene („Kako je procijenjeno?"), umjesto ranijeg `<details>`.
-- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`, `MojDanVazduh.jsx`, `KakoRacunamo.jsx` (novo), `PutDo2030.jsx`, `frontend/src/formati.js` (`recenicaNajprljavijih`), `frontend/src/App.css`, `frontend/testovi/formati.test.js`.
+- **Ispravka: period koji je prošao.** Ranije je kartica u 22 h i dalje pisala „danas 15–21 h". Sada (`frontend/src/najcistijiSati.js`, `najcistijiPeriod`):
+  - pokazuje **sljedeći** najčistiji period od tekućeg sata u podacima koje imamo: „danas 15–21 h", „sjutra 13–17 h", a ako je u toku „sada, do 21 h"; ostali periodi istog dana idu iza „· zatim 20–24 h";
+  - rečenica o najprljavijim satima je za isti dan kao najčistiji period: najprljaviji sati koji tek dolaze („nastaje…", u toku „sada, do 06 h"), a ako su prošli, „ranije danas (00–06 h) bilo je…";
+  - ako su današnji najčistiji sati prošli, a za sjutra još nema procjene: „Najčistiji sati danas (15–21 h) su prošli. Za sjutra još nema procjene.";
+  - ako su svi sati u podacima prošli: „Za naredne sate još nema procjene";
+  - kartica „Sjutra" ispod grafika i dalje pokazuje cijeli sjutrašnji dan;
+  - „sada" je tekući sat po vremenu servera (isti sat koji je istaknut na grafiku), ne sat uređaja;
+  - intervali se dijele u ponoć (backend spaja npr. 22–02 h u jedan interval, a najčistiji sati se biraju po danu).
+  - Provjereno pomjeranjem sata: 10 testova sa zadatim „sada" (3 h, 14 h, 17 h, 22 h, sa i bez sjutrašnjih podataka, ponoć, kartica „Sjutra", svi sati prošli) i u pregledaču, gdje su sat stranice i oznake „prošlo" u odgovoru postavljeni na 17 h i 22 h (Crna Gora i Njemačka).
+- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`, `MojDanVazduh.jsx`, `KakoRacunamo.jsx` (novo), `PutDo2030.jsx`, `frontend/src/najcistijiSati.js` (novo), `frontend/src/App.css`, `frontend/testovi/najcistijiSati.test.js`.
 - Endpointi: bez izmjena (`GET /api/moj-dan`).
 - Odluke i zašto:
   - Ništa nije obrisano, samo je premješteno iza klika: na odbrani sve objašnjenje i dalje postoji, a stranica se lakše čita.
@@ -889,7 +898,7 @@
   - U panelu države na desktopu dugme nema dodatnu visinu, da „Put do 2030" i dalje stane bez skrola na 1536×864; na telefonu ima visinu 32 px zbog dodira.
 - Ograničenja i poznati problemi:
   - Otvoreno „Kako računamo?" produži karticu Struja za oko 600 px (na 1536 px širine), jer ima 5 pasusa; zatvoreno je podrazumijevano.
-  - Rečenica o najprljavijim satima je za izabrani dan (Danas/Sjutra); ako jedan dan nema jasno čiste ili prljave sate, piše „nema velike razlike između sati".
+  - Ako dan nema izdvojene najčistije sate (svi sati slični), piše „nema velike razlike između sati".
 - Provjera: obje teme, 1536×864 i 375 px (bez bočnog skrola), Crna Gora (kasni, procjena) i Njemačka (izmjereno), dugme otvoreno i zatvoreno, konzola bez grešaka; 15 frontend testova prolazi (2 nova za rečenicu), build bez grešaka.
 - Za odbranu (2–3 stvari):
   - Zašto je objašnjenje skriveno atributom `hidden`, a ne obrisano iz koda, i šta znači `aria-expanded`.
