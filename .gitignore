@@ -12,6 +12,9 @@ __pycache__/
 
 # Baza
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 
