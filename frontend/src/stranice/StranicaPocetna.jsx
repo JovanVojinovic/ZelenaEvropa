@@ -1,0 +1,71 @@
+// Početna stranica (D5): naslov, dva ulaza (Mapa, Moj dan), tri brojke, animirana mapa i tri kartice-ulaza.
+// Sve osim bojenja mape se prikazuje odmah, bez čekanja backenda.
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { ArrowRight, Map, Puzzle, Sun } from 'lucide-react'
+import MapaPocetne from '../komponente/MapaPocetne'
+import { adresaMapeIzStare } from '../staraAdresa'
+
+// Brojke ispod naslova: 40 država i 15 godišnjih pokazatelja (provjereno: /api/drzave i /api/pokazatelji);
+// konstante, da se početna ne bi čekala na backend
+const BROJKE = [
+  { broj: '40', opis: 'država' },
+  { broj: '15', opis: 'pokazatelja' },
+  { broj: 'svaki sat', opis: 'struja i vazduh uživo' },
+]
+
+const ULAZI = [
+  { do: '/mapa', ikona: Map, naslov: 'Mapa Evrope', opis: 'Uporedi 40 država, pogledaj trend i Put do 2030.' },
+  { do: '/moj-dan', ikona: Sun, naslov: 'Moj dan', opis: 'Struja i vazduh u tvom gradu, sat po sat.' },
+  // Zagonetka još nije gotova: kartica vodi na postojeću stranicu („uskoro")
+  { do: '/zagonetka', ikona: Puzzle, naslov: 'Pogodi državu', opis: 'Nova zagonetka svakog dana, šest pokušaja.' },
+]
+
+export default function StranicaPocetna() {
+  // Stari linkovi na mapu (/?drzava=MNE&rezim=sada) vode na /mapa sa istim parametrima
+  const { search } = useLocation()
+  const staraAdresa = adresaMapeIzStare(search)
+  if (staraAdresa) return <Navigate to={staraAdresa} replace />
+
+  return (
+    <div className="pocetna">
+      <section className="pocetna-prvi">
+        <div className="pocetna-tekst">
+          <div className="natpis">Zelena agenda · 40 evropskih država</div>
+          <h1>Gdje je tvoja država na putu ka zelenoj Evropi?</h1>
+          <p className="pocetna-uvod">
+            Uporedi emisije, obnovljive izvore, otpad i vazduh. Pogledaj koliko je struja čista baš sada
+            i kada je najbolje uključiti veš-mašinu.
+          </p>
+          <div className="pocetna-dugmad">
+            <Link to="/mapa" className="dugme dugme-glavno dugme-veliko">
+              Otvori mapu <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+            </Link>
+            <Link to="/moj-dan" className="dugme dugme-obrubljeno dugme-veliko">Moj dan</Link>
+          </div>
+          <dl className="pocetna-brojke">
+            {BROJKE.map((b) => (
+              <div key={b.opis}>
+                <dt>{b.broj}</dt>
+                <dd>{b.opis}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <MapaPocetne />
+      </section>
+
+      <nav className="pocetna-ulazi" aria-label="Glavni dijelovi aplikacije">
+        {ULAZI.map(({ do: adresa, ikona: Ikona, naslov, opis }) => (
+          <Link key={adresa} to={adresa} className="kartica ulaz">
+            <span className="blok-ikona"><Ikona size={18} strokeWidth={2} aria-hidden="true" /></span>
+            <span className="ulaz-tekst">
+              <strong>{naslov}</strong>
+              <span className="sporedno">{opis}</span>
+            </span>
+            <ArrowRight className="ulaz-strelica" size={18} strokeWidth={2} aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
+    </div>
+  )
+}

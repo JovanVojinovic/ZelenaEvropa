@@ -4,7 +4,8 @@ import { Leaf, Menu, Moon, Sun, X } from 'lucide-react'
 import { postaviTemu, useTema } from '../tema'
 
 const MENI = [
-  { do: '/', naziv: 'Mapa', kraj: true },
+  { do: '/', naziv: 'Početna', kraj: true },
+  { do: '/mapa', naziv: 'Mapa' },
   { do: '/moj-dan', naziv: 'Moj dan' },
   { do: '/vijesti', naziv: 'Vijesti' },
   { do: '/zagonetka', naziv: 'Zagonetka' },

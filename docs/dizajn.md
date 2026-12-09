@@ -55,6 +55,13 @@ Pravila:
 - Širina sadržaja, centrirano: stranica sa mapom je široka, **do ~1600 px**, sa malim bočnim razmakom (16 px); stranice za čitanje (Lekcije, Vijesti) ostaju uže, **~1200 px**, a tekst lekcija **~760 px**.
 - Sjenke meke i slabe u svijetloj temi; u tamnoj umjesto sjenki ivice.
 
+## Početna stranica (D5)
+
+- Adrese: početna je `/`, mapa je `/mapa`; stari linkovi `/?drzava=…&rezim=…` se preusmjeravaju na `/mapa` sa istim parametrima. Logo vodi na `/`. Meni: Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz (u jednom redu na desktopu).
+- Prvi ekran: lijevo oznaka, veliki naslov (Space Grotesk), rečenica, dugmad „Otvori mapu →" (glavno) i „Moj dan" (sekundarno), tri brojke; desno animirana SVG mapa po CO₂ po stanovniku (paleta mape) sa natpisom i izvorom ispod. Ispod tri kartice-ulaza (Mapa Evrope, Moj dan, Pogodi državu). Na telefonu sve u jednoj koloni.
+- Animacija: države se boje jedna po jedna od zapada ka istoku (55 ms razmaka, 0,4 s po državi, iz `--mapa-neutralno`), Crna Gora posljednja sa jednim odsjajem i blagim sjajem. Samo CSS/SVG; uz `prefers-reduced-motion` odmah obojeno.
+- Početna ne čeka backend: sve osim boja mape se prikazuje odmah; ako podaci ne stignu, mapa ostaje siva bez poruke o grešci.
+
 ## Mapa i panel države
 
 Raspored:

@@ -18,7 +18,7 @@ export default function StranicaUskoro({ natpis, naslov, opis, bezOznake = false
         )}
         <p>{opis}</p>
         {!bezOznake && <p className="sporedno">Ovaj dio aplikacije je u izradi.</p>}
-        <Link to="/" className="dugme dugme-glavno">Nazad na mapu</Link>
+        <Link to="/" className="dugme dugme-glavno">Nazad na početnu</Link>
       </Pojava>
     </section>
   )

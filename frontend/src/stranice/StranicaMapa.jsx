@@ -32,7 +32,7 @@ export default function StranicaMapa() {
   const [podaciPuta, setPodaciPuta] = useState(null)
   const [nazivi, setNazivi] = useState({})
   const [granice, setGranice] = useState(null)
-  // Izabrana država i režim su u adresi (/?drzava=MNE&rezim=sada), pa se link može podijeliti
+  // Izabrana država i režim su u adresi (/mapa?drzava=MNE&rezim=sada), pa se link može podijeliti
   const [parametri, setParametri] = useSearchParams()
   const izabranaDrzava = parametri.get('drzava')
   const rezim = parametri.get('rezim') === SADA ? SADA : GODISNJE

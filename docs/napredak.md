@@ -4,7 +4,8 @@
 |---|---|---|
 | Postavljanje projekta (korak 0) | urađeno | backend kostur, Vite+React, `pokreni.py`, README |
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
-| Interaktivna mapa (godišnji režim) | urađeno | 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
+| Početna stranica | urađeno | naslov, „Otvori mapu" i „Moj dan", animirana SVG mapa po CO₂ po stanovniku (ne čeka backend), tri kartice-ulaza (D5) |
+| Interaktivna mapa (godišnji režim) | urađeno | na `/mapa` (stari linkovi `/?drzava=…` preusmjereni); 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu i Island piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču), „Struja" (raspored iz D4), „Tvoja utičnica", „Vazduh"; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
@@ -19,7 +20,7 @@
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
-| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape), D3 (panel države sa karticama) i D4 (Moj dan: Struja, „Kako računamo?") urađeno; D5–D6 slijede |
+| Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | djelimično | D1 (boje, font, prag ±10 %), D2 (ponašanje mape), D3 (panel države sa karticama), D4 (Moj dan: Struja, „Kako računamo?") i D5 (početna, mapa na `/mapa`) urađeno; D6 slijedi |
 | Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
 
 ## Tim mora dopuniti
@@ -934,4 +935,29 @@
   - Zašto se prošlost ne pokazuje blijeđenjem boje i kako je sad pokazana.
   - Šta mjeri ΔE i zašto se provjerava i sa simulacijom daltonizma, a ne samo za normalan vid.
   - Zašto kontrast 3:1 za stubiće (grafički oblici), a 4,5:1 za tekst.
+
+## Izmjene dizajna, D5: početna stranica – urađeno (2026-12-09)
+- Šta radi:
+  - **Rute:** nova početna je `/`, mapa je na `/mapa`. Logo vodi na `/`; meni ima 7 stavki u jednom redu: Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz. „Uskoro" stranice i 404 vode „Nazad na početnu".
+  - **Stari linkovi** (`/?drzava=MNE&rezim=sada`, `/?drzava=MNE`, `/?rezim=sada`) se preusmjeravaju na `/mapa` sa potpuno istim upitom (`frontend/src/staraAdresa.js`, `<Navigate replace>`, pa dugme „nazad" ne vraća na staru adresu). Adresa `/` bez parametara mape ostaje početna.
+  - **Prvi ekran (skica 5A2):** lijevo oznaka „Zelena agenda · 40 evropskih država", naslov (Space Grotesk), rečenica, dugmad „Otvori mapu →" (tirkizno) i „Moj dan", tri brojke (40 država · 15 pokazatelja · svaki sat struja i vazduh uživo); desno animirana mapa Evrope u SVG-u; ispod natpis „CO₂ po stanovniku, 2025. · plavo bolje, crveno lošije od prosjeka EU (5,36 t). Izvor: …".
+  - **Animacija mape:** države se boje jedna po jedna od zapada ka istoku (po centru najvećeg dijela države), 55 ms razmaka, svaka 0,4 s iz sive (`--mapa-neutralno`, u tamnoj temi `#243041`), ukupno oko 2,5 s; Crna Gora posljednja: oboji se, preko nje jednom prođe kos bijeli odsjaj s lijeva na desno (~1 s, `clipPath` u obliku Crne Gore), zatim ostane blag sjaj u njenoj boji. Bez kruga, pulsiranja i natpisa. Samo CSS/SVG.
+  - **Ispod:** tri kartice-ulaza: Mapa Evrope, Moj dan, Pogodi državu (vodi na postojeću stranicu „uskoro").
+- Glavni fajlovi: `frontend/src/stranice/StranicaPocetna.jsx`, `frontend/src/komponente/MapaPocetne.jsx`, `frontend/src/mapaPocetne.js` (projekcija i pojednostavljenje), `frontend/src/staraAdresa.js`, `frontend/src/App.jsx`, `frontend/src/komponente/GornjaTraka.jsx`, `frontend/src/App.css`, `frontend/testovi/pocetna.test.js`.
+- Endpointi: bez novih; početna koristi `GET /api/mapa/co2_po_stanovniku` i statički `granice_evrope.geojson`.
+- Odluke i zašto:
+  - **Početna ne čeka backend** (na besplatnom planu spava 30–60 s): tekst, dugmad i kartice su u samom JS paketu; siva mapa se crta iz statičkog GeoJSON-a (isti fajl kao velika mapa, keširan u pregledaču); bojenje krene kad stigne `/api/mapa/co2_po_stanovniku`. Ako zahtjev ne uspije, mapa ostaje siva sa natpisom „40 evropskih država", bez poruke o grešci.
+  - **Brojke 40 i 15 su konstante** (provjereno: `/api/drzave` vraća 40 država, `/api/pokazatelji` 15 pokazatelja), da se ne čeka backend.
+  - **Mapa bez Leaflet-a:** Merkatorova projekcija u SVG putanje; izbačene tačke bliže od 1,4 jedinice (oko 1 px na ekranu), ~70 KB putanja umjesto 13.700 tačaka; dijelovi država čiji je centar van okvira Evrope (Svalbard, Jan Majen, Kanari, Azori, Madeira, Francuska Gvajana) se ne crtaju.
+  - **`prefers-reduced-motion`:** CSS isključuje sve animacije mape; države su odmah obojene, sjaj oko Crne Gore odmah vidljiv, odsjaj se ne prikazuje. Pomjeranje kartica-ulaza na hover je takođe isključeno.
+  - **Hosting:** `render.yaml` već ima rewrite `/*` → `/index.html` za Render Static Site, pa `/mapa`, `/mapa?drzava=MNE` i stari linkovi rade i posle osvježavanja stranice.
+  - Iz skice nije preuzeto dugme „Ponovi animaciju" (tekst D5 ga ne traži), a meni ima i „Kviz" (odluka iz D1).
+- Ograničenja i poznati problemi:
+  - Crna Gora je na ovoj mapi mala (~10 px), pa je odsjaj kratak i diskretan.
+  - Ako podaci stignu kasno (backend se budi), animacija krene tada.
+- Provjera: obje teme, 1536×864 i 375 px (bez bočnog skrola); tok animacije mjeren bojama država svakih ~0,45 s (≈15 država u sekundi, Crna Gora posljednja, sjaj na kraju); blokiran backend (siva mapa, bez greške); `prefers-reduced-motion` (sve obojeno odmah, bez animacija); `/?drzava=MNE&rezim=sada` → `/mapa?drzava=MNE&rezim=sada` sa panelom Crne Gore i režimom „uživo"; `/mapa?drzava=SRB` direktno; meni u jednom redu; konzola bez grešaka. Frontend testovi: 29 (6 novih za početnu).
+- Za odbranu (2–3 stvari):
+  - Kako početna radi kad backend spava i zašto se ne prikazuje greška.
+  - Kako stari link `/?drzava=MNE` dolazi do mape (React Router `Navigate` + rewrite na `index.html` na Renderu).
+  - Kako je napravljena animacija bez biblioteke (CSS `animation-delay` po državi, `clipPath` za odsjaj) i šta se dešava uz `prefers-reduced-motion`.
 
