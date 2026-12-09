@@ -1042,3 +1042,14 @@
   - Zašto je UK na mapi: Velika Britanija je bila članica EU do 2020, dio je evropskog energetskog sistema, a UK i EU su 20.11.2026. završili pregovore o povezivanju sistema trgovine emisijama (dozvole važe u oba sistema od 1.1.2028). Zato je na mapi iako za nju ne važe obaveze Zelene agende; gdje Eurostat nema njene podatke, prikazana je šrafura.
   - Zašto Turska nema podatak za udio OIE u bruto potrošnji (Eurostat ga ne objavljuje za Tursku), kako se to vidi na mapi (šrafura sa razlogom) i zašto „Put do 2030" za Tursku piše „nema cilja".
   - Zašto je za Tursku `izvor_struje` prazan iako ima EIC kod, i kako se računa ponoć u Ankari (UTC+3, bez ljetnjeg računanja).
+
+## Gornja traka bez prozirnosti – urađeno (2026-12-09)
+- Šta radi: gornja traka (logo, meni Početna, Mapa, Moj dan, Vijesti…, dugme za temu) pri skrolovanju ima punu boju pozadine stranice, pa se sadržaj više ne nazire kroz nju.
+- Glavni fajlovi: `frontend/src/App.css` (`.gornja-traka`: `background: var(--bg)`, uklonjen `backdrop-filter: blur`), `docs/dizajn.md`.
+- Endpointi: bez izmjena.
+- Odluke i zašto: tim je tražio punu boju umjesto poluprozirne (82 % / 80 %) sa zamućenjem. Uzeta je `--bg` (ista kao pozadina stranice) u obje teme, da traka izgleda isto kao prije kad je stranica na vrhu. Promjenljiva `--traka-pozadina` ostaje samo za natpis izvora na mapi (Leaflet), koji je i dalje blago proziran.
+- Ograničenja i poznati problemi: nema.
+- Provjera: frontend 33 testa, build bez grešaka, `provjeri_boje.py` prolazi. Izgled provjerava tim (obje teme).
+- Za odbranu (2–3 stvari):
+  - Šta je `position: sticky` i zašto traka ostaje gore pri skrolovanju.
+  - Zašto je boja trake CSS promjenljiva (`--bg`) i kako se time sama mijenja u tamnoj temi.

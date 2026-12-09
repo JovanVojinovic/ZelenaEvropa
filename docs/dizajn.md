@@ -8,7 +8,7 @@ Uredno, moderno, prozračno. Ozbiljna informativna platforma, ne „eko" plakat.
 
 ## Šta preuzimamo iz prototipa
 
-- Gornja traka: logo lijevo (vodi na početnu); meni u sredini kao „pilule" (Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna). Nema prijave (aplikacija nema korisničke naloge). Traka ostaje gore pri skrolovanju, sa blagim zamućenjem pozadine.
+- Gornja traka: logo lijevo (vodi na početnu); meni u sredini kao „pilule" (Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna). Nema prijave (aplikacija nema korisničke naloge). Traka ostaje gore pri skrolovanju, sa punom bojom pozadine (`--bg`), bez prozirnosti i zamućenja (izmijenjeno 9. 12. 2026 na zahtjev tima: kroz poluprozirnu traku se vidio sadržaj).
 - Naslovi sekcija: mali natpis velikim slovima iznad (npr. „INTERAKTIVNA MAPA", „MOJ DAN"), ispod veliki naslov.
 - Kartice sa zaobljenim uglovima, tankom ivicom i mekom sjenkom; unutrašnje „podkartice" sa blažom pozadinom (npr. „vs. prosjek EU", „rang").
 - Segmentni prekidači kao pilule (Godišnje / Sada, filteri vijesti).

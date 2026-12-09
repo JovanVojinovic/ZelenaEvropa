@@ -27,9 +27,7 @@
   position: sticky;
   top: 0;
   z-index: 1000; /* iznad Leaflet kontrola */
-  background: var(--traka-pozadina);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--bg); /* puna boja, sadržaj se ne vidi kroz traku pri skrolovanju (tim tražio) */
   border-bottom: 1px solid var(--border);
 }
 .traka-unutra {
