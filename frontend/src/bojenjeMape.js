@@ -10,7 +10,7 @@ function bezPodatka(nazivi) {
   const drzave = {}
   for (const [iso3, naziv] of Object.entries(nazivi)) {
     drzave[iso3] = {
-      boja: null, tooltip: `<strong>${naziv}</strong><br>nema podatka`, kartica: { naziv, opis: 'nema podatka' },
+      boja: null, tooltip: `<strong>${naziv}</strong><br>nema podatka`, kartica: { naziv, vrijednost: 'nema podatka' },
     }
   }
   return drzave
@@ -22,7 +22,8 @@ function dodajRazloge(drzave, razlozi = []) {
     drzave[r.iso3] = {
       boja: null,
       tooltip: `<strong>${r.naziv}</strong><br>nema podatka<br><span class="tooltip-sporedno">${r.razlog}</span>`,
-      kartica: { naziv: r.naziv, opis: 'nema podatka' },
+      // kartica: „nema podatka" na mjestu vrijednosti, razlog ispod (nikad 0 % ili prazno)
+      kartica: { naziv: r.naziv, vrijednost: 'nema podatka', opis: r.razlog },
     }
   }
 }
@@ -65,15 +66,19 @@ export function bojenjePuta(put, nazivi = {}) {
       : ''
     const vrsta = VRSTE_CILJA[d.vrsta_cilja]?.kratko
     const cilj = d.cilj !== null ? `<br>cilj ${formatirajBroj(d.cilj, '%')}${vrsta ? ` (${vrsta})` : ''}` : ''
+    // kartica: status prema cilju za 2030 (ne razlika prema EU); bez podatka: status i objašnjenje
+    const kartica = s.boja === null
+      ? { naziv: d.naziv, vrijednost: s.naziv, opis: s.opis }
+      : {
+          naziv: d.naziv,
+          vrijednost: d.posljednja_vrijednost !== null ? `${formatirajBroj(d.posljednja_vrijednost, '%')} OIE` : null,
+          opis: d.cilj !== null ? `${s.naziv} · cilj ${formatirajBroj(d.cilj, '%')}` : s.naziv,
+          ocjena: { bolje: 'bolje', losije: 'losije' }[s.ton] ?? null,
+        }
     drzave[d.iso3] = {
       boja: s.boja,
       tooltip: `<strong>${d.naziv}</strong><br>${s.naziv}${vrijednost}${cilj}`,
-      kartica: {
-        naziv: d.naziv,
-        vrijednost: d.posljednja_vrijednost !== null ? `${formatirajBroj(d.posljednja_vrijednost, '%')} OIE` : null,
-        opis: d.cilj !== null ? `${s.naziv} · cilj ${formatirajBroj(d.cilj, '%')}` : s.naziv,
-        ocjena: { bolje: 'bolje', losije: 'losije' }[s.ton] ?? null,
-      },
+      kartica,
     }
   }
   return { kljuc: 'put-do-2030', drzave }

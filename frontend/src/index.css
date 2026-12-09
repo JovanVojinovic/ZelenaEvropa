@@ -41,7 +41,7 @@
   --mapa-bez-podatka-ivica: #6b6a66;
   /* šrafura za države bez podatka (D2): dijagonalne linije preko površine */
   --srafura-pozadina: #ffffff;
-  --srafura-linija: #a3b1c2;
+  --srafura-linija: #6b7a90;
   /* Režim „Sada", vazduh: države bez bojenja (boja nosi samo kružić glavnog grada) */
   --mapa-neutralno: #ccd3dc;
   --mapa-tacka-ivica: #111827;
@@ -123,7 +123,7 @@
   --mapa-bez-podatka: #121821;
   --mapa-bez-podatka-ivica: #cbd5e1;
   --srafura-pozadina: #121821;
-  --srafura-linija: #52627a;
+  --srafura-linija: #66768c;
   --mapa-neutralno: #243041;
   --mapa-tacka-ivica: #0b0f14;
 
