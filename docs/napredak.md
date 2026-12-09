@@ -21,7 +21,7 @@
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
-| Hosting (demo link) | djelimično | radi sa podacima uživo i vijestima, provjereno posle uvođenja vijesti (8. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); besplatni plan (spava posle 15 min), za predaju Starter |
+| Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
 
 ## Tim mora dopuniti
 
@@ -1009,6 +1009,7 @@
   - **D6:** dokument kaže „push tek kad korisnik kaže" – tim je to rekao u istoj poruci kao D6.
 - Ograničenja i poznati problemi: provjera izgleda je urađena snimcima iz pregledača bez ekrana; boje i kontrast su provjereni skriptom, a ne okom. Animacije nisu mjerene u D6 (provjerene u D5).
 - Provjera: backend 309 testova, frontend 33 testa, build bez grešaka, `provjeri_boje.py` prolazi (3 prihvaćena upozorenja).
+- Provjera na hostingu (posle push-a, nova verzija objavljena za ~30 s): sve rute (`/`, `/mapa`, `/moj-dan`, nepostojeća) vraćaju 200 (rewrite na `index.html`); ponovno učitavanje na `/mapa` radi; `/?drzava=MNE&rezim=sada` vodi na `/mapa?drzava=MNE&rezim=sada` sa otvorenim panelom; početna se oboji (CO₂, 2025.); Moj dan sa podacima; obje teme, 1536 i 375 px, bez vodoravnog skrola i grešaka u konzoli. API je u trenutku provjere bio budan (0,4 s), pa je buđenje simulirano: dok zahtjevi ka API-ju čekaju (9 s) i kad su blokirani, početna ostaje siva, bez poruke o grešci i bez greške u konzoli.
 - Za odbranu (2–3 stvari):
   - Zašto plavo-crvena mapa i kako `provjeri_boje.py` provjerava daltonizam (simulacija Machado, ΔE OKLab).
   - Zašto tirkizna samo za interfejs, a zelena/crvena za podatke.
