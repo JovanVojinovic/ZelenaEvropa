@@ -4,6 +4,7 @@ import { MapContainer } from 'react-leaflet'
 import { Maximize2, Scan } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useKasnjenje } from '../kasnjenje'
+import { izborPoslePogleda } from '../pogledMape'
 import { cssBoja, useTema } from '../tema'
 
 // Na ekranu na dodir mapa se ne pomjera jednim prstom, da ne "hvata" skrolovanje stranice
@@ -33,6 +34,9 @@ const TRAJANJE_LETA = 0.6
 // Ivice: hover tanji od izabrane; izabrana u boji akcenta (sa sjajem, vidi App.css), da se razlikuju
 const HOVER = { weight: 2.75, boja: '--text' }
 const IZABRANA = { weight: 3, boja: '--accent' }
+// Kad je država izabrana, ostale vrlo blago izblijede (0,9; ranije 0,8, pa bez blijeđenja). Jedini izuzetak od pravila
+// „boje podataka se nikad ne blijede" (docs/dizajn.md); koraci legende ostaju razlučivi (provjeri_boje.py čita ovu vrijednost)
+const IZBLIJEDJELO = 0.9
 // Zaobljeni spojevi i krajevi linija, da ćoškovi ivice (ostrva, razuđene obale) budu glatki
 const GLATKO = { lineJoin: 'round', lineCap: 'round' }
 // Država bez podatka: šrafura (SVG pattern ispod, boje iz CSS promjenljivih) i isprekidana ivica
@@ -237,21 +241,21 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
     for (const [iso3, sloj] of Object.entries(s.drzave)) {
       const d = prikazano?.drzave[iso3]
       const bezPodatka = Boolean(prikazano) && !d?.boja
-      // Boje podataka se nikad ne blijede (ni kad je druga država izabrana): izabrana se izdvaja obrisom i sjajem
+      const providnost = izabranaDrzava && iso3 !== izabranaDrzava ? IZBLIJEDJELO : 1
       sloj.setStyle({
         fillColor: d?.boja ? cssBoja(d.boja) : ucitavanje,
-        fillOpacity: 1,
+        fillOpacity: providnost,
         color: ivica,
       })
       sloj.setTooltipContent(d?.tooltip
         ?? `<strong>${nazivIzGranica(sloj.feature)}</strong>${prikazano ? '<br>nema podatka' : ''}`)
       s.srafure[iso3]?.setStyle({
         color: ivicaBezPodatka,
-        opacity: bezPodatka ? 1 : 0,
-        fillOpacity: bezPodatka ? 1 : 0,
+        opacity: bezPodatka ? providnost : 0,
+        fillOpacity: bezPodatka ? providnost : 0,
       })
     }
-  }, [prikazano, tema, mapa, granice])
+  }, [prikazano, izabranaDrzava, tema, mapa, granice])
 
   // --- Izabrana država: tirkizni obris (sjaj u CSS-u, klasa .izabrana), u svom sloju ---
   useEffect(() => {
@@ -287,12 +291,25 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
     }
   }, [prikazano, tema, mapa, granice])
 
-  // Zatvaranje panela (država više nije izabrana) vraća početni pogled
+  // Zatvaranje panela (država više nije izabrana) vraća početni pogled; ne i kad izbor poništi dugme za pogled,
+  // jer ono samo bira kuda mapa ide
   const prethodna = useRef(izabranaDrzava)
+  const pogledIzDugmeta = useRef(false)
   useEffect(() => {
-    if (prethodna.current && !izabranaDrzava) idiNa(mapa, pocetniPogled())
+    if (prethodna.current && !izabranaDrzava && !pogledIzDugmeta.current) idiNa(mapa, pocetniPogled())
+    pogledIzDugmeta.current = false
     prethodna.current = izabranaDrzava
   }, [izabranaDrzava, mapa])
+
+  // „Cijela Evropa" poništava izbor; „Zapadni Balkan" zadržava državu iz regiona (pogledMape.js)
+  const naPogled = (pogled, okvir) => {
+    const ostaje = izborPoslePogleda(pogled, izabranaDrzava)
+    if (ostaje !== izabranaDrzava) {
+      pogledIzDugmeta.current = true
+      naKlikRef.current(ostaje)
+    }
+    idiNa(mapa, okvir)
+  }
 
   const kartica = izabranaDrzava ? prikazano?.drzave[izabranaDrzava]?.kartica : null
 
@@ -325,10 +342,10 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       <AtribucijaGranica mapa={mapa} />
 
       <div className="dugmad-mape" role="group" aria-label="Pogled na mapi">
-        <button type="button" className="dugme-mapa" onClick={() => idiNa(mapa, EVROPA)}>
+        <button type="button" className="dugme-mapa" onClick={() => naPogled('evropa', EVROPA)}>
           <Maximize2 size={15} strokeWidth={2} aria-hidden="true" /> Cijela Evropa
         </button>
-        <button type="button" className="dugme-mapa" onClick={() => idiNa(mapa, ZAPADNI_BALKAN)}>
+        <button type="button" className="dugme-mapa" onClick={() => naPogled('balkan', ZAPADNI_BALKAN)}>
           <Scan size={15} strokeWidth={2} aria-hidden="true" /> Zapadni Balkan
         </button>
       </div>

@@ -8,6 +8,8 @@ Boje se čitaju direktno iz index.css (svijetla i tamna tema), pa rezultat uvije
 - Razlika boja: ΔE u prostoru OKLab (× 100). Daltonizam se simulira matricama
   Machado, Oliveira i Fernandes (2009), potpuna jačina, za deuteranopiju, protanopiju i tritanopiju.
   Cilj: bar 8 za daltoniste i bar 15 za normalan vid (isti ciljevi kao u docs/dizajn/izmjene-dizajna.md).
+- Mapa sa izabranom državom: ostale države imaju neprozirnost IZBLIJEDJELO iz Mapa.jsx (0,9) preko boje mora;
+  te boje se provjeravaju istim ciljevima, s tim da je ΔE ispod 15 za normalan vid samo upozorenje.
 
 Skripta ništa ne mijenja, samo ispisuje tabelu; izlazni kod je 1 ako neka provjera ne prođe.
 """
@@ -20,6 +22,7 @@ from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parents[2]
 CSS = KORIJEN / "frontend" / "src" / "index.css"
+MAPA_JSX = KORIJEN / "frontend" / "src" / "komponente" / "Mapa.jsx"
 
 # Machado et al. 2009, jačina 1.0 (linearni RGB)
 MATRICE = {
@@ -113,15 +116,37 @@ def kontrast(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
+def izblijedjelo() -> float | None:
+    """Neprozirnost ostalih država kad je jedna izabrana (IZBLIJEDJELO u Mapa.jsx), ili None."""
+    m = re.search(r"const IZBLIJEDJELO = ([0-9.]+)", MAPA_JSX.read_text(encoding="utf-8"))
+    return float(m.group(1)) if m else None
+
+
+def pomijesaj(boja: str, pozadina: str, alfa: float) -> str:
+    """Boja sa neprozirnošću `alfa` preko pozadine (kao SVG: miješanje u sRGB)."""
+    kanali = [round(alfa * int(boja[i:i + 2], 16) + (1 - alfa) * int(pozadina[i:i + 2], 16)) for i in (1, 3, 5)]
+    return "#" + "".join(f"{k:02x}" for k in kanali)
+
+
 def main() -> int:
     # Windows konzola (cp1252) ne zna za Δ, ≥ i naša slova
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    teme =ucitaj_teme(CSS.read_text(encoding="utf-8"))
+    teme = ucitaj_teme(CSS.read_text(encoding="utf-8"))
+    alfa = izblijedjelo()
     sve_u_redu = True
-    for tema, boje in teme.items():
+    for tema, boje_teme in teme.items():
         print(f"\n=== Tema: {tema}")
-        for naziv, imena in GRUPE.items():
+        grupe = [(naziv, imena, boje_teme) for naziv, imena in GRUPE.items()]
+        # Mapa sa izabranom državom: ostale države su malo izblijeđene preko boje mora (jedini izuzetak od pravila)
+        if alfa is not None and "--mapa-more" in boje_teme:
+            blijede = {ime: pomijesaj(h, boje_teme["--mapa-more"], alfa) for ime, h in boje_teme.items()}
+            grupe += [(f"{naziv} – ostale države pri izboru (neprozirnost {alfa:g})", imena, blijede)
+                      for naziv, imena in GRUPE.items() if naziv.startswith("Mapa")]
+        for naziv, imena, boje in grupe:
+            # Izblijeđene države: za daltoniste cilj 8 je obavezan; za normalan vid je ispod 15 samo upozorenje
+            # (svako vidljivo blijeđenje spusti dva para na ~14,2–15,0; odluka tima, docs/napredak.md)
+            izblijedjene = "pri izboru" in naziv
             nedostaju = [i for i in imena if i not in boje]
             if nedostaju:
                 print(f"  {naziv}: nema promjenljivih {nedostaju}")
@@ -132,8 +157,12 @@ def main() -> int:
                 parovi = [(delta_e(boje[a], boje[b], vid), a, b) for a, b in itertools.combinations(imena, 2)]
                 d, a, b = min(parovi)
                 ok = d >= cilj
-                sve_u_redu &= ok
-                print(f"    {vid or 'normalan vid':14} najmanja ΔE {d:5.1f} ({a} / {b})  cilj ≥ {cilj:g}  {'u redu' if ok else 'NE PROLAZI'}")
+                upozorenje = not ok and izblijedjene and vid is None
+                if not upozorenje:
+                    sve_u_redu &= ok
+                stanje = "u redu" if ok else ("UPOZORENJE (izuzetak, vidi napredak.md)" if upozorenje else "NE PROLAZI")
+                print(f"    {vid or 'normalan vid':14} najmanja ΔE {d:5.1f} ({a} / {b})  cilj ≥ {cilj:g}  {stanje}")
+        boje = boje_teme
         print("  Kontrast (WCAG)")
         for opis, fg, bg, minimum in KONTRAST:
             if fg not in boje or bg not in boje:

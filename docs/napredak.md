@@ -961,3 +961,35 @@
   - Kako stari link `/?drzava=MNE` dolazi do mape (React Router `Navigate` + rewrite na `index.html` na Renderu).
   - Kako je napravljena animacija bez biblioteke (CSS `animation-delay` po državi, `clipPath` za odsjaj) i šta se dešava uz `prefers-reduced-motion`.
 
+## Dorada mape i početne prije D6 – urađeno (2026-12-09)
+- Šta radi:
+  - **Blijeđenje ostalih država** kad je jedna izabrana vraćeno je na vrlo blago: neprozirnost **0,9** (bilo 0,6 → 0,8 u D2, pa bez blijeđenja). Hatch država bez podatka blijedi isto.
+  - **„Cijela Evropa"** poništava izabranu državu: nema obrisa, panel se zatvara, kartica na telefonu nestaje, `?drzava` se uklanja iz adrese; pogled ide na cijelu Evropu. **„Zapadni Balkan"** zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor kao gore; pogled ide na Zapadni Balkan (ne skače na početni pogled kao pri zatvaranju panela).
+  - **Početna:** uklonjen natpis ispod animirane mape; veličina mape ista. Godina, značenje boja i izvor su u `<title>` SVG-a (čitač ekrana i oblačić pri prelasku mišem), da podatak i dalje ima izvor.
+- Glavni fajlovi: `frontend/src/komponente/Mapa.jsx`, `frontend/src/pogledMape.js` (novo), `frontend/testovi/pogledMape.test.js` (novo), `frontend/src/komponente/MapaPocetne.jsx`, `frontend/src/App.css`, `backend/skripte/provjeri_boje.py`, `docs/dizajn.md`, `CLAUDE.md`.
+- Endpointi: bez izmjena.
+- Odluke i zašto:
+  - **Blijeđenje 0,9 je jedini izuzetak** od pravila „boje podataka se nikad ne blijede" (`docs/dizajn.md`). `provjeri_boje.py` čita `IZBLIJEDJELO` iz `Mapa.jsx` i provjerava boje mape pomiješane sa bojom mora (kao što ih SVG crta):
+
+    | Provjera (ostale države, 0,9) | Svijetla | Tamna | Cilj |
+    |---|---|---|---|
+    | daltonizam, najmanja ΔE (sve grupe mape) | 9,9 | 9,5 | ≥ 8 – prolazi |
+    | normalan vid, „bolje" / „blizu prosjeka" | 15,0 | 15,2 | ≥ 15 – granica |
+    | normalan vid, „blizu cilja" / „nema cilja" (Put do 2030) | 14,4 | 14,2 | ≥ 15 – malo ispod |
+    | „blizu prosjeka" / „lošije", normalan vid / deuteranopija | 19,9 / 16,7 | 20,2 / 16,7 | prolazi |
+
+    Par „blizu cilja" / „nema cilja" je i bez blijeđenja samo 15,2, pa ga svaka vidljiva neprozirnost (i 0,95) spusti ispod 15; druga žuta za „blizu cilja" nije našla rješenje bez mijenjanja više boja palete. **Tim je prihvatio** mali manjak za normalan vid jer za daltoniste sve prolazi; paleta se ne mijenja. Skripta ga prijavljuje kao **upozorenje** (izlazni kod i dalje 0), uslov za daltoniste ostaje obavezan.
+  - Pravilo „šta ostaje izabrano" je u čistoj funkciji `izborPoslePogleda` (4 testa), a Leaflet dio samo zove nju.
+  - Nova pravila rada (pokretanje aplikacije, kada pregledač) upisana su u `CLAUDE.md`, da važe i u novim sesijama.
+- Ograničenja i poznati problemi:
+  - **Aplikacija (`pokreni.py`) se tokom rada tri puta ugasila.** Uzrok koliko smo utvrdili:
+    - prvi put ju je ugasio Claude Code jer je računaru ponestalo memorije (zvanična poruka);
+    - Chrome bez ekrana za provjere se pokreće iz skripte i gasi **samo po svom PID-u** (`chrome.kill()` na procesu koji je skripta pokrenula); ništa se ne gasi po imenu. Provjereno: posle pokretanja i gašenja Chrome-a aplikacija radi dalje;
+    - izmjena fajla u `backend/` (npr. `skripte/provjeri_boje.py` ili njegov `__pycache__`) pokreće `uvicorn --reload`; to se zaglavi (poznato, vidi D2), ali backend nije pao u probi;
+    - najvjerovatniji uzrok je **manjak memorije**: svaki Chrome bez ekrana sa mapom troši nekoliko stotina MB, a zaglavljeni reload ostavlja dva procesa backenda. Kad jedan dio (backend ili Vite) padne, `pokreni.py` namjerno gasi i drugi („… se ugasio (kod N)"), pa ne rade oba porta.
+    - Mjere: pregledač samo kad je potrebno i jedan po jedan (pravilo u `CLAUDE.md`); aplikaciju sada pokreće Claude sa logom, pa se sljedeći put vidi tačan kod i poruka.
+- Provjera: 33 frontend testa (4 nova), build bez grešaka, `provjeri_boje.py` (prolazi, 3 upozorenja za normalan vid kod blijeđenja); u pregledaču: Njemačka → „Zapadni Balkan" poništava izbor, Crna Gora → „Zapadni Balkan" ostaje, „Cijela Evropa" poništava (i na telefonu), ostale države 0,9, izabrana 1; početna bez natpisa; konzola bez grešaka.
+- Za odbranu (2–3 stvari):
+  - Zašto je blijeđenje 0,9 izuzetak i šta pokazuju brojke ΔE za normalan vid i za daltoniste.
+  - Šta radi „Zapadni Balkan" sa izabranom državom van regiona i zašto mapa tada ne skače na početni pogled.
+

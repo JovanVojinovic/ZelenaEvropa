@@ -46,6 +46,13 @@ export default function MapaPocetne() {
           : 'Mapa 40 evropskih država'}
         style={{ '--kasnjenje-mne': `${kasnjenjeMne}ms` }}
       >
+        {boje && (
+          <title>
+            CO₂ po stanovniku{godina ? `, ${godina}.` : ''}: plavo bolje, crveno lošije od prosjeka EU
+            {podaci.prosjek_eu ? ` (${formatirajBroj(podaci.prosjek_eu.vrijednost, podaci.pokazatelj.jedinica)})` : ''}.
+            Izvor: {podaci.pokazatelj.izvor}.
+          </title>
+        )}
         {mne && (
           <defs>
             <clipPath id="oblik-mne"><path d={mne.d} /></clipPath>
@@ -90,13 +97,6 @@ export default function MapaPocetne() {
           </>
         )}
       </svg>
-      <figcaption className="sporedno mali-tekst">
-        {boje
-          ? <>CO₂ po stanovniku{godina ? `, ${godina}.` : ''} · plavo bolje, crveno lošije od prosjeka EU
-            {podaci.prosjek_eu && <> ({formatirajBroj(podaci.prosjek_eu.vrijednost, podaci.pokazatelj.jedinica)})</>}
-            . Izvor: {podaci.pokazatelj.izvor}.</>
-          : '40 evropskih država'}
-      </figcaption>
     </figure>
   )
 }

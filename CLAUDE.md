@@ -133,6 +133,13 @@ Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim 
 
 - Prije većeg dijela ukratko reci plan (3–5 rečenica), pa radi.
 - Posle svakog dijela: pokreni i provjeri da radi (testovi, poziv endpointa, frontend se gradi bez grešaka) i reci timu **kako da provjere u pregledaču**.
+- **Pokretanje aplikacije:** `pokreni.py` (portovi 8000 i 5173) Claude smije pokrenuti sam kad mu treba, bez čekanja tima. Ne mora je gasiti; na kraju izvještaja napiše da još radi u pozadini (portovi 8000 i 5173), da je tim ne pokrene dvaput. Gasi se samo proces koji je Claude sam pokrenuo (po PID-u ili `browser.close()`), **nikad po imenu** (`taskkill /IM node.exe`, `python.exe`, `chrome.exe`) i nikad cijelo stablo procesa u kojem bi mogao biti `pokreni.py`.
+- **Provjere:**
+  - testovi i build posle svake izmjene;
+  - pregledač (Chrome bez ekrana) samo kad je baš potrebno: jednom na kraju koraka, samo za ono što je mijenjano i samo ako to ne može da se provjeri testom. Bez mjerenja animacija, piksela i kontrasta u pregledaču i bez prolaska kroz sve teme i širine za male izmjene;
+  - kontrast i boje: skripta `python backend\skripte\provjeri_boje.py`;
+  - izgled i boje provjerava tim i javlja ako nešto ne valja;
+  - puna provjera (obje teme, 1536 i 375 px, sve stranice) samo na završnoj provjeri dizajna (D6) i na hostingu.
 - **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator kviza (ako kviz ostane), izbor države dana u zagonetki.
 - **Commit** posle svakog završenog koraka, kratka poruka na našem jeziku.
 - **Push samo kad tim kaže**, nakon što tim provjeri izmjene u pregledaču. Ne push-uj sam od sebe, ni na kraju sesije.

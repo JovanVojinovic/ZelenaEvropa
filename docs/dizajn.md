@@ -36,6 +36,7 @@ Pravila:
 - **Mapa:** boje prema odstupanju od prosjeka EU ostaju divergentne, **plava (bolje) – siva (blizu prosjeka) – narandžasta/crvena (lošije)**. Takva skala je razumljiva i ljudima koji ne razlikuju crvenu i zelenu. Bolje/lošije se uvijek pokazuje i tekstom ili ikonom (✓/✗), ne samo bojom.
 - Države bez podatka: neutralno siva sa isprekidanom ivicom i tekstom „nema podatka".
 - **Boje podataka se nikad ne blijede preko providnosti** (opacity/rgba), ni na grafiku ni na mapi: izblijeđene nijanse su za daltoniste najteže za razlikovanje. Prošlo/sadašnje, izabrano/ostalo se pokazuje drugim sredstvom (linija, sjenka u pozadini, obris, sjaj).
+  - **Jedini izuzetak:** na mapi, kad je država izabrana, ostale države imaju neprozirnost **0,9** (`IZBLIJEDJELO` u `Mapa.jsx`), a izabrana se izdvaja i tirkiznim obrisom i sjajem. Provjereno skriptom `provjeri_boje.py` (boje pomiješane sa bojom mora, kao u SVG-u): za daltoniste svi koraci legende ostaju razdvojeni (najmanja ΔE 9,5, cilj 8); za normalan vid dva para padaju malo ispod cilja 15 – „blizu cilja" / „nema cilja" (Put do 2030) 14,4 u svijetloj i 14,2 u tamnoj temi, „bolje" / „blizu prosjeka" 15,0 u svijetloj temi. Tim je to prihvatio; skripta ih prijavljuje kao upozorenje. „Blizu prosjeka" / „lošije": 19,9 (normalan vid), 16,7 (deuteranopija).
 - **Grafik po satu** (Moj dan, struja i vazduh): svi stubići u punoj boji kategorije; prošli sati imaju blagu sjenku u pozadini (`--grafik-proslo`), a između prošlog i tekućeg sata je okomita linija sa natpisom „sada" (`--grafik-sada`); tekući sat ima obris. Legenda: „prošli sati" i „sada (tekući sat uokviren)".
 - **„Ostali sati"** (`--sati-ostali`): svijetla tema `#64748B`, tamna `#7B8799`. Uslovi: kontrast bar 3:1 prema kartici i sjenci prošlih sati; ΔE (OKLab × 100) bar 15 prema zelenoj i crvenoj za normalan vid i bar 8 za deuteranopiju, protanopiju i tritanopiju. Provjera: `python backend\skripte\provjeri_boje.py`.
 - Sjenka prošlih sati je u svijetloj temi vrlo blaga (`#F3F5F8`), jer bi tamnija spustila zelenu (`#16A34A`) ispod 3:1; glavna granica je linija „sada".
@@ -58,7 +59,7 @@ Pravila:
 ## Početna stranica (D5)
 
 - Adrese: početna je `/`, mapa je `/mapa`; stari linkovi `/?drzava=…&rezim=…` se preusmjeravaju na `/mapa` sa istim parametrima. Logo vodi na `/`. Meni: Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz (u jednom redu na desktopu).
-- Prvi ekran: lijevo oznaka, veliki naslov (Space Grotesk), rečenica, dugmad „Otvori mapu →" (glavno) i „Moj dan" (sekundarno), tri brojke; desno animirana SVG mapa po CO₂ po stanovniku (paleta mape) sa natpisom i izvorom ispod. Ispod tri kartice-ulaza (Mapa Evrope, Moj dan, Pogodi državu). Na telefonu sve u jednoj koloni.
+- Prvi ekran: lijevo oznaka, veliki naslov (Space Grotesk), rečenica, dugmad „Otvori mapu →" (glavno) i „Moj dan" (sekundarno), tri brojke; desno animirana SVG mapa po CO₂ po stanovniku (paleta mape), bez natpisa ispod (brojke su u tekstu lijevo); godina, značenje boja i izvor su u `<title>` slike (čitač ekrana, oblačić). Ispod tri kartice-ulaza (Mapa Evrope, Moj dan, Pogodi državu). Na telefonu sve u jednoj koloni.
 - Animacija: države se boje jedna po jedna od zapada ka istoku (55 ms razmaka, 0,4 s po državi, iz `--mapa-neutralno`), Crna Gora posljednja sa jednim odsjajem i blagim sjajem. Samo CSS/SVG; uz `prefers-reduced-motion` odmah obojeno.
 - Početna ne čeka backend: sve osim boja mape se prikazuje odmah; ako podaci ne stignu, mapa ostaje siva bez poruke o grešci.
 
@@ -79,6 +80,7 @@ Mapa:
 - Legenda je mala zaobljena kartica u donjem lijevom uglu mape, poluprozirna i čitljiva u obje teme. Rečenica o prosjeku EU i izvoru ide sitno ispod mape.
 - Na dugmadima pokazatelja kratki nazivi („CO₂ po stanovniku", „Obnovljivi izvori", „Otpad", „PM2.5", „Put do 2030"); puni naziv u legendi i panelu.
 - Hover: granica države pod mišem jasno podebljana (~2,5–3 px, boja `--text`), crtana kao poseban neinteraktivni sloj u pane-u sa `pointer-events: none`, **bez `bringToFront()`** (premještanje putanja u DOM-u kvari klik i zatvaranje tooltipa). Izabrana država ima drugačiju ivicu od hover-a (deblja, u boji akcenta).
+- Dugmad za pogled: „Cijela Evropa" poništava izabranu državu (obris, panel, kartica na telefonu, `?drzava` u adresi) i vraća pogled na cijelu Evropu; „Zapadni Balkan" zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor.
 - Klik na državu: mapa animirano klizi do države (`flyToBounds` sa razmakom, ~0,6 s), sa ograničenim zumom da se vide i susjedi (male države kao Crna Gora ne popunjavaju mapu). Dugme „Cijela Evropa" na mapi i zatvaranje panela vraćaju početni pogled. Uz `prefers-reduced-motion` bez animacije. Učitavanje sa `?drzava=` ne zumira.
 - Najviše jedan otvoren tooltip; klikovi moraju raditi i posle hovera.
 

@@ -2384,9 +2384,6 @@ select {
   .mapa-pocetne .sjaj-mne { opacity: 0.7; }
   .mapa-pocetne .odsjaj-mne { display: none; }
 }
-.mapa-pocetne-okvir figcaption {
-  text-align: center;
-}
 /* Tri kartice-ulaza ispod */
 .pocetna-ulazi {
   display: grid;
