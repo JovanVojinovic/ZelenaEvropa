@@ -1,27 +1,56 @@
 // Priprema bojenja mape: za svaku državu boja (ime CSS promjenljive; null = nema podatka) i tekst tooltipa.
 // Mapa ne zna da li boji pokazatelj ili „Put do 2030", samo crta ono što dobije.
-import { formatirajBroj, intervalSata, kadaJe, klasaZa, nazivDana } from './formati'
-import { BOJE_AQI, NAPOMENA_KASNJENJA_KRATKO, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi'
+import {
+  formatirajBroj, formatirajProcenat, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu,
+} from './formati.js'
+import { BOJE_AQI, NAPOMENA_KASNJENJA_KRATKO, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
 
-// Države bez podatka: boja null (isprekidano) i tooltip sa našim nazivom
+// Države bez podatka: boja null (šrafura i isprekidana ivica), tooltip sa našim nazivom i kartica za telefon
 function bezPodatka(nazivi) {
   const drzave = {}
   for (const [iso3, naziv] of Object.entries(nazivi)) {
-    drzave[iso3] = { boja: null, tooltip: `<strong>${naziv}</strong><br>nema podatka` }
+    drzave[iso3] = {
+      boja: null, tooltip: `<strong>${naziv}</strong><br>nema podatka`, kartica: { naziv, opis: 'nema podatka' },
+    }
   }
   return drzave
 }
 
+// Država bez podatka sa razlogom (npr. „Eurostat ne objavljuje podatke za UK od 2020.")
+function dodajRazloge(drzave, razlozi = []) {
+  for (const r of razlozi) {
+    drzave[r.iso3] = {
+      boja: null,
+      tooltip: `<strong>${r.naziv}</strong><br>nema podatka<br><span class="tooltip-sporedno">${r.razlog}</span>`,
+      kartica: { naziv: r.naziv, opis: 'nema podatka' },
+    }
+  }
+}
+
+// Kratka kartica na telefonu: ime, vrijednost i razlika prema EU (isti prag ±10 % kao boje i panel)
+export function karticaPremaEu(naziv, vrijednost, jedinica, prosjekEu, veceJeBolje) {
+  const kartica = { naziv, vrijednost: formatirajBroj(vrijednost, jedinica) }
+  if (!prosjekEu) return { ...kartica, opis: 'nema prosjeka EU' }
+  const razlika = ((vrijednost - prosjekEu) / Math.abs(prosjekEu)) * 100
+  const ocjena = ocjenaPremaEu(vrijednost, prosjekEu, veceJeBolje)
+  const iznos = formatirajProcenat(Math.abs(razlika)).replace('+', '')
+  const smjer = razlika === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlika > 0 ? 'iznad' : 'ispod'} prosjeka EU`
+  const rijec = { bolje: 'bolje', blizu: 'blizu prosjeka', losije: 'lošije' }[ocjena]
+  return { ...kartica, opis: `${smjer} · ${rijec}`, ocjena }
+}
+
 // nazivi: { iso3: naziv } za svih 40 država (iz /api/drzave)
 export function bojenjePokazatelja(podaci, nazivi = {}) {
-  const { pokazatelj, prosjek_eu: eu, vrijednosti } = podaci
+  const { pokazatelj, prosjek_eu: eu, vrijednosti, razlozi_bez_podatka: razlozi } = podaci
   const drzave = bezPodatka(nazivi)
+  dodajRazloge(drzave, razlozi)
   for (const v of vrijednosti) {
     const klasa = klasaZa(v.vrijednost, eu?.vrijednost, pokazatelj.vece_je_bolje)
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',
       tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)} (${v.godina})`
         + `<br>rang ${v.rang} od ${vrijednosti.length}`,
+      kartica: karticaPremaEu(v.naziv, v.vrijednost, pokazatelj.jedinica, eu?.vrijednost, pokazatelj.vece_je_bolje),
     }
   }
   return { kljuc: `pokazatelj-${pokazatelj.kod}`, drzave }
@@ -36,7 +65,16 @@ export function bojenjePuta(put, nazivi = {}) {
       : ''
     const vrsta = VRSTE_CILJA[d.vrsta_cilja]?.kratko
     const cilj = d.cilj !== null ? `<br>cilj ${formatirajBroj(d.cilj, '%')}${vrsta ? ` (${vrsta})` : ''}` : ''
-    drzave[d.iso3] = { boja: s.boja, tooltip: `<strong>${d.naziv}</strong><br>${s.naziv}${vrijednost}${cilj}` }
+    drzave[d.iso3] = {
+      boja: s.boja,
+      tooltip: `<strong>${d.naziv}</strong><br>${s.naziv}${vrijednost}${cilj}`,
+      kartica: {
+        naziv: d.naziv,
+        vrijednost: d.posljednja_vrijednost !== null ? `${formatirajBroj(d.posljednja_vrijednost, '%')} OIE` : null,
+        opis: d.cilj !== null ? `${s.naziv} · cilj ${formatirajBroj(d.cilj, '%')}` : s.naziv,
+        ocjena: { bolje: 'bolje', losije: 'losije' }[s.ton] ?? null,
+      },
+    }
   }
   return { kljuc: 'put-do-2030', drzave }
 }
@@ -50,12 +88,7 @@ export function bojenjeSada(podaci, nazivi = {}) {
   const prosjek = eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null
   const drzave = bezPodatka(nazivi)
   // Zašto država nema podatke (npr. „ENTSO-E ne objavljuje proizvodnju struje za Maltu.")
-  for (const r of razlozi) {
-    drzave[r.iso3] = {
-      boja: null,
-      tooltip: `<strong>${r.naziv}</strong><br>nema podatka<br><span class="tooltip-sporedno">${r.razlog}</span>`,
-    }
-  }
+  dodajRazloge(drzave, razlozi)
   for (const v of vrijednosti) {
     const klasa = klasaZa(v.vrijednost, prosjek, pokazatelj.vece_je_bolje)
     const kada = v.kasni
@@ -66,6 +99,7 @@ export function bojenjeSada(podaci, nazivi = {}) {
       boja: klasa ? klasa.boja : '--mapa-k3',
       tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)}${kada}`
         + (v.napomena ? `<br><span class="tooltip-sporedno">${v.napomena}</span>` : ''),
+      kartica: karticaPremaEu(v.naziv, v.vrijednost, pokazatelj.jedinica, prosjek, pokazatelj.vece_je_bolje),
     }
   }
   return { kljuc: `sada-${pokazatelj.kod}`, drzave }
@@ -75,7 +109,11 @@ export function bojenjeSada(podaci, nazivi = {}) {
 export function bojenjeVazduha(podaci, nazivi = {}) {
   const drzave = {}
   for (const [iso3, naziv] of Object.entries(nazivi)) {
-    drzave[iso3] = { boja: '--mapa-neutralno', tooltip: `<strong>${naziv}</strong><br>nema podatka o vazduhu` }
+    drzave[iso3] = {
+      boja: '--mapa-neutralno',
+      tooltip: `<strong>${naziv}</strong><br>nema podatka o vazduhu`,
+      kartica: { naziv, opis: 'nema podatka o vazduhu' },
+    }
   }
   const tacke = podaci.tacke.map((t) => {
     const v = t.vazduh
@@ -84,7 +122,15 @@ export function bojenjeVazduha(podaci, nazivi = {}) {
       ? `${v.naziv_kategorije} (indeks ${formatirajBroj(Math.round(v.european_aqi))})<br>PM2.5: ${formatirajBroj(v.pm2_5, 'µg/m³')}`
       : 'nema podatka'
     const tooltip = `<strong>${t.drzava}</strong> · ${t.grad}<br>${opis}`
-    drzave[t.iso3] = { boja: '--mapa-neutralno', tooltip }
+    drzave[t.iso3] = {
+      boja: '--mapa-neutralno',
+      tooltip,
+      kartica: {
+        naziv: t.drzava,
+        vrijednost: ima ? v.naziv_kategorije : null,
+        opis: ima ? `${t.grad} · PM2.5: ${formatirajBroj(v.pm2_5, 'µg/m³')} (procjena modela)` : `${t.grad} · nema podatka`,
+      },
+    }
     return { iso3: t.iso3, lat: t.lat, lon: t.lon, boja: ima ? BOJE_AQI[v.kategorija] : null, tooltip }
   })
   return { kljuc: 'sada-vazduh', drzave, tacke }

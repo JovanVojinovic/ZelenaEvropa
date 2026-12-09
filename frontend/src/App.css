@@ -328,6 +328,13 @@
   flex: 1;
   min-height: 0;
 }
+/* Sama mapa sa dugmadima i kratkom karticom (legenda je van nje, da je kartica ne pokrije na telefonu) */
+.mapa-povrsina {
+  position: relative;
+  height: 100%;
+  /* Leaflet-ove kontrole (z-index 1000) ostaju unutar mape i ne idu preko gornje trake pri skrolovanju */
+  isolation: isolate;
+}
 .mapa {
   height: 100%;
   background: var(--mapa-more);
@@ -372,9 +379,66 @@
 .dugme-mapa:hover {
   background: var(--surface-2);
 }
-.cijela-evropa {
+/* „Cijela Evropa" i „Zapadni Balkan" u gornjem desnom uglu */
+.dugmad-mape {
+  position: absolute;
+  z-index: 800;
   top: 12px;
   right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dugmad-mape .dugme-mapa {
+  position: static;
+}
+/* Uzorak šrafure: SVG bez veličine, samo definicija (ne display: none, da uzorak radi u svim pregledačima) */
+.mapa-uzorci {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.srafura-pozadina {
+  fill: var(--srafura-pozadina);
+}
+.srafura-linija {
+  stroke: var(--srafura-linija);
+  stroke-width: 2.5;
+}
+/* Promjena pokazatelja ili režima: oblici ostaju, boje se pretapaju (D2) */
+.mapa .leaflet-overlay-pane path,
+.mapa .leaflet-srafuraBezPodatka-pane path {
+  transition: fill 0.5s ease, fill-opacity 0.5s ease, stroke-opacity 0.5s ease;
+}
+/* Izabrana država: tirkizni obris sa blagim sjajem */
+.mapa .leaflet-izabranaDrzava-pane path {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa .leaflet-overlay-pane path,
+  .mapa .leaflet-srafuraBezPodatka-pane path {
+    transition: none;
+  }
+}
+/* Novi podaci se učitavaju, stare boje ostaju na mapi */
+.mapa-ucitava {
+  position: absolute;
+  z-index: 800;
+  top: 12px;
+  left: 60px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  box-shadow: var(--senka);
+}
+/* Kratka kartica izabrane države na dnu mape: samo kad je panel ispod mape (telefon, uski ekran) */
+.kratka-kartica {
+  display: none;
 }
 .legenda-kartica {
   position: absolute;
@@ -840,8 +904,9 @@
   display: inline-block;
   flex: none;
 }
+/* Isti znak kao na mapi: šrafura i isprekidana ivica */
 .kvadrat.bez-podatka {
-  background: var(--mapa-bez-podatka);
+  background: repeating-linear-gradient(45deg, var(--srafura-pozadina) 0 3px, var(--srafura-linija) 3px 5px);
   border: 1.5px dashed var(--mapa-bez-podatka-ivica);
 }
 .izvor {
@@ -1520,6 +1585,9 @@ select {
   .mapa-okvir {
     flex: none;
   }
+  .mapa-povrsina {
+    height: auto;
+  }
   .mapa {
     height: clamp(340px, 58vh, 560px);
   }
@@ -1538,6 +1606,44 @@ select {
   }
   .mapa-opis {
     flex-direction: column;
+  }
+  .kratka-kartica {
+    position: absolute;
+    z-index: 800;
+    left: 10px;
+    right: 10px;
+    bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 10px 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    box-shadow: var(--senka-hover);
+    animation: pojava-kartice 0.25s ease-out;
+  }
+  .kratka-kartica-tekst {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+  }
+  .kratka-kartica strong {
+    font-family: var(--font-naslov);
+    font-size: 1rem;
+  }
+  .kratka-opis {
+    font-size: 0.82rem;
+  }
+  .kratka-kartica .dugme {
+    flex: none;
+    min-height: 40px;
+  }
+  /* „Detalji" skroluje do panela; panel ne ide ispod gornje trake */
+  #panel-drzave {
+    scroll-margin-top: calc(var(--visina-trake) + 8px);
   }
   .panel {
     height: auto;
@@ -1605,9 +1711,38 @@ select {
   .zaglavlje-mape .segmenti {
     width: 100%;
   }
+  /* izbori ne smiju biti širi od ekrana (red pokazatelja se pomjera unutar svoje širine) */
+  .izbori-mape {
+    width: 100%;
+    min-width: 0;
+  }
+  /* Pokazatelji u jednom redu koji se pomjera prstom (umjesto dva neravna reda) */
+  .zaglavlje-mape .segmenti-pokazatelji {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 999px;
+  }
+  .segmenti-pokazatelji::-webkit-scrollbar {
+    display: none;
+  }
+  .segmenti-pokazatelji button {
+    flex: none;
+    white-space: nowrap;
+  }
   .dugme-ikona {
     width: 44px;
     height: 44px;
+  }
+}
+
+@keyframes pojava-kartice {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kratka-kartica {
+    animation: none;
   }
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, MousePointerClick, Radio, Target } from 'lucide-react'
 import { preuzmi } from '../api'
+import { bezPokreta } from '../pokret'
 import { bojenjePokazatelja, bojenjePuta, bojenjeSada, bojenjeVazduha } from '../bojenjeMape'
 import { GODISNJE, KRATKI_NAZIVI, POKAZATELJI_SADA, PUT_DO_2030, SADA } from '../tekstovi'
 import Pojava from '../komponente/Pojava'
@@ -50,6 +51,8 @@ export default function StranicaMapa() {
   const [greska, setGreska] = useState(null)
   const [sporo, setSporo] = useState(false)
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
+  // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
+  const doPanela = () => document.getElementById('panel-drzave')?.scrollIntoView({ behavior: bezPokreta() ? 'auto' : 'smooth', block: 'start' })
 
   // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje
   useEffect(() => {
@@ -133,7 +136,8 @@ export default function StranicaMapa() {
               <Radio size={15} strokeWidth={2} aria-hidden="true" /> Sada
             </button>
           </div>
-          <div className="segmenti" role="group" aria-label="Šta mapa prikazuje">
+          {/* na telefonu jedan red koji se pomjera prstom (App.css, .segmenti-pokazatelji) */}
+          <div className="segmenti segmenti-pokazatelji" role="group" aria-label="Šta mapa prikazuje">
             {dugmad.length === 0 && !greska
               ? [0, 1, 2, 3, 4].map((i) => <span key={i} className="skeleton skeleton-pilula" />)
               : dugmad.map((d) => (
@@ -160,7 +164,8 @@ export default function StranicaMapa() {
 
       <div className="mapa-raspored">
         <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
-          <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}>
+          <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
+            naDetalje={doPanela}>
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
           </Mapa>
@@ -178,7 +183,7 @@ export default function StranicaMapa() {
           </div>
         </Pojava>
 
-        <Pojava red={2} kao="aside" className="panel-kolona">
+        <Pojava red={2} kao="aside" className="panel-kolona" id="panel-drzave">
           {izabranaDrzava && rezimSada ? (
             <PanelSada
               key={izabranaDrzava}
