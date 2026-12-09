@@ -841,8 +841,24 @@
     - na 1920×1080 sve kartice staju bez skrola (prostor 574 px);
     - na 1400×900 staju Pregled, Trend i Vijesti (prostor 345 px), a skroluju se Vremeplov (493), Pregled sa trakom puta (383), Pregled „Put do 2030" (439) i Trend „Put do 2030" (551).
   - Na telefonu (≤ 900 px) panel je ispod mape bez ikakvog unutrašnjeg skrola; kartice staju u jedan red i na 375 px.
+  - **Dorada za laptop (odbrana):** panel je provjeren na 1366×768 i 1536×864 (Windows laptop sa uvećanjem 125 %) i zbijen, bez sitnijeg teksta:
+    - vrh panela je sa ~197 px spušten na 144 px: oznaka grupe stoji u redu sa nazivom, a čip prema EU i rang (ili status i cilj puta) stoje desno od velike brojke;
+    - kartice su malo niže, a razmaci manji;
+    - traka „Put do 2030" u Pregledu ima strelicu u gornjem redu, umjesto posebnog reda „Detalji";
+    - u Pregledu puta je „preostalo" u redu ispod trake, a tempo je u dvije šire podkartice (ranije tri uske, sa prelomom);
+    - u Trendu puta je „EU kao cjelina" jedna rečenica sa izvorom, a pretpostavka procjene je iza „Kako je procijenjeno?" (procjena je i dalje označena kao procjena);
+    - grafik puta i vremeplova je visok 150 px.
+  - **Šta se još skroluje** (sadržaj / prostor u px, mjereno u Chrome-u bez ekrana, pri prozoru te veličine):
+
+    | Veličina | Skroluje se |
+    |---|---|
+    | 1920×1080 | ništa (prostor 642) |
+    | 1536×864 | samo Vremeplov (479 / 426) |
+    | 1366×768 | Vremeplov (479 / 372), Pregled „Put do 2030" (408 / 373), Trend „Put do 2030" (415 / 373) |
+
+    Na 1366×768 staju Pregled (i sa trakom puta), Trend i Vijesti. Pravi prozor pregledača je niži od ekrana (traka sa karticama, adresa, Windows traka), pa je na laptopu bolje prikazivati preko cijelog ekrana (F11).
   - Ispravka uz put: pravilo za debljinu ivica iz D2 (`--k-poteza`) je bilo jače od deblje ivice za fokus države tastaturom; dodato je jače pravilo, pa fokus opet ima ivicu 2,5 px.
-- Ograničenja i poznati problemi: na nižim ekranima (oko 900 px visine prozora i manje) Vremeplov i kartice „Put do 2030" imaju skrol unutar sadržaja kartice. Panel režima „Sada" nema kartice (odluka tima), samo nove boje i font.
+- Ograničenja i poznati problemi: Vremeplov ima skrol unutar kartice kad je prozor niži od ~1000 px; kartice „Put do 2030" na prozoru 1366×768 (vidi tabelu gore). Panel režima „Sada" nema kartice (odluka tima), samo nove boje i font.
 - Provjera (9. 12. 2026, lokalno, Chrome bez ekrana): 1400×900 i 1920×1080, obje teme, i 375 px u obje teme. Pregledane su sve četiri kartice, Obnovljivi izvori (traka puta u Pregledu), „Put do 2030" (Pregled i Trend), tastatura (strelice u krug, Home, End, fokus na izabranoj kartici) i vidljiv fokus. Na 375 px nema bočnog skrola, a konzola je bez grešaka. 309 backend i 13 frontend testova prolazi (novi: tastatura kartica); build bez grešaka.
 - Za odbranu (2–3 stvari):
   - Šta znače `role="tablist"`, `tab` i `tabpanel`, `aria-selected` i `aria-controls` i zašto samo izabrana kartica ima `tabIndex=0` („roving tabindex").

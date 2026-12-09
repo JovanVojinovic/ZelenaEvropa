@@ -980,11 +980,41 @@
 .panel-vrh {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px 12px;
+  gap: 6px;
+  padding: 14px 18px 10px;
+}
+.naziv-red {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 .panel-vrh .naziv-drzave {
-  margin-top: 6px;
+  margin: 0;
+}
+/* Brojka lijevo, čip i rang desno od nje; na uskom panelu prelaze ispod */
+.brojka-red {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+.brojka-strana {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+/* „Kako je procijenjeno?" – pretpostavka procjene na jedan klik */
+.kako-racunamo summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.kako-racunamo[open] summary {
+  margin-bottom: 4px;
 }
 .vrh-red {
   display: flex;
@@ -1021,13 +1051,13 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   margin: 0 18px;
-  padding: 4px;
+  padding: 3px;
   border-radius: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
 .kartice [role='tab'] {
-  min-height: 36px;
+  min-height: 34px;
   padding: 6px 4px;
   border: 0;
   border-radius: 9px;
@@ -1053,7 +1083,7 @@
 .sadrzaj-kartice {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   animation: pojava-panela 0.2s ease-out both;
 }
 .sadrzaj-kartice:focus-visible {
@@ -1078,7 +1108,7 @@
   gap: 2px;
 }
 .panel .grafik.grafik-mali {
-  height: 160px;
+  height: 150px;
 }
 .panel .istaknuto {
   padding: 12px 14px;
@@ -1092,14 +1122,19 @@
 .panel .vremenska-masina {
   gap: 8px;
 }
+.panel .podkartice-tempo {
+  margin-top: 0;
+}
+.panel .podkartice-tempo .podkartica,
 .panel .podkartice-3 .podkartica {
   padding: 8px 10px;
 }
+.panel .podkartice-tempo b,
 .panel .podkartice-3 b {
   font-size: 0.92rem;
 }
 .panel .put {
-  gap: 10px;
+  gap: 8px;
 }
 /* „Ostali pokazatelji" u kartici Pregled: mreža 2×2, svaka ćelija je dugme (bira pokazatelj iznad mape) */
 .mreza-pokazatelja {
@@ -1145,7 +1180,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 14px 18px 16px;
+  padding: 12px 18px 14px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1236,14 +1271,14 @@
   align-items: center;
   gap: 8px;
 }
-.put-red-dalje {
-  align-self: flex-end;
+.put-red-desno {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
+  flex: none;
+}
+.put-red-dalje {
   color: var(--accent);
-  font-weight: 600;
-  font-size: 0.78rem;
 }
 
 /* „Ostali pokazatelji": kompaktne pilule na dnu panela */
@@ -1592,10 +1627,7 @@ select {
 }
 .poredjenje-eu {
   border-top: 1px dashed var(--border);
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding-top: 8px;
 }
 .poredjenje-eu small {
   color: var(--text-muted);

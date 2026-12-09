@@ -33,18 +33,19 @@ function VrhPokazatelja({ stavka }) {
           {stavka.napomena && <p className="sporedno mali-tekst">{stavka.napomena}.</p>}
         </>
       ) : (
-        <>
+        // Brojka lijevo, čip i rang desno od nje (kompaktan vrh, da kartice imaju više mjesta)
+        <div className="brojka-red">
           <div className="velika-brojka">
             <span className="broj">{formatirajBroj(prikaz, '', decimale)}</span>
             <span className="jedinica">{stavka.pokazatelj.jedinica}</span>
           </div>
-          <div className="vrh-red">
+          <div className="brojka-strana">
             {poredjenjeSaEu
               ? <CipEu razlikaPosto={stavka.razlika_posto} ocjena={stavka.ocjena} />
               : !stavka.pokazatelj.zbirni && <span className="cip-eu">nema prosjeka EU</span>}
             {stavka.rang && <span className="sporedno">rang {stavka.rang}. od {stavka.broj_drzava} država</span>}
           </div>
-        </>
+        </div>
       )}
     </div>
   )
@@ -59,19 +60,21 @@ function VrhPuta({ put, greska }) {
   return (
     <div className="glavna-brojka">
       <div className="sporedno">
-        Put do 2030 · udio OIE u bruto finalnoj potrošnji energije{put.posljednja_godina ? ` · ${put.posljednja_godina}.` : ''}
+        Udio OIE u bruto finalnoj potrošnji{put.posljednja_godina ? ` · ${put.posljednja_godina}.` : ''}
       </div>
-      {vrijednost === null
-        ? <div className="nema-podatka">nema podatka</div>
-        : (
-          <div className="velika-brojka">
-            <span className="broj">{formatirajBroj(prikaz, '', 1)}</span>
-            <span className="jedinica">%</span>
-          </div>
-        )}
-      <div className="vrh-red">
-        <OznakaStatusa status={put.status} />
-        {put.cilj && <span className="sporedno">cilj {formatirajBroj(put.cilj.vrijednost, '%')} do {put.cilj.godina}.</span>}
+      <div className="brojka-red">
+        {vrijednost === null
+          ? <div className="nema-podatka">nema podatka</div>
+          : (
+            <div className="velika-brojka">
+              <span className="broj">{formatirajBroj(prikaz, '', 1)}</span>
+              <span className="jedinica">%</span>
+            </div>
+          )}
+        <div className="brojka-strana">
+          <OznakaStatusa status={put.status} />
+          {put.cilj && <span className="sporedno">cilj {formatirajBroj(put.cilj.vrijednost, '%')} do {put.cilj.godina}.</span>}
+        </div>
       </div>
     </div>
   )
@@ -210,9 +213,10 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
       {/* Vrh: uvijek vidljiv (oznaka, naziv, zatvaranje, glavna vrijednost, čip prema EU, rang) */}
       <div className="panel-vrh">
         <div className="panel-zaglavlje">
-          <div>
-            {status && <span className="oznaka oznaka-akcenat">{status.naziv}</span>}
+          {/* Naziv i oznaka grupe u istom redu (oznaka prelazi u novi red ako je naziv dug) */}
+          <div className="naziv-red">
             <h2 className="naziv-drzave">{drzava.naziv}</h2>
+            {status && <span className="oznaka oznaka-akcenat">{status.naziv}</span>}
           </div>
           <button type="button" className="dugme-ikona" onClick={naZatvori} aria-label="Zatvori panel">
             <X size={18} strokeWidth={2} />

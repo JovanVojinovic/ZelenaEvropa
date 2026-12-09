@@ -78,28 +78,19 @@ function Procjena({ put }) {
   )
 }
 
-// Za poređenje: prosjek EU27 naspram zajedničkog cilja EU (42,5 %)
+// Za poređenje: prosjek EU27 naspram zajedničkog cilja EU (42,5 %), u jednoj kratkoj rečenici sa izvorom
 function PoredjenjeEu({ eu }) {
   return (
-    <div className="poredjenje-eu">
-      <div className="put-zaglavlje">
-        <small>Za poređenje: EU kao cjelina</small>
-        <OznakaStatusa status={eu.status} />
-      </div>
-      <p>
-        Prosjek EU27 je <strong>{formatirajBroj(eu.posljednja_vrijednost, '%')}</strong> ({eu.posljednja_godina}.)
-        naspram zajedničkog cilja od <strong>{formatirajBroj(eu.cilj.vrijednost, '%')}</strong>,
-        obavezujućeg za EU kao cjelinu
-        {eu.procjena_cilj_godina !== null && (
-          <>; <span className="oznaka-procjena">procjena</span> {eu.cilj.godina}. oko {formatirajBroj(eu.procjena_cilj_godina, '%')}</>
-        )}.
-      </p>
-      <p className="izvor">
-        <a href={eu.cilj.link} target="_blank" rel="noreferrer">
-          {eu.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-        </a>
-      </p>
-    </div>
+    <p className="poredjenje-eu izvor">
+      <strong>EU kao cjelina:</strong> {formatirajBroj(eu.posljednja_vrijednost, '%')} ({eu.posljednja_godina}.)
+      naspram zajedničkog cilja {formatirajBroj(eu.cilj.vrijednost, '%')}, {STATUSI_PUTA[eu.status]?.naziv ?? 'nema podatka'}
+      {eu.procjena_cilj_godina !== null && (
+        <> (<span className="oznaka-procjena">procjena</span> {eu.cilj.godina}. oko {formatirajBroj(eu.procjena_cilj_godina, '%')})</>
+      )}.{' '}
+      <a href={eu.cilj.link} target="_blank" rel="noreferrer">
+        {eu.cilj.izvor} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+      </a>
+    </p>
   )
 }
 
@@ -109,13 +100,15 @@ export function PutRed({ put, naKlik }) {
   const imaBrojke = put.cilj && put.posljednja_vrijednost !== null
   const napredak = imaBrojke ? Math.max(0, Math.min(100, (put.posljednja_vrijednost / put.cilj.vrijednost) * 100)) : 0
   return (
-    <button type="button" className="put-red" onClick={naKlik}>
+    <button type="button" className="put-red" onClick={naKlik} title="Detalji: Put do 2030">
       <span className="put-red-vrh">
         <span>Put do 2030{put.cilj ? <> · cilj <strong>{formatirajBroj(put.cilj.vrijednost, '%')}</strong></> : ''}</span>
-        <OznakaStatusa status={put.status} />
+        <span className="put-red-desno">
+          <OznakaStatusa status={put.status} />
+          <ChevronRight className="put-red-dalje" size={16} strokeWidth={2} aria-hidden="true" />
+        </span>
       </span>
       {imaBrojke && <span className="napredak"><i style={{ width: `${napredak}%` }} /></span>}
-      <span className="put-red-dalje">Detalji <ChevronRight size={14} strokeWidth={2} aria-hidden="true" /></span>
     </button>
   )
 }
@@ -158,14 +151,11 @@ export function PutPregled({ put, greska }) {
           </div>
           <div className="napredak-oznake">
             <span><strong>{formatirajBroj(put.posljednja_vrijednost, '%')}</strong> {put.posljednja_godina}.</span>
+            <span>{put.razlika_pp > 0 ? <>preostalo <strong>{formatirajPp(put.razlika_pp)}</strong></> : <strong>cilj ispunjen</strong>}</span>
             <span>cilj <strong>{formatirajBroj(put.cilj.vrijednost, '%')}</strong> {put.cilj.godina}.</span>
           </div>
 
-          <div className="podkartice podkartice-3">
-            <div className="podkartica">
-              <small>preostalo</small>
-              <b>{put.razlika_pp > 0 ? formatirajPp(put.razlika_pp) : 'cilj ispunjen'}</b>
-            </div>
+          <div className="podkartice podkartice-tempo">
             <div className="podkartica">
               <small>potreban tempo</small>
               <b>{put.potreban_tempo !== null ? `${formatirajPp(put.potreban_tempo, true)}/god.` : '–'}</b>
@@ -209,8 +199,12 @@ export function PutTrend({ put, greska }) {
       <h3 className="naslov-sitni">Udio OIE prema cilju za {put.cilj.godina}.</h3>
       <Procjena put={put} />
       {put.tacke.length > 0 && <GrafikPuta put={put} />}
-      <p className="izvor">{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
       {put.eu && <PoredjenjeEu eu={put.eu} />}
+      {/* Pretpostavka procjene: odmah ispod, na jedan klik (procjena je iznad označena kao procjena) */}
+      <details className="kako-racunamo">
+        <summary>Kako je procijenjeno?</summary>
+        <p className="izvor">{put.pretpostavka} Podaci: {put.pokazatelj.izvor}.</p>
+      </details>
     </section>
   )
 }
