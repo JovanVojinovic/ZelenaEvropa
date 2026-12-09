@@ -5,7 +5,7 @@ import {
   danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, satOznaka,
 } from '../formati'
 import { najcistijiPeriod } from '../najcistijiSati'
-import GrafikDana from './GrafikDana'
+import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
 import { CipEu } from './OcjenaEu'
 import Pojava from './Pojava'
@@ -163,7 +163,7 @@ export function BlokStruja({ podaci }) {
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />najčistiji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />najprljaviji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_OSTALI})` }} />ostali</span>
-          <span className="sporedno">blijeđe = sati koji su prošli</span>
+          <LegendaProslosti />
         </div>
         {struja.napomena_sjutra && <p className="napomena-info mali-tekst">{struja.napomena_sjutra}</p>}
       </section>

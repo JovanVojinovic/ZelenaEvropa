@@ -2,7 +2,7 @@
 import { Sun, Users, Wind } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
-import GrafikDana from './GrafikDana'
+import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
 import Pojava from './Pojava'
 import { VelikaBrojka } from './Uzivo'
@@ -127,6 +127,7 @@ export function BlokVazduh({ podaci }) {
                 <span className="tacka-legende" style={{ '--boja': `var(${BOJE_AQI[k.kategorija]})` }} />{k.naziv}
               </span>
             ))}
+            <LegendaProslosti />
           </div>
         </section>
       )}

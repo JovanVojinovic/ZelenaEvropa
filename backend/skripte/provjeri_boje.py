@@ -52,6 +52,12 @@ KONTRAST = [
     ("status mape „lošije“ (tekst)", "--status-losije-tekst", "--status-losije-soft", 4.5),
     ("stubić „čisti sat“", "--podatak-bolje", "--surface", 3.0),
     ("stubić „prljavi sat“", "--podatak-losije", "--surface", 3.0),
+    ("stubić „ostali sat“", "--sati-ostali", "--surface", 3.0),
+    ("stubić „čisti sat“ u sjenci prošlih sati", "--podatak-bolje", "--grafik-proslo", 3.0),
+    ("stubić „prljavi sat“ u sjenci prošlih sati", "--podatak-losije", "--grafik-proslo", 3.0),
+    ("stubić „ostali sat“ u sjenci prošlih sati", "--sati-ostali", "--grafik-proslo", 3.0),
+    ("linija „sada“ na kartici", "--grafik-sada", "--surface", 3.0),
+    ("linija „sada“ u sjenci prošlih sati", "--grafik-sada", "--grafik-proslo", 3.0),
 ]
 
 

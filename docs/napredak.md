@@ -905,3 +905,33 @@
   - Kako se dobija „oko 2,3 puta više": prosjek intenziteta u najprljavijim satima podijeljen prosjekom u najčistijim satima istog dana.
   - Zašto se Crna Gora prikazuje kao procjena (ENTSO-E kasni), a Njemačka kao izmjereni sat.
 
+## Boje grafika bez blijeđenja (daltonizam) – urađeno (2026-12-09)
+- Šta radi:
+  - Grafici po satu u „Moj dan" (Struja i Vazduh): nijedan stubić nije providan; svi sati su u punoj boji kategorije (zelena / crvena / siva; kod vazduha EEA boje).
+  - Prošlost se odvaja bez boje stubića: okomita linija „sada" između prošlog i tekućeg sata (natpis iznad grafika, ne preko stubića), blaga sjenka u pozadini prošlih sati, obris tekućeg sata ostaje; tooltip prošlog sata kaže „sat je prošao".
+  - Legenda: umjesto „blijeđe = sati koji su prošli" sada „prošli sati" (sličica sjenke) i „sada (tekući sat uokviren)" (crtica), u obje kartice.
+  - Mapa: kad je država izabrana, ostale države više ne blijede (bilo `fillOpacity` 0,8); izabrana se izdvaja tirkiznim obrisom i sjajem.
+  - Ostali grafici (trend u panelu, „Put do 2030", grafik u panelu „Sada") nemaju blijeđenja; to su pune linije.
+- Glavni fajlovi: `frontend/src/komponente/GrafikDana.jsx` (dodatak `sadaLinija` za Chart.js, `LegendaProslosti`), `MojDanStruja.jsx`, `MojDanVazduh.jsx`, `Mapa.jsx`, `frontend/src/index.css`, `frontend/src/App.css`, `backend/skripte/provjeri_boje.py`, `docs/dizajn.md`.
+- Endpointi: bez izmjena.
+- Odluke i zašto:
+  - **Bez blijeđenja boja podataka** (pravilo upisano u `docs/dizajn.md`): izblijeđena crvena postaje mutno smeđa, žuta maslinasta, a siva skoro nestaje; daltonisti te nijanse najteže razlikuju.
+  - **Nova siva za „ostale sate"** (`--sati-ostali`), provjerena skriptom `provjeri_boje.py` (ΔE u OKLab × 100, simulacija Machado 2009, iste mjere kao validator boja):
+
+    | Tema | Bilo | Sada | Kontrast prema kartici | Najmanja ΔE, daltonizam | Najmanja ΔE, normalan vid |
+    |---|---|---|---|---|---|
+    | svijetla | `#cbd5e1` (1,5:1) | `#64748b` | 4,8:1 | 11,4 (tritanopija) | 20,0 |
+    | tamna | `#334155` (ispod 3:1) | `#7b8799` | 4,9:1 | 11,7 (deuteranopija) | 24,1 |
+
+    Svjetlije sive u tamnoj temi bi bile upadljivije od crvene, a „ostali" sati treba da budu u drugom planu.
+  - **Sjenka prošlih sati** (`--grafik-proslo`): svijetla `#f3f5f8`, tamna `#1b2431`; svi stubići na njoj imaju bar 3:1. Tamnija sjenka u svijetloj temi bi spustila zelenu `#16a34a` ispod 3:1, zato je blaga, a glavna granica je linija „sada" (`--grafik-sada`: `#475569` / `#cbd5e1`, 6,7:1 i više).
+  - Skripta `provjeri_boje.py` sada provjerava i sivu, sve stubiće na sjenci i liniju „sada" u obje teme; sve prolazi.
+  - Mapa bez blijeđenja poništava raniju odluku (0,6 → 0,8 u D2); tim će je pogledati.
+- Ograničenja i poznati problemi:
+  - EEA boje vazduha (npr. tirkizna „Dobar" `#50f0e6`) su propisane i nisu mijenjane; na bijeloj kartici imaju slab kontrast, zato je kategorija uvijek napisana i u oznaci i u tooltipu.
+- Provjera: obje teme, 1536×864 i 375 px (bez bočnog skrola), Moj dan i mapa; u pikselima grafika nema poluprovidnih površina (samo zaglađene ivice), na mapi sve države imaju `fill-opacity` 1; konzola bez grešaka.
+- Za odbranu (2–3 stvari):
+  - Zašto se prošlost ne pokazuje blijeđenjem boje i kako je sad pokazana.
+  - Šta mjeri ΔE i zašto se provjerava i sa simulacijom daltonizma, a ne samo za normalan vid.
+  - Zašto kontrast 3:1 za stubiće (grafički oblici), a 4,5:1 za tekst.
+

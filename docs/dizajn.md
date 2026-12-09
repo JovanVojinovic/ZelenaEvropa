@@ -35,6 +35,10 @@ Pravila:
 - Akcenat samo za: aktivnu stavku menija, glavna dugmad, linkove, ključne brojke i istaknute blokove. Velike površine su neutralne.
 - **Mapa:** boje prema odstupanju od prosjeka EU ostaju divergentne, **plava (bolje) – siva (blizu prosjeka) – narandžasta/crvena (lošije)**. Takva skala je razumljiva i ljudima koji ne razlikuju crvenu i zelenu. Bolje/lošije se uvijek pokazuje i tekstom ili ikonom (✓/✗), ne samo bojom.
 - Države bez podatka: neutralno siva sa isprekidanom ivicom i tekstom „nema podatka".
+- **Boje podataka se nikad ne blijede preko providnosti** (opacity/rgba), ni na grafiku ni na mapi: izblijeđene nijanse su za daltoniste najteže za razlikovanje. Prošlo/sadašnje, izabrano/ostalo se pokazuje drugim sredstvom (linija, sjenka u pozadini, obris, sjaj).
+- **Grafik po satu** (Moj dan, struja i vazduh): svi stubići u punoj boji kategorije; prošli sati imaju blagu sjenku u pozadini (`--grafik-proslo`), a između prošlog i tekućeg sata je okomita linija sa natpisom „sada" (`--grafik-sada`); tekući sat ima obris. Legenda: „prošli sati" i „sada (tekući sat uokviren)".
+- **„Ostali sati"** (`--sati-ostali`): svijetla tema `#64748B`, tamna `#7B8799`. Uslovi: kontrast bar 3:1 prema kartici i sjenci prošlih sati; ΔE (OKLab × 100) bar 15 prema zelenoj i crvenoj za normalan vid i bar 8 za deuteranopiju, protanopiju i tritanopiju. Provjera: `python backend\skripte\provjeri_boje.py`.
+- Sjenka prošlih sati je u svijetloj temi vrlo blaga (`#F3F5F8`), jer bi tamnija spustila zelenu (`#16A34A`) ispod 3:1; glavna granica je linija „sada".
 - Kontrast teksta dovoljan u obje teme (WCAG AA).
 
 ## Tamna tema

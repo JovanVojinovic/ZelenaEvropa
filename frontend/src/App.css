@@ -803,6 +803,25 @@
   margin-left: auto;
   align-self: flex-start;
 }
+/* Legenda grafika po satu: sjenka prošlih sati i linija „sada" (kao na grafiku) */
+.legenda-proslo {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--grafik-proslo);
+  border: 1px solid var(--border);
+  vertical-align: 0;
+}
+.legenda-sada {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin: 0 8px 0 4px;
+  background: var(--grafik-sada);
+  vertical-align: -1px;
+}
 .tacka-legende {
   display: inline-block;
   width: 10px;

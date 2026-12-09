@@ -75,7 +75,12 @@
   --podatak-losije: #9f1239;
   --tekst-losije: #be123c;
   --losije-soft: #fdecea;
-  --sati-ostali: #cbd5e1;
+  /* „Ostali sati" na grafiku po satu: siva bar 3:1 prema kartici i prema sjenci prošlih sati, ΔE ≥ 8 prema zelenoj i crvenoj
+     i za daltoniste (provjeri_boje.py). Ranije #cbd5e1 (svijetla) i #334155 (tamna), oba ispod 3:1. */
+  --sati-ostali: #64748b;
+  /* Blaga sjenka iza prošlih sati (prošlost se ne označava blijeđenjem stubića) i linija „sada" */
+  --grafik-proslo: #f3f5f8;
+  --grafik-sada: #475569;
   /* „Blizu cilja" (Put do 2030): žuto-narandžasta, provjerena prema ostalim bojama statusa za daltoniste */
   --mapa-blizu: #f5c43d;
   --tekst-upozorenje: #7a4f00;
@@ -151,7 +156,9 @@
   --podatak-losije: #e11d48;
   --tekst-losije: #fda4af;
   --losije-soft: #3a1c1c;
-  --sati-ostali: #334155;
+  --sati-ostali: #7b8799;
+  --grafik-proslo: #1b2431;
+  --grafik-sada: #cbd5e1;
   --mapa-blizu: #f5c43d;
   --tekst-upozorenje: #f2c94c;
   --upozorenje-soft: #33290f;
