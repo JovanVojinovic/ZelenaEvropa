@@ -563,7 +563,7 @@
   transform-origin: left;
 }
 .miks-traka span.obnovljiv {
-  background: var(--accent);
+  background: var(--podatak-bolje);
 }
 @keyframes punjenje-trake {
   from { transform: scaleX(0); }
@@ -573,8 +573,8 @@
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--bolje-soft);
+  color: var(--tekst-bolje);
   font-size: 0.68rem;
   font-weight: 700;
 }
@@ -713,6 +713,20 @@
 }
 .istaknuto .tacka-legende {
   box-shadow: 0 0 0 1.5px var(--istaknuto-tekst);
+}
+/* Dobra vijest o podacima (najčistiji sati, ušteda): zelena pozadina iz boja podataka, ne tirkizna */
+.istaknuto.istaknuto-zeleno {
+  background: var(--bolje-soft);
+  color: var(--text);
+}
+.istaknuto-zeleno b.tekst-bolje {
+  color: var(--tekst-bolje);
+}
+.istaknuto-zeleno b.tekst-losije {
+  color: var(--tekst-losije);
+}
+.istaknuto-zeleno .tacka-legende {
+  box-shadow: none;
 }
 .grafik-blok {
   display: flex;
@@ -1220,14 +1234,14 @@ select {
   border-radius: 999px;
 }
 
-/* ---------- Oznake statusa i ton (bolje / lošije) ---------- */
+/* ---------- Oznake statusa „Put do 2030" (boje mape) i ton (bolje / lošije) ---------- */
 .oznaka-bolje {
-  background: var(--bolje-soft);
-  color: var(--tekst-bolje);
+  background: var(--status-bolje-soft);
+  color: var(--status-bolje-tekst);
 }
 .oznaka-losije {
-  background: var(--losije-soft);
-  color: var(--tekst-losije);
+  background: var(--status-losije-soft);
+  color: var(--status-losije-tekst);
 }
 .oznaka-upozorenje {
   background: var(--upozorenje-soft);
@@ -1289,7 +1303,7 @@ select {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--status-bolje-tekst);
   transform-origin: left center;
   animation: punjenje 0.7s ease-out both;
 }

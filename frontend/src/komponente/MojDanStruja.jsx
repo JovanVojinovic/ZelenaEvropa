@@ -9,9 +9,10 @@ import Pojava from './Pojava'
 import { Kasnjenje, PoredjenjeSaEu, VelikaBrojka } from './Uzivo'
 
 const JEDINICA = 'g CO₂/kWh'
-const BOJA_ZELENI = '--accent'
-const BOJA_PRLJAVI = '--warning'
-const BOJA_OSTALI = '--grafik-neutralno'
+// Boje podataka (D1): zeleno = čisti sati, crveno = najprljaviji, tamno sivo = ostali; tirkizna je samo za interfejs
+const BOJA_ZELENI = '--podatak-bolje'
+const BOJA_PRLJAVI = '--podatak-losije'
+const BOJA_OSTALI = '--sati-ostali'
 
 const prosjek = (niz) => niz.reduce((a, b) => a + b, 0) / niz.length
 
@@ -56,16 +57,16 @@ function NajcistijeNajprljavije({ sati, struja, dan, zona }) {
   const cisti = intervaliDana(struja.zeleni_intervali, dan, zona)
   const prljavi = intervaliDana(struja.prljavi_intervali, dan, zona)
   if (!cisti || !prljavi) {
-    return <p className="istaknuto mali-tekst">{nazivDana(sati[0].vrijeme, zona) === 'danas' ? 'Danas' : 'Sjutra'} nema velike razlike između sati.</p>
+    return <p className="istaknuto istaknuto-zeleno mali-tekst">{nazivDana(sati[0].vrijeme, zona) === 'danas' ? 'Danas' : 'Sjutra'} nema velike razlike između sati.</p>
   }
   const odnos = prosjek(sati.filter((s) => s.prljavi).map((s) => s.intenzitet))
     / prosjek(sati.filter((s) => s.zeleni).map((s) => s.intenzitet))
   const opis = opisOdnosa(odnos)
   return (
-    <div className="istaknuto najcistije">
-      <div><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />Najčistija struja: <b>{cisti}</b></div>
+    <div className="istaknuto istaknuto-zeleno najcistije">
+      <div><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />Najčistija struja: <b className="tekst-bolje">{cisti}</b></div>
       <div>
-        <span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />Najprljavija: <b>{prljavi}</b>
+        <span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />Najprljavija: <b className="tekst-losije">{prljavi}</b>
         {opis && <> ({opis} CO₂ po kWh)</>}
       </div>
     </div>
@@ -238,7 +239,7 @@ export function BlokUticnica({ podaci }) {
         <RedUticnice naziv="U prosjeku EU" oznaka={struja.prosjek_eu ? satNaziv(struja.prosjek_eu.vrijeme, zona) : null} grami={u.co2_prosjek_eu_g} najvise={najvise} boja="--serija-1" />
       </ul>
 
-      <div className="istaknuto usteda">
+      <div className="istaknuto istaknuto-zeleno usteda">
         <Leaf size={18} strokeWidth={2} aria-hidden="true" />
         <span>
           {sadaJeNajbolje
