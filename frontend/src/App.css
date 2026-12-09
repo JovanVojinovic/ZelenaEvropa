@@ -413,9 +413,16 @@
   transition: fill 0.5s ease, fill-opacity 0.5s ease, stroke-opacity 0.5s ease;
 }
 /* Izabrana država: tirkizni obris sa blagim sjajem */
-.mapa .leaflet-izabranaDrzava-pane path {
-  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent));
+.mapa .leaflet-izabranaDrzava-pane path.izabrana {
+  filter: drop-shadow(0 0 calc(3px * var(--k-poteza, 1)) var(--accent))
+    drop-shadow(0 0 calc(8px * var(--k-poteza, 1)) color-mix(in srgb, var(--accent) 45%, transparent));
 }
+/* Debljina ivica ostaje ista i dok mapa leti (Mapa.jsx postavlja --k-poteza; 1 kad mapa miruje).
+   Iste debljine kao u Mapa.jsx: države 1, šrafura 1,6, hover 2,75, izabrana 3. */
+.mapa .leaflet-overlay-pane path { stroke-width: calc(1px * var(--k-poteza, 1)); }
+.mapa .leaflet-srafuraBezPodatka-pane path { stroke-width: calc(1.6px * var(--k-poteza, 1)); }
+.mapa .leaflet-hoverDrzava-pane path { stroke-width: calc(2.75px * var(--k-poteza, 1)); }
+.mapa .leaflet-izabranaDrzava-pane path { stroke-width: calc(3px * var(--k-poteza, 1)); }
 @media (prefers-reduced-motion: reduce) {
   .mapa .leaflet-overlay-pane path,
   .mapa .leaflet-srafuraBezPodatka-pane path {

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, MousePointerClick, Radio, Target } from 'lucide-react'
 import { preuzmi } from '../api'
 import { bezPokreta } from '../pokret'
+import { useKasnjenje } from '../kasnjenje'
 import { bojenjePokazatelja, bojenjePuta, bojenjeSada, bojenjeVazduha } from '../bojenjeMape'
 import { GODISNJE, KRATKI_NAZIVI, POKAZATELJI_SADA, PUT_DO_2030, SADA } from '../tekstovi'
 import Pojava from '../komponente/Pojava'
@@ -22,7 +23,9 @@ export default function StranicaMapa() {
   const [pokazatelji, setPokazatelji] = useState([])
   // Jedini izbor na stranici: određuje i boje mape i sadržaj panela (pokazatelj ili „Put do 2030")
   const [izabraniPokazatelj, setIzabraniPokazatelj] = useState(null)
-  const [podaciMape, setPodaciMape] = useState(null)
+  // Odgovori se čuvaju po pokazatelju (keš za ovu posjetu), pa je povratak na viđeni pokazatelj trenutan
+  const [kesMape, setKesMape] = useState({})
+  const podaciMape = kesMape[izabraniPokazatelj] ?? null
   const [podaciPuta, setPodaciPuta] = useState(null)
   const [nazivi, setNazivi] = useState({})
   const [granice, setGranice] = useState(null)
@@ -45,20 +48,14 @@ export default function StranicaMapa() {
   }
   // Režim „Sada": udio OIE, intenzitet ili vazduh
   const [pokazateljSada, setPokazateljSada] = useState('intenzitet')
-  const [podaciSada, setPodaciSada] = useState(null)
+  const [kesSada, setKesSada] = useState({})
+  const podaciSada = kesSada[pokazateljSada] ?? null
   const rezimSada = rezim === SADA
   const [prikaziTabelu, setPrikaziTabelu] = useState(false)
   const [greska, setGreska] = useState(null)
-  const [sporo, setSporo] = useState(false)
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
   // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
   const doPanela = () => document.getElementById('panel-drzave')?.scrollIntoView({ behavior: bezPokreta() ? 'auto' : 'smooth', block: 'start' })
-
-  // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje
-  useEffect(() => {
-    const tajmer = setTimeout(() => setSporo(true), 4000)
-    return () => clearTimeout(tajmer)
-  }, [])
 
   useEffect(() => {
     preuzmi('/api/pokazatelji')
@@ -79,22 +76,28 @@ export default function StranicaMapa() {
 
   useEffect(() => {
     if (!izabraniPokazatelj) return
+    // Godišnji podaci se ne mijenjaju tokom posjete: već preuzet pokazatelj se ne traži ponovo
     if (izabraniPokazatelj === PUT_DO_2030) {
+      if (podaciPuta) return
+      setGreska(null)
       preuzmi('/api/put-do-2030')
         .then(setPodaciPuta)
         .catch(() => setGreska('Podaci za „Put do 2030" trenutno nisu dostupni.'))
       return
     }
+    if (kesMape[izabraniPokazatelj]) return
+    setGreska(null)
     preuzmi(`/api/mapa/${izabraniPokazatelj}`)
-      .then(setPodaciMape)
+      .then((podaci) => setKesMape((k) => ({ ...k, [podaci.pokazatelj.kod]: podaci })))
       .catch(() => setGreska('Podaci za mapu trenutno nisu dostupni.'))
-  }, [izabraniPokazatelj])
+  }, [izabraniPokazatelj]) // keš se namjerno čita samo pri izboru pokazatelja
 
   // Režim „Sada": podaci uživo za izabrani pokazatelj; na otvorenoj stranici se ponovo učitavaju
   useEffect(() => {
     if (!rezimSada) return
+    // Viđeni pokazatelj se odmah prikaže iz keša, a novi podaci ga tiho zamijene
     const ucitaj = () => preuzmi(`/api/sada/mapa?pokazatelj=${pokazateljSada}`)
-      .then(setPodaciSada)
+      .then((podaci) => setKesSada((k) => ({ ...k, [pokazateljSada]: podaci })))
       .catch(() => setGreska('Podaci uživo trenutno nisu dostupni. Pokušaj ponovo za koji minut.'))
     ucitaj()
     const tajmer = setInterval(ucitaj, OSVJEZI_PRIKAZ_MS)
@@ -117,6 +120,9 @@ export default function StranicaMapa() {
   const dugmad = rezimSada ? POKAZATELJI_SADA : dugmadGodisnje
   const izabranoDugme = rezimSada ? pokazateljSada : izabraniPokazatelj
   const izaberiDugme = rezimSada ? setPokazateljSada : setIzabraniPokazatelj
+
+  // „Server se pokreće" samo ako se na podatke čeka duže (server stvarno spava), ne pri svakoj promjeni
+  const sporo = useKasnjenje(!greska && (!ucitano || !granice), 4000)
 
   return (
     <div className="stranica-mapa">
@@ -158,14 +164,14 @@ export default function StranicaMapa() {
       </Pojava>
 
       {greska && <p className="poruka poruka-greska" role="alert">{greska}</p>}
-      {sporo && !ucitano && !greska && (
+      {sporo && (
         <p className="poruka" role="status">Server se pokreće, prvo učitavanje može trajati do jednog minuta…</p>
       )}
 
       <div className="mapa-raspored">
         <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
           <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
-            naDetalje={doPanela}>
+            naDetalje={doPanela} greska={Boolean(greska)}>
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
           </Mapa>
