@@ -8,7 +8,7 @@ Naziv: **Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima u
 
 **Zašto korisnik dolazi kod nas, a ne na izvor:** na izvornim sajtovima vidi broj. Kod nas vidi da li je taj broj dobar, u odnosu na koga, da li država stiže svoj cilj, ko je nekad bio tu gdje smo mi sada i šta to znači za njega danas.
 
-Bez panela za nastavnike i bez korisničkih naloga: korisnik sam čita i istražuje (kviz je odložen, vidi 1.7).
+Bez panela za nastavnike i bez korisničkih naloga: korisnik sam čita i istražuje; dnevna zagonetka ga vodi kroz podatke na mapi (vidi 1.5).
 
 ---
 
@@ -18,7 +18,7 @@ Bez panela za nastavnike i bez korisničkih naloga: korisnik sam čita i istraž
 - **Izbor država (41):** sve članice EU, sve države kandidati (uključujući Zapadni Balkan), EFTA osim Lihtenštajna i Ujedinjeno Kraljevstvo. Namjerno izostavljeni: Lihtenštajn (premali, nema sopstvene podatke o struji jer je dio švajcarske zone, Eurostat ima malo podataka), Jermenija (nije kandidat, samo posmatrač u Energetskoj zajednici), Bjelorusija, Rusija i Azerbejdžan (van okvira Zelene agende, bez podataka Eurostata i ENTSO-E), Andora, Monako, San Marino i Vatikan (bez podataka).
   - **Zašto Ujedinjeno Kraljevstvo:** Velika Britanija je bila članica EU do 2020, dio je evropskog energetskog sistema, a UK i EU su 20.11.2026. završili pregovore o povezivanju sistema trgovine emisijama (dozvole važe u oba sistema od 1.1.2028). Zato je na mapi iako za nju ne važe obaveze Zelene agende; gdje Eurostat nema njene podatke, prikazana je šrafura.
 - Choropleth mapa (41 evropska država) prema izabranom pokazatelju: **CO₂ po stanovniku**, **udio OIE**, **komunalni otpad po stanovniku**, **kvalitet vazduha (PM2.5)**; legenda.
-- Klik na državu otvara **panel države**: ključne brojke, poređenje sa prosjekom EU (iznad/ispod, %), rang među državama, grafik trenda kroz godine (država i prosjek EU), status (članica EU / Zapadni Balkan / kandidat / van EU) sa kratkim tekstom o obavezama prema Zelenoj agendi, **najnovije 3 vijesti** o državi, dugme „kviz o ovoj državi" (sakriveno dok je kviz odložen) i dio „Put do 2030" (1.11).
+- Klik na državu otvara **panel države**: ključne brojke, poređenje sa prosjekom EU (iznad/ispod, %), rang među državama, grafik trenda kroz godine (država i prosjek EU), status (članica EU / Zapadni Balkan / kandidat / van EU) sa kratkim tekstom o obavezama prema Zelenoj agendi, **najnovije 3 vijesti** o državi i dio „Put do 2030" (1.11). *(Izmijenjeno 11. 12. 2026: dugme „Kviz o ovoj državi" je uklonjeno, kviz je zamijenjen zagonetkom.)*
 - **Poređenje država:** na grafiku trenda dugme **„dodaj državu za poređenje"**; na istom grafiku se pojavi linija još jedne države (najviše 2–3 uz liniju prosjeka EU). Koristi isti endpoint za pokazatelje jedne države.
 
 ### 1.2 Režim „Sada" (podaci uživo)
@@ -56,22 +56,23 @@ Korisnik izabere svoju državu i **jedan grad** (čuva se u pregledaču, `localS
 - Na kraju se država prikaže na mapi, uz rezultat i **niz uzastopnih dana (streak)**, koji se čuva u pregledaču (`localStorage`).
 - Proširenje (ako ostane vremena): prvi nagovještaj iz živih podataka prethodnog dana.
 
-### 1.6 Lekcije
-5 oblasti Zelene agende: **dekarbonizacija, cirkularna ekonomija, smanjenje zagađenja, biodiverzitet, održiva poljoprivreda**. Ne prekratke. Struktura svake:
-1. šta je to i zašto je bitno;
-2. šta EU i Energetska zajednica propisuju;
-3. gdje su Crna Gora i Zapadni Balkan, sa **živim grafikom iz baze** (npr. Zapadni Balkan naspram prosjeka EU);
-4. „šta ti možeš da uradiš" za tu oblast;
-5. kviz (ako kviz ostane, vidi 1.7).
+### 1.6 Lekcije – UKLONJENE
+*(Izmijenjeno 11. 12. 2026.)* Prvobitno: 5 lekcija o oblastima Zelene agende (dekarbonizacija, cirkularna ekonomija, smanjenje zagađenja, biodiverzitet, održiva poljoprivreda), svaka sa živim grafikom iz baze, „šta ti možeš da uradiš" i kvizom.
 
-### 1.7 Kviz – ODLOŽENO
-Kviz je odložen do kraja projekta; tim tada odlučuje da li ostaje. Ako ostane, rezultati se čuvaju u pregledaču (nema naloga). Prvobitni opis:
-- Ručno napisana pitanja i **pitanja generisana iz baze po šablonima** („Koja država ima veći X: A ili B?", „Da li je vrijednost iznad ili ispod prosjeka EU?", „Da li Srbija stiže svoj cilj za 2030?", „Koja država je 2012. imala udio OIE kakav Crna Gora ima danas?").
-- Prikaz rezultata i tačnih odgovora sa objašnjenjem; rezultati se čuvaju u pregledaču, uz preporuku šta ponoviti (najslabije oblasti).
+**Izmjena:** posebne stranice sa lekcijama nema. Objašnjenja su tamo gdje korisnik gleda podatke: rečenice u panelu države (status prema EU, poređenje sa prosjekom, „Put do 2030", Vremeplov), oznake ⓘ i „Izvori" uz svaki podatak. Zagonetka (1.5) uči kroz podatke: svaki trag vodi korisnika na mapu, u tabelu ili panel, gdje sam nađe i pročita podatak.
+**Obrazloženje:** dug tekst lekcija ljudi rijetko čitaju do kraja, a isti sadržaj je već na sajtu uz same podatke; tekst lekcija bi tim morao stručno pregledati, a vrijeme je bolje uloženo u zagonetku koja tjera na istraživanje.
 
-### 1.8 „Šta ti možeš da uradiš"
-- Lične akcije poređane po procijenjenoj godišnjoj uštedi CO₂, svaka označena jednom od 5 oblasti (sa izvorom procjene).
-- Poštena napomena: lične akcije su važne, ali najveći dio promjene dolazi od sistemskih mjera (energetika, industrija, propisi).
+### 1.7 Kviz – IZMIJENJEN
+*(Izmijenjeno 11. 12. 2026.)* Prvobitno: ručna pitanja i pitanja iz baze po šablonima („Koja država ima veći X: A ili B?", „Da li je vrijednost iznad ili ispod prosjeka EU?" …), rezultat i preporuka šta ponoviti.
+
+**Izmjena:** kviz je zamijenjen zagonetkom „Pogodi državu" (1.5), koja koristi iste šablone (strana prosjeka EU, rang, poređenje dvije države, „Put do 2030", Vremeplov), ali kao tragove koje korisnik provjerava na mapi, i režimom **„Vježbaj"** (nasumična država, neograničeno igara). Stavka „Kviz" je izbačena iz menija; stari link `/kviz` vodi na `/zagonetka`.
+**Obrazloženje:** u kvizu korisnik bira odgovor i ide dalje; u zagonetki mora otići do podatka, pročitati ga i uporediti, pa nauči više, a sve brojke se poklapaju sa onim što vidi na mapi.
+
+### 1.8 „Šta ti možeš da uradiš" – ISPUNJENO KROZ „MOJ DAN"
+*(Izmijenjeno 11. 12. 2026.)* Prvobitno: posebna stranica sa ličnim akcijama poređanim po procijenjenoj uštedi CO₂.
+
+**Izmjena:** posebne stranice nema. Zahtjev „savjeti kako korisnik lično može da doprinese" ispunjava „Moj dan": kartica „Kad uključiti" (zeleni sati) i „Tvoja utičnica sada" daju konkretnu radnju za danas (npr. „ako sačekaš do 13 h, uštedićeš X g CO₂"), a blok „Vazduh" savjet prema EEA.
+**Obrazloženje:** savjet vezan za današnje podatke korisnikove države je konkretniji od opšte liste; opšte liste ušteda bi zahtijevale nove procjene sa izvorima.
 
 ### 1.9 Korisnički nalozi – IZMIJENJENO
 Prvobitno: registracija i prijava; izabrana država i grad; rezultati kvizova; streak zagonetke; lozinke kao hash.
@@ -147,5 +148,5 @@ Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dn
 - **Vremenska mašina:** za državu A i pokazatelj P uzme se posljednja vrijednost V. Za svaku drugu državu B traži se godina kada je B prvi put dostigla nivo V idući u „boljem" smjeru. Bira se država koja je to uradila najskorije ili koja je od tada najviše napredovala; prikazuje se i njena vrijednost 5–10 godina kasnije.
 - **Tvoja utičnica:** g CO₂ = kWh × g CO₂/kWh, sada i u najzelenijem satu; razlika.
 - **Vijesti:** ključne riječi po državi, duplikati po linku, sortiranje Crna Gora → Zapadni Balkan → Evropa. Označavanje nije savršeno (ograničenje).
-- **Zagonetka** (i kviz, ako ostane) generiše se iz baze po šablonima.
+- **Zagonetka** se generiše iz baze po šablonima (vidi 1.5).
 - **Prosjek EU:** računati iz članica EU (EU27) ili uzeti agregat iz izvora ako postoji; navesti u `napredak.md` šta je izabrano.

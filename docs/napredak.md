@@ -6,20 +6,20 @@
 | Provjera ENTSO-E (korak 1) | urađeno | ME, RS i DE: proizvodnja, potrošnja i prognoze stižu |
 | Početna stranica | urađeno | naslov, „Otvori mapu" i „Moj dan", animirana SVG mapa po CO₂ po stanovniku (ne čeka backend), tri kartice-ulaza (D5) |
 | Interaktivna mapa (godišnji režim) | urađeno | 41 država (Turska dodata 9. 12. 2026); na `/mapa` (stari linkovi `/?drzava=…` preusmjereni); 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
-| Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz sakriveno (kviz odložen) |
+| Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz uklonjeno (korak 7) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike; ponovni pokušaj za vijesti bez slike iz posljednja 24 h) |
 | Zagonetka „Pogodi državu" | nije urađeno | skup država je 41 (sa Turskom); redosljed još ne postoji |
-| Lekcije (5) | nije urađeno | |
-| Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
-| „Šta ti možeš da uradiš" | nije urađeno | |
+| Lekcije (5) | uklonjeno | objašnjenja su u panelu (rečenice, ⓘ, Izvori); zagonetka uči kroz podatke; `/lekcije` vodi na početnu |
+| Kviz | izmijenjeno | zamijenjen zagonetkom koja vodi kroz podatke + režim „Vježbaj"; `/kviz` vodi na `/zagonetka` |
+| „Šta ti možeš da uradiš" | izmijenjeno | ispunjava ga „Moj dan" („Kad uključiti" i utičnica: konkretna radnja danas), bez posebne stranice |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
 | Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
-| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan" i „Vijesti"; ostale stranice „uskoro" |
+| Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan", „Vijesti" i zagonetku |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
 | Izmjene E1–E3 (izvori na klik, manja legenda) | urađeno | E1 Vremeplov, E2 izvori na jedan klik (`Izvori.jsx`), E3 kompaktna legenda na desktopu |
 | Izmjena F1 (sitne čestice razumljivo) | urađeno | naziv „Sitne čestice" svuda u godišnjem režimu; u panelu okvir sa skalom 0–25 µg/m³ i orijentirima SZO (5), EU od 2030. (10) i prosjek EU; izvori na ⓘ |

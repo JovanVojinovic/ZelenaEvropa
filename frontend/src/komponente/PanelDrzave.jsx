@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Check, Equal, ListChecks, Plus, X } from 'lucide-react'
+import { Check, Equal, Plus, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { useOdbrojavanje } from '../pokret'
 import { decimaleZa, formatirajBroj } from '../formati'
@@ -15,8 +14,6 @@ import OkvirPm25, { KOD_PM25 } from './OkvirPm25'
 import { VijestiDrzave } from './Vijesti'
 
 const NAJVISE_ZA_POREDJENJE = 2
-// Kviz je odložen do kraja projekta: dugme „Kviz o ovoj državi" se ne prikazuje (kod ostaje)
-const PRIKAZI_KVIZ = false
 
 // Glavna vrijednost u vrhu panela (uvijek vidljiva): naziv pokazatelja, velika brojka, čip prema EU i rang
 function VrhPokazatelja({ stavka }) {
@@ -303,14 +300,6 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
           </SadrzajKartice>
         )}
       </div>
-
-      {PRIKAZI_KVIZ && (
-        <div className="panel-dno">
-          <Link to={`/kviz?drzava=${drzava.iso3}`} className="dugme dugme-glavno">
-            <ListChecks size={16} strokeWidth={2} aria-hidden="true" /> Kviz o ovoj državi
-          </Link>
-        </div>
-      )}
     </div>
   )
 }

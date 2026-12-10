@@ -4,7 +4,7 @@
 
 Timski projekat (2 studenta) za predmet **Savremene tehnologije** (UDG), oblast **Zelena agenda**.
 
-**Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima uživo**: veb-aplikacija čiji je centralni dio interaktivna mapa Evrope sa pokazateljima Zelene agende. Uz mapu: podaci uživo (struja, vazduh), lični pregled „Moj dan", vijesti, dnevna zagonetka „Pogodi državu", lekcije, kviz (odložen), „Put do 2030", „Vremenska mašina" i „Šta ti možeš da uradiš".
+**Zelena Evropa – interaktivna platforma o Zelenoj agendi sa podacima uživo**: veb-aplikacija čiji je centralni dio interaktivna mapa Evrope sa pokazateljima Zelene agende. Uz mapu: podaci uživo (struja, vazduh), lični pregled „Moj dan", vijesti, dnevna zagonetka „Pogodi državu" (sa režimom „Vježbaj"), „Put do 2030" i „Vremenska mašina". Lekcije su uklonjene, kviz je zamijenjen zagonetkom, a „Šta ti možeš" ispunjava „Moj dan" (vidi `docs/specifikacija.md`, 1.6–1.8).
 
 Potpuna specifikacija funkcionalnosti, izvora i izračuna: **`docs/specifikacija.md`**. Ako se specifikacija i ovaj fajl razlikuju, **važi ovaj fajl**.
 
@@ -118,14 +118,14 @@ Ako postoji stari `preuzmi_podatke.py` (iz ranijeg planiranja), iskoristi njegov
 1. **`test_entsoe.py`:** jučerašnja proizvodnja po izvorima za Crnu Goru, Srbiju i Njemačku; izvještaj timu šta stvarno stiže.
 2. **Mapa:** uvoz godišnjih podataka u bazu, endpointi, Leaflet mapa (choropleth, 4 pokazatelja, legenda), panel države, grafik trenda sa dugmetom „dodaj državu za poređenje".
 3. **„Put do 2030" i „Vremenska mašina".**
-4. ~~Nalozi i kviz~~ – **izmijenjeno:** nalozi su ukinuti (podešavanja u pregledaču); **kviz je odložen do kraja projekta** (tim odlučuje da li ostaje). Dugme „Kviz o ovoj državi" je sakriveno, a stavka „Kviz" u meniju vodi na stranicu „uskoro".
+4. ~~Nalozi i kviz~~ – **izmijenjeno:** nalozi su ukinuti (podešavanja u pregledaču); kviz je zamijenjen zagonetkom i režimom „Vježbaj" (korak 7); `/kviz` vodi na `/zagonetka`.
 5. **Živi podaci:** režim „Sada" na mapi; „Moj dan" (blok Struja sa „Tvoja utičnica sada", blok Vazduh sa savjetima i izborom grada).
 6. **Vijesti.**
 7. **Zagonetka „Pogodi državu".**
-8. **Lekcije (5) i „Šta ti možeš da uradiš".** Tekstove lekcija tim pregleda.
+8. ~~Lekcije (5) i „Šta ti možeš da uradiš"~~ – **uklonjeno** (korak 7): objašnjenja su u panelu, savjeti u „Moj dan"; `/lekcije` vodi na početnu.
 9. **README, testiranje, priprema za hosting**; smanjenje JS paketa frontenda (podjela po stranicama).
 
-Moguća proširenja (ako ostane vremena): „Put do 2030" za stopu reciklaže (EU cilj 60 %); kviz (vidi korak 4).
+Moguća proširenja (ako ostane vremena): „Put do 2030" za stopu reciklaže (EU cilj 60 %).
 
 Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim kaže.
 
@@ -140,7 +140,7 @@ Kad proradi korak 2, timu predloži **probni deploy**; deploy radi samo kad tim 
   - kontrast i boje: skripta `python backend\skripte\provjeri_boje.py`;
   - izgled i boje provjerava tim i javlja ako nešto ne valja;
   - puna provjera (obje teme, 1536 i 375 px, sve stranice) samo na završnoj provjeri dizajna (D6) i na hostingu.
-- **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator kviza (ako kviz ostane), izbor države dana u zagonetki.
+- **Testovi (pytest)** za izračune: Put do 2030, Vremenska mašina, ugljenični intenzitet, zeleni sati, „najbolji vazduh danas", generator tragova zagonetke, izbor države dana u zagonetki.
 - **Commit** posle svakog završenog koraka, kratka poruka na našem jeziku.
 - **Push samo kad tim kaže**, nakon što tim provjeri izmjene u pregledaču. Ne push-uj sam od sebe, ni na kraju sesije.
   - Izuzetak: kad tim kaže da prelazi na drugi računar, odmah uradi push (sve commit-ovano), da se rad može nastaviti tamo.

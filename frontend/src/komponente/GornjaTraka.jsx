@@ -9,8 +9,6 @@ const MENI = [
   { do: '/moj-dan', naziv: 'Moj dan' },
   { do: '/vijesti', naziv: 'Vijesti' },
   { do: '/zagonetka', naziv: 'Zagonetka' },
-  { do: '/lekcije', naziv: 'Lekcije' },
-  { do: '/kviz', naziv: 'Kviz' },
 ]
 
 export default function GornjaTraka() {
