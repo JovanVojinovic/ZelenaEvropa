@@ -55,6 +55,10 @@ NAJVISE_NITI_RSS = 5
 # rokom od 5 s (app/preuzimanje/slike.py); posle 90 s se nove stranice više ne otvaraju (vijesti ostaju bez slike)
 NAJVISE_NITI_SLIKE = 4
 NAJDUZE_SLIKE_S = 90
+# Ponovni pokušaj og:image za vijesti bez slike (sajt je ranije bio spor ili nedostupan): samo vijesti
+# preuzete u posljednja 24 h i najviše 20 po osvježavanju, da ne opterećujemo sajtove izvora
+PONOVI_SLIKE_ZA = timedelta(hours=24)
+PONOVI_SLIKE_NAJVISE = 20
 NE_POKUSAVAJ_PONOVO_PRIJE = timedelta(minutes=10)  # ako izvor ne radi, ne pokušavaj pri svakom zahtjevu
 
 _brave = {STRUJA: threading.Lock(), VAZDUH: threading.Lock(), VIJESTI: threading.Lock()}
@@ -433,29 +437,43 @@ def ukloni_preskocene(sesija, obrazac_presk) -> int:
     return len(ids)
 
 
-def dopuni_og_slike(redovi: list[dict], preuzmi=None, rok_ukupno: float = NAJDUZE_SLIKE_S) -> int:
-    """Vijestima (redovi sa `link`) bez `slika_url` dodaje og:image sa stranice članka. Vraća broj dodatih.
+def dopuni_og_slike(redovi: list[dict], preuzmi=None, rok_ukupno: float = NAJDUZE_SLIKE_S,
+                    odbijeni: set[str] | None = None, niti: int = NAJVISE_NITI_SLIKE) -> int:
+    """Vijestima (redovi sa `link` i `izvor`) bez `slika_url` dodaje og:image sa stranice članka.
+    Vraća broj dodatih.
 
-    Paralelno, najviše NAJVISE_NITI_SLIKE stranica istovremeno. Neuspio zahtjev (ili prekoračen ukupni rok)
-    = vijest ostaje bez slike; greška se ne prenosi dalje.
+    Paralelno, najviše `niti` stranica istovremeno. Neuspio zahtjev (ili prekoračen ukupni rok) = vijest
+    ostaje bez slike; greška se ne prenosi dalje. Ako sajt odbije zahtjev (HTTP 403/429, `slike.Odbijeno`),
+    izvor se upisuje u `odbijeni`, a stranice ostalih vijesti tog izvora se ne otvaraju. Isti skup se
+    prosljeđuje i ponovnom pokušaju, pa odbijanje važi do kraja tog osvježavanja.
     """
     preuzmi = preuzmi or slike.og_slika
-    bez_slike = [r for r in redovi if not r.get("slika_url")]
+    odbijeni = set() if odbijeni is None else odbijeni
+    bez_slike = [r for r in redovi if not r.get("slika_url") and r.get("izvor") not in odbijeni]
     if not bez_slike:
         return 0
     kraj = time.monotonic() + rok_ukupno
+    brava = threading.Lock()
 
-    def jedna(link: str) -> str | None:
-        if time.monotonic() > kraj:
-            return None
+    def jedna(r: dict) -> str | None:
+        izvor = r.get("izvor")
+        with brava:
+            if izvor in odbijeni or time.monotonic() > kraj:
+                return None
         try:
-            return preuzmi(link)
+            return preuzmi(r["link"])
+        except slike.Odbijeno as e:
+            with brava:
+                if izvor not in odbijeni:
+                    log.info("og:image: %s odbija zahtjeve (%s), ostale stranice tog izvora se preskaču", izvor, e)
+                odbijeni.add(izvor)
+            return None
         except Exception:
-            log.debug("og:image %s nije uspio", link, exc_info=True)
+            log.debug("og:image %s nije uspio", r["link"], exc_info=True)
             return None
 
-    with ThreadPoolExecutor(max_workers=NAJVISE_NITI_SLIKE) as izvrsilac:
-        rezultati = list(izvrsilac.map(jedna, [r["link"] for r in bez_slike]))
+    with ThreadPoolExecutor(max_workers=niti) as izvrsilac:
+        rezultati = list(izvrsilac.map(jedna, bez_slike))
     dodato = 0
     for r, adresa in zip(bez_slike, rezultati):
         adresa = sv.adresa_slike(adresa, r["link"])  # og_slika već provjerava; ovdje i za zamjenu u testovima
@@ -470,6 +488,36 @@ def _izvori_sa_slikama(sesija: Session) -> set[str]:
     return {naziv for naziv, sl in sesija.execute(select(RssIzvor.naziv, RssIzvor.slike)) if sl is not False}
 
 
+def ponovi_slike(sada, sa_slikama: set[str], odbijeni: set[str] | None = None, preuzmi=None) -> int:
+    """Ponovni pokušaj og:image za vijesti bez slike: samo izvori sa slikama (`sa_slikama`), samo vijesti
+    preuzete u posljednja 24 h (PONOVI_SLIKE_ZA), ali ne u ovom osvježavanju (preuzeto < sada: te su upravo
+    pokušane), najnovije prve, najviše PONOVI_SLIKE_NAJVISE.
+    Izvori iz `odbijeni` (odbili su zahtjev u ovom osvježavanju) se preskaču. Vraća broj dodatih slika.
+
+    Tako vijest ne ostaje zauvijek bez slike ako je sajt bio spor baš kad je vijest preuzeta.
+    """
+    odbijeni = set() if odbijeni is None else odbijeni
+    izvori = sa_slikama - odbijeni
+    if not izvori:
+        return 0
+    with SesijaLokalna() as s:
+        kandidati = [dict(id=vid, link=link, izvor=izvor, slika_url=None) for vid, link, izvor in s.execute(
+            select(Vijest.id, Vijest.link, Vijest.izvor)
+            .where(Vijest.slika_url.is_(None), Vijest.izvor.in_(izvori),
+                   Vijest.preuzeto >= sada - PONOVI_SLIKE_ZA, Vijest.preuzeto < sada)
+            .order_by(Vijest.preuzeto.desc(), Vijest.id.desc()).limit(PONOVI_SLIKE_NAJVISE))]
+    if not kandidati:
+        return 0
+    dodato = dopuni_og_slike(kandidati, preuzmi=preuzmi, odbijeni=odbijeni)
+    if dodato:
+        with SesijaLokalna() as s:
+            for r in kandidati:
+                if r["slika_url"]:
+                    s.execute(update(Vijest).where(Vijest.id == r["id"]).values(slika_url=r["slika_url"]))
+            s.commit()
+    return dodato
+
+
 def dopuni_slike_postojecih() -> str:
     """Jednokratna dopuna: vijestima koje su već u bazi, a nemaju sliku, dodaje sliku iz RSS-a (ako je vijest
     još u feedu) ili og:image sa stranice članka. Samo za izvore sa slikama. Poziva je
@@ -477,7 +525,7 @@ def dopuni_slike_postojecih() -> str:
     with SesijaLokalna() as s:
         izvori = [(i.naziv, i.url) for i in s.scalars(select(RssIzvor)) if i.slike is not False]
         sa_slikama = {naziv for naziv, _ in izvori}
-        bez = [dict(id=vid, link=link) for vid, link, izvor in
+        bez = [dict(id=vid, link=link, izvor=izvor) for vid, link, izvor in
                s.execute(select(Vijest.id, Vijest.link, Vijest.izvor).where(Vijest.slika_url.is_(None)))
                if izvor in sa_slikama]
     if not bez:
@@ -501,7 +549,8 @@ def dopuni_slike_postojecih() -> str:
     sa_rss = sum(1 for r in bez if r["slika_url"])
 
     # 2) og:image za ostale (bez ukupnog roka: skripta se pokreće ručno)
-    sa_og = dopuni_og_slike(bez, rok_ukupno=float("inf"))
+    odbijeni: set[str] = set()
+    sa_og = dopuni_og_slike(bez, rok_ukupno=float("inf"), odbijeni=odbijeni)
 
     with SesijaLokalna() as s:
         for r in bez:
@@ -509,7 +558,8 @@ def dopuni_slike_postojecih() -> str:
                 s.execute(update(Vijest).where(Vijest.id == r["id"]).values(slika_url=r["slika_url"]))
         s.commit()
     return (f"slike: vijesti bez slike {len(bez)}, dodato iz RSS-a {sa_rss}, sa stranice članka (og:image) {sa_og}, "
-            f"i dalje bez slike {len(bez) - sa_rss - sa_og}")
+            f"i dalje bez slike {len(bez) - sa_rss - sa_og}"
+            + (f"; odbili zahtjeve (403/429): {', '.join(sorted(odbijeni))}" if odbijeni else ""))
 
 
 def osvjezi_vijesti() -> str:
@@ -554,7 +604,8 @@ def osvjezi_vijesti() -> str:
 
         # Slika: iz RSS-a (već u redovima), a za ostale vijesti izvora sa slikama og:image sa stranice članka
         sa_rss = sum(1 for r in za_upis if r["slika_url"])
-        sa_og = dopuni_og_slike([r for r in za_upis if r["izvor"] in sa_slikama])
+        odbijeni: set[str] = set()  # izvori koji su odbili zahtjev (403/429): do kraja ovog osvježavanja bez og:image
+        sa_og = dopuni_og_slike([r for r in za_upis if r["izvor"] in sa_slikama], odbijeni=odbijeni)
 
         with SesijaLokalna() as s:
             if za_upis:
@@ -566,10 +617,18 @@ def osvjezi_vijesti() -> str:
             s.commit()
             ukupno = s.scalar(select(func.count()).select_from(Vijest))
 
+        # Ponovni pokušaj za ranije vijesti bez slike (posle upisa novih, koje su upravo pokušane)
+        try:
+            ponovljeno = ponovi_slike(sada, sa_slikama, odbijeni)
+        except Exception:
+            log.exception("Ponovni pokušaj slika nije uspio")
+            ponovljeno = 0
+
+        odbili = f" (odbili zahtjeve: {', '.join(sorted(odbijeni))})" if odbijeni else ""
         izvjestaj = (f"vijesti: {uspjelih}/{len(izvori)} izvora, novih {sum(novih.values())} "
                      f"({', '.join(f'{k} {v}' for k, v in novih.items() if v) or '-'}), ukupno {ukupno}"
                      f"{f', uklonjeno ranijih koje nisu vijesti {preskocenih}' if preskocenih else ''}; "
-                     f"slike: iz RSS-a {sa_rss}, sa stranice članka {sa_og}; "
+                     f"slike: iz RSS-a {sa_rss}, sa stranice članka {sa_og}, ponovni pokušaj {ponovljeno}{odbili}; "
                      f"greške ({len(greske)}): {'; '.join(greske) or '-'}; "
                      f"trajanje {(sada_utc() - sada).total_seconds():.0f} s")
         _zabiljezi(VIJESTI, uspjeh=sada if uspjelih else None, poruka=izvjestaj)

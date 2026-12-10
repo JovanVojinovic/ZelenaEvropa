@@ -10,7 +10,7 @@
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
-| Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike) |
+| Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike; ponovni pokušaj za vijesti bez slike iz posljednja 24 h) |
 | Zagonetka „Pogodi državu" | nije urađeno | skup država je 41 (sa Turskom); redosljed još ne postoji |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
@@ -1222,6 +1222,7 @@
 - Ograničenja i poznati problemi:
   - **Privatnost:** pregledač korisnika učitava sliku direktno sa sajta izvora, pa taj sajt vidi korisnikovu IP adresu i vrijeme posjete (kao kod svake slike sa drugog sajta). Adresu naše stranice ne šaljemo (`no-referrer`), a kolačiće ne postavljamo mi.
   - Starije Euractiv vijesti (koje više nisu u feedu) ostaju bez slike: Euractiv odbija automatske zahtjeve za stranice članaka (HTTP 403), a sliku daje samo u RSS-u.
+  - *(Riješeno istog dana, vidi „Slike uz vijesti: ponovni pokušaj")* Vijest sačuvana bez slike zbog privremene greške sajta više se nije pokušavala.
   - Sajt izvora može kasnije obrisati ili zamijeniti sliku. Tada se okvir sakrije (`onError`), a kartica ostaje bez slike.
   - Slike su originalne veličine sa sajta izvora (često 100–400 KB, ponekad i više). Na telefonu se učitavaju samo one blizu ekrana (`lazy`).
   - Ponekad je `og:image` opšta fotografija (npr. ista slika policije na Vijestima uz više vijesti). Kad se ponovi 3 puta, sakrije se; do tada se prikazuje.
@@ -1230,3 +1231,35 @@
   - Zašto ne kopiramo slike: autorska prava pripadaju izdavaču i fotografu, a pravilo 5 kaže da aplikacija ne piše fajlove na disk. Čuvamo samo adresu, a pregledač učitava sliku sa sajta izvora, uz „Foto: izvor" i link na članak.
   - Zašto `og:image`: to je slika koju je sajt sam objavio baš za pregled linka (Facebook, Viber), pa je izvor želi u pregledu. Iz stranice čitamo samo `<head>`, ne tekst članka.
   - Zašto Komisija i Agencija nemaju sliku: njihov `og:image` je uvijek logo, pa bi sve vijesti imale isti logo. Isključeni su kolonom `slike = ne` u `data/rss_izvori.csv`, a za ostale izvore adresa koja se javi u 3 ili više vijesti se tretira kao logo i ne prikazuje.
+
+## Slike uz vijesti: ponovni pokušaj – urađeno (2026-12-10)
+- Šta radi: dvije vijesti Balkan Green Energy News-a ostale su bez slike, iako njihove stranice imaju `og:image`. Sajt je bio spor (duže od 5 s) baš kad su vijesti preuzete, a vijest bez slike se više nikad nije pokušavala. Sada:
+  1. **Ponovni pokušaj:** pri svakom osvježavanju vijesti (na 3 h) ponovo se traži `og:image` za vijesti bez slike, ali samo:
+     - za izvore sa `slike = da`;
+     - za vijesti preuzete u posljednja 24 h, ali ne u tom istom osvježavanju (njih je upravo pokušalo prvo preuzimanje);
+     - najviše 20 po osvježavanju, najnovije prve.
+
+     Isti rok od 5 s po stranici, najviše 4 stranice istovremeno.
+  2. **Sajt koji nas odbija:** ako stranica članka vrati **HTTP 403** (zabranjeno) ili **429** (previše zahtjeva), `og_slika` baca `Odbijeno`. Taj izvor se upisuje u skup `odbijeni`, a stranice ostalih vijesti tog izvora se do sljedećeg osvježavanja ne otvaraju. Skup je zajednički za prvo preuzimanje i ponovni pokušaj u istom osvježavanju. Ne pravimo poseban spisak u CSV-u (sajt se sam „prijavi" sa 403/429 i sljedeći put se opet proba) i ne zaobilazimo blokadu: isti pošten User-Agent, bez ponavljanja.
+- Glavni fajlovi: `backend/app/preuzimanje/slike.py` (`Odbijeno`, `ODBIJANJE`), `backend/app/osvjezavanje.py` (`dopuni_og_slike` sa skupom `odbijeni`, nova `ponovi_slike`, `PONOVI_SLIKE_ZA`, `PONOVI_SLIKE_NAJVISE`, poziv u `osvjezi_vijesti` i u skripti za dopunu), `backend/testovi/test_vijesti_slike.py`.
+- Endpointi: bez promjena. Izvještaj osvježavanja (`/api/osvjezi`, log) sada piše i „ponovni pokušaj N" i koji su izvori odbili zahtjeve.
+- Odluke i zašto:
+  - **24 h i 20 vijesti:** privremena greška sajta (sporost, kratak prekid) obično prođe za nekoliko sati, pa 24 h daje ~8 pokušaja. Vijest koja ni tada ne dobije sliku najvjerovatnije je nema, pa je dalje ne pokušavamo. Ograničenje od 20 drži broj zahtjeva ka sajtovima malim i kad mnogo vijesti ostane bez slike.
+  - **Vijesti iz istog osvježavanja se ne pokušavaju dvaput** (`preuzeto < sada`), da ne otvaramo istu stranicu dvaput u nekoliko sekundi.
+  - **403/429 po izvoru, ne po vijesti:** ako sajt odbije jednu stranicu, odbiće i ostale, pa bi svaki novi zahtjev bio uzaludan i nepristojan prema sajtu. Zbog paralelnog rada mogu proći najviše 4 zahtjeva (one koji su već započeti) prije nego što se izvor preskoči.
+  - Greška u ponovnom pokušaju se loguje i ne ruši osvježavanje vijesti (pravilo 9).
+- Ograničenja i poznati problemi: vijest koja je starija od 24 h i nema sliku ostaje bez nje (može se ručno pokrenuti `skripte\dopuni_slike_vijesti.py`, koja nema ograničenje od 24 h). Euractiv i dalje odbija stranice članaka (403), pa njegove stare vijesti ostaju bez slike. Nove dobijaju sliku iz RSS-a.
+- Provjera (10. 12. 2026):
+  - 8 novih testova u `test_vijesti_slike.py`:
+    - 403 i 429 bacaju `Odbijeno` (404 i dalje samo vrati None);
+    - posle 403 ostale vijesti tog izvora se ne otvaraju, a drugi izvor radi;
+    - isti skup važi i za sljedeći poziv;
+    - paralelno se otvori najviše 4 stranice;
+    - vijest bez slike iz posljednja 24 h dobija sliku; starija vijest, vijest izvora sa `slike = ne`, vijest koja već ima sliku i vijest iz istog osvježavanja se ne diraju;
+    - najviše 20 (od 25) najnovijih;
+    - izvor koji je odbio se preskače;
+    - neuspio zahtjev ostavlja vijest bez slike.
+  - Ukupno 362 testa prolaze, frontend build bez grešaka (frontend nije mijenjan).
+  - Pravo osvježavanje lokalno: „ponovni pokušaj 1" (jedna ranija vijest dobila sliku), 6 s. Skripta za dopunu: Balkan Green Energy News dobio i drugu sliku. Kod Euractiv-a posle prvog 403 piše „Euractiv odbija zahtjeve … ostale stranice tog izvora se preskaču". Bez slike su ostale samo stare Euractiv vijesti (12) i, namjerno, Komisija i Agencija.
+- Za odbranu:
+  - Zašto posle 403 ili 429 prestajemo da otvaramo stranice tog izvora, umjesto da probamo sa drugim User-Agent-om: sajt je jasno rekao da ne želi automatske zahtjeve (403) ili da usporimo (429). Zaobilaženje bi bilo nepošteno prema sajtu i moglo bi dovesti do blokade i RSS-a, od kog zavise vijesti. Slika nije bitna koliko sama vijest, pa je tada jednostavno nema.

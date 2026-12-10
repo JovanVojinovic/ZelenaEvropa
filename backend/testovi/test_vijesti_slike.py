@@ -146,15 +146,23 @@ def test_og_slika_neuspio_zahtjev_vraca_none(monkeypatch, greska):
 
 
 def test_og_slika_http_greska_i_tip_koji_nije_html(monkeypatch):
-    monkeypatch.setattr(slike.requests, "get", lambda *a, **k: LazniOdgovor(status=403))
+    monkeypatch.setattr(slike.requests, "get", lambda *a, **k: LazniOdgovor(status=404))
     assert slike.og_slika("https://izvor.me/1") is None
     monkeypatch.setattr(slike.requests, "get", lambda *a, **k: LazniOdgovor(tip="application/pdf", tijelo=b"%PDF"))
     assert slike.og_slika("https://izvor.me/1") is None
 
 
+@pytest.mark.parametrize("status", [403, 429])
+def test_og_slika_odbijanje_baca_odbijeno(monkeypatch, status):
+    monkeypatch.setattr(slike.requests, "get", lambda *a, **k: LazniOdgovor(status=status))
+    with pytest.raises(slike.Odbijeno):
+        slike.og_slika("https://izvor.me/1")
+
+
 def test_dopuna_og_slika_neuspjeh_ne_zaustavlja_ostale():
-    redovi = [dict(link="https://izvor.me/1", slika_url=None), dict(link="https://izvor.me/2", slika_url=None),
-              dict(link="https://izvor.me/3", slika_url="https://izvor.me/rss.jpg")]
+    redovi = [dict(link="https://izvor.me/1", izvor="A", slika_url=None),
+              dict(link="https://izvor.me/2", izvor="A", slika_url=None),
+              dict(link="https://izvor.me/3", izvor="A", slika_url="https://izvor.me/rss.jpg")]
 
     def preuzmi(link):
         if link.endswith("/1"):
@@ -166,8 +174,127 @@ def test_dopuna_og_slika_neuspjeh_ne_zaustavlja_ostale():
 
 
 def test_dopuna_posle_ukupnog_roka_ne_otvara_nove_stranice():
-    redovi = [dict(link=f"https://izvor.me/{i}", slika_url=None) for i in range(3)]
+    redovi = [dict(link=f"https://izvor.me/{i}", izvor="A", slika_url=None) for i in range(3)]
     assert o.dopuni_og_slike(redovi, preuzmi=lambda link: pytest.fail("ne smije otvarati"), rok_ukupno=-1) == 0
+
+
+def test_posle_403_ostale_vijesti_tog_izvora_se_preskacu():
+    # jedna nit, da redosljed bude predvidljiv: prva stranica izvora A vrati 403, ostale A se ne otvaraju; B radi
+    redovi = [dict(link=f"https://a.me/{i}", izvor="A", slika_url=None) for i in range(4)]
+    redovi += [dict(link=f"https://b.me/{i}", izvor="B", slika_url=None) for i in range(2)]
+    otvorene = []
+
+    def preuzmi(link):
+        otvorene.append(link)
+        if link.startswith("https://a.me/"):
+            raise slike.Odbijeno("HTTP 403")
+        return link + ".jpg"
+
+    odbijeni = set()
+    assert o.dopuni_og_slike(redovi, preuzmi=preuzmi, odbijeni=odbijeni, niti=1) == 2
+    assert odbijeni == {"A"}
+    assert otvorene == ["https://a.me/0", "https://b.me/0", "https://b.me/1"]
+    # isti skup važi i za sljedeći poziv u istom osvježavanju (ponovni pokušaj): A se više ne otvara
+    assert o.dopuni_og_slike([dict(link="https://a.me/9", izvor="A", slika_url=None)], preuzmi=preuzmi,
+                             odbijeni=odbijeni) == 0
+    assert "https://a.me/9" not in otvorene
+
+
+def test_posle_403_paralelno_najvise_onoliko_stranica_koliko_je_niti():
+    redovi = [dict(link=f"https://a.me/{i}", izvor="A", slika_url=None) for i in range(30)]
+    otvorene = []
+
+    def preuzmi(link):
+        otvorene.append(link)
+        raise slike.Odbijeno("HTTP 429")
+
+    o.dopuni_og_slike(redovi, preuzmi=preuzmi)
+    assert 1 <= len(otvorene) <= o.NAJVISE_NITI_SLIKE  # samo one koje su već bile započete
+
+
+# ---------- ponovni pokušaj (vijesti već u bazi) ----------
+
+@pytest.fixture
+def baza(monkeypatch):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Baza.metadata.create_all(engine)
+    Sesija = sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(o, "SesijaLokalna", Sesija)
+    return Sesija
+
+
+def dodaj_vijest(Sesija, vid, izvor, preuzeto_prije, slika=None):
+    t = SADA - preuzeto_prije
+    with Sesija() as s:
+        s.add(Vijest(id=vid, link=f"https://izvor.me/{vid}", naslov=f"Vijest {vid}", naslov_kljuc=f"vijest {vid}",
+                     opis="", slika_url=slika, izvor=izvor, jezik="cnr", objavljeno=t, preuzeto=t))
+        s.commit()
+
+
+def slike_u_bazi(Sesija):
+    with Sesija() as s:
+        return {v.id: v.slika_url for v in s.query(Vijest)}
+
+
+def og_za_test(link):
+    return link + "/og.jpg"
+
+
+def test_ponovni_pokusaj_daje_sliku_samo_novijim_od_24_h_i_izvorima_sa_slikama(baza):
+    dodaj_vijest(baza, 1, "Sa slikama", timedelta(hours=3))  # bez slike, iz posljednja 24 h: dobija sliku
+    dodaj_vijest(baza, 2, "Sa slikama", timedelta(hours=30))  # starija od 24 h: ne dira se
+    dodaj_vijest(baza, 3, "Bez slika", timedelta(hours=3))  # izvor sa slike = ne: ne dira se
+    dodaj_vijest(baza, 4, "Sa slikama", timedelta(hours=3), slika="https://izvor.me/rss.jpg")  # već ima sliku
+    dodaj_vijest(baza, 5, "Sa slikama", timedelta(0))  # preuzeta u ovom osvježavanju (upravo pokušana): ne dira se
+    otvorene = []
+
+    def preuzmi(link):
+        otvorene.append(link)
+        return og_za_test(link)
+
+    assert o.ponovi_slike(SADA, {"Sa slikama"}, preuzmi=preuzmi) == 1
+    assert otvorene == ["https://izvor.me/1"]
+    assert slike_u_bazi(baza) == {1: "https://izvor.me/1/og.jpg", 2: None, 3: None,
+                                  4: "https://izvor.me/rss.jpg", 5: None}
+
+
+def test_ponovni_pokusaj_najvise_20_najnovijih(baza):
+    for i in range(1, 26):
+        dodaj_vijest(baza, i, "Sa slikama", timedelta(minutes=10 * i))  # 1 je najnovija
+    otvorene = []
+
+    def preuzmi(link):
+        otvorene.append(link)
+        return og_za_test(link)
+
+    assert o.ponovi_slike(SADA, {"Sa slikama"}, preuzmi=preuzmi) == o.PONOVI_SLIKE_NAJVISE == 20
+    assert sorted(otvorene) == sorted(f"https://izvor.me/{i}" for i in range(1, 21))
+    stanje = slike_u_bazi(baza)
+    assert all(stanje[i] for i in range(1, 21)) and not any(stanje[i] for i in range(21, 26))
+
+
+def test_ponovni_pokusaj_preskace_izvor_koji_je_odbio_zahtjev(baza):
+    dodaj_vijest(baza, 1, "Odbija", timedelta(hours=1))
+    dodaj_vijest(baza, 2, "Radi", timedelta(hours=1))
+    odbijeni = {"Odbija"}  # odbio je zahtjev u prvom preuzimanju istog osvježavanja
+    otvorene = []
+
+    def preuzmi(link):
+        otvorene.append(link)
+        return og_za_test(link)
+
+    assert o.ponovi_slike(SADA, {"Odbija", "Radi"}, odbijeni, preuzmi=preuzmi) == 1
+    assert otvorene == ["https://izvor.me/2"]
+
+
+def test_ponovni_pokusaj_neuspio_zahtjev_ostavlja_vijest_bez_slike(baza):
+    dodaj_vijest(baza, 1, "Sa slikama", timedelta(hours=1))
+
+    def pada(link):
+        raise requests.Timeout("probna greška")
+
+    assert o.ponovi_slike(SADA, {"Sa slikama"}, preuzmi=pada) == 0
+    assert slike_u_bazi(baza) == {1: None}
 
 
 # ---------- logo koji se ponavlja ----------
