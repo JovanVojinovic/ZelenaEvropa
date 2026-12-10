@@ -48,6 +48,14 @@ test('Island: traka sa karticama se ne prikazuje ni dok se podaci učitavaju (be
   assert.equal(prikaziKartice(crnaGora, { struja: { ima_podatke: true } }), true)
 })
 
+test('stari backend bez polja ima_struju_uzivo: traka se prikazuje sa „…" i odlučuju podaci o struji', () => {
+  // dok Render osvježava backend, novi frontend može dobiti državu bez tog polja
+  const islandBezPolja = { iso3: 'ISL', naziv: 'Island', status: 'van_eu' }
+  assert.equal(prikaziKartice(islandBezPolja, null), true)
+  assert.equal(prikaziKartice(islandBezPolja, { struja: { ima_podatke: false } }), false)
+  assert.equal(prikaziKartice({ iso3: 'MNE' }, { struja: { ima_podatke: true } }), true)
+})
+
 test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa „Obriši moje podatke"', () => {
   assert.equal(lokalno.procitajKarticuMojDan(), null)
   lokalno.sacuvajMjesto({ drzava: 'ISL', grad: 'Rejkjavik' })
