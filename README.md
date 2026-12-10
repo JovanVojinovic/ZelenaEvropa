@@ -112,6 +112,14 @@ python skripte\prenesi_zive_na_neon.py
 
 Posle toga server na Renderu samo dopunjava sate koji fale (jednom na sat i kad stigne zahtjev, a podaci su stariji od 1 sata).
 
+Slike za vijesti koje su u bazi od ranije (jednom, **posle** deploy-a koji je uveo slike; nove vijesti dobijaju sliku same). Skripta doda kolonu `vijesti.slika_url` ako je nema, upiše ručne tabele iz `data/` i za svaku vijest bez slike potraži sliku u RSS-u ili `og:image` na stranici članka. Traje oko pola minuta i može se pokrenuti više puta:
+
+```powershell
+cd backend
+python skripte\dopuni_slike_vijesti.py --neon   # Neon
+python skripte\dopuni_slike_vijesti.py          # lokalna baza
+```
+
 Promjenljive na Render-u:
 
 | Servis | Promjenljiva | Vrijednost |

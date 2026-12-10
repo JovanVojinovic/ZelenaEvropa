@@ -65,9 +65,10 @@ def ucitaj_aqi_savjete_iz_csv() -> list[dict]:
 
 
 def ucitaj_rss_izvore_iz_csv() -> list[dict]:
-    """RSS izvori vijesti; kolona napomena je samo za tim (ne ide u bazu)."""
+    """RSS izvori vijesti; kolona napomena je samo za tim (ne ide u bazu). slike: da/ne (prikaz slike uz vijest)."""
     return [dict(naziv=r["naziv"], url=r["url"], sajt=r["sajt"], jezik=r["jezik"],
-                 drzava_izvora=r["drzava_izvora"].strip() or None, opsti=_da(r["opsti"]), redosljed=i)
+                 drzava_izvora=r["drzava_izvora"].strip() or None, opsti=_da(r["opsti"]),
+                 slike=_da(r.get("slike") or "da"), redosljed=i)
             for i, r in enumerate(_procitaj("rss_izvori.csv"))]
 
 

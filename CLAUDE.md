@@ -97,7 +97,7 @@ Ako postoji stari `preuzmi_podatke.py` (iz ranijeg planiranja), iskoristi njegov
 - **Open-Meteo Air Quality:** bez ključa; `pm2_5`, `pm10`, `european_aqi`; stanje i prognoza po satima. Prikazuje se kao **„procjena modela (CAMS, ~11 km)"**, ne kao mjerenje stanice.
 - Svaki pokazatelj ima oznaku **`vece_je_bolje`** (OIE, reciklaža, šume: da; CO₂, ugalj, otpad, PM2.5: ne).
 - **Ručne tabele** (`ciljevi.csv`, `uredjaji.csv`, `aqi_savjeti.csv`, `emisioni_faktori.csv`, `gradovi.csv`): svaka vrijednost ima izvor. **Ne izmišljaj brojeve.** Ako vrijednost nije poznata (npr. ciljevi za 2030. za Albaniju, BiH, Kosovo, Moldaviju, Gruziju), ostavi je praznu, aplikacija to prikaže kao „nema podatka", i upiši u `docs/napredak.md` pod „Tim mora dopuniti".
-- **Vijesti:** samo naslov, kratak opis iz RSS-a, link, izvor i datum. Nikad cijeli tekst članka.
+- **Vijesti:** Kod vijesti se prikazuju naslov, kratak opis, slika za pregled linka koju objavljuje izvor (učitava se direktno sa sajta izvora, ne kopira se, uz oznaku „Foto: izvor“) i link ka originalnom članku. Uz to izvor i datum. Nikad cijeli tekst članka. U bazi se čuva samo adresa slike (`slika_url`, samo `https://`), nikad sama slika.
 
 ## Prikaz
 

@@ -11,7 +11,7 @@ import html
 import re
 import unicodedata
 from datetime import datetime, timedelta
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import lxml.html
 
@@ -89,6 +89,44 @@ def datum_objave(objavljeno: datetime | None, sada: datetime) -> datetime:
     return objavljeno
 
 
+# ---------- Slika za pregled linka ----------
+
+# Ista adresa slike u ovoliko ili više vijesti = logo ili opšta slika sajta, ne fotografija vijesti
+PRAG_LOGOA = 3
+NAJDUZA_ADRESA_SLIKE = 1000
+
+
+def adresa_slike(adresa: str | None, osnova: str) -> str | None:
+    """Adresa slike iz RSS-a ili og:image -> puna https:// adresa, ili None.
+
+    Relativna adresa („/slike/a.jpg", „//cdn.x/a.jpg") pretvara se u punu prema adresi članka (`osnova`).
+    Sve što na kraju nije https:// (http://, data:, javascript:...) se odbacuje: pregledač bi http sliku
+    na https stranici blokirao ili upozorio.
+    """
+    if not adresa:
+        return None
+    adresa = html.unescape(adresa).strip()
+    if not adresa or any(z.isspace() for z in adresa):
+        return None
+    try:
+        puna = urljoin(osnova, adresa)
+        dijelovi = urlsplit(puna)
+    except ValueError:
+        return None
+    if dijelovi.scheme.lower() != "https" or not dijelovi.netloc or len(puna) > NAJDUZA_ADRESA_SLIKE:
+        return None
+    return puna
+
+
+def ponovljene_slike(adrese) -> set[str]:
+    """Adrese slika koje se javljaju u PRAG_LOGOA ili više vijesti (logo sajta, opšta slika), za skrivanje."""
+    brojevi: dict[str, int] = {}
+    for a in adrese:
+        if a:
+            brojevi[a] = brojevi.get(a, 0) + 1
+    return {a for a, n in brojevi.items() if n >= PRAG_LOGOA}
+
+
 # ---------- Pretraga izraza ----------
 
 def _priprema_teksta(tekst: str) -> str:
@@ -143,8 +181,11 @@ def sadrzi(obrazac_teme: re.Pattern | None, tekst: str) -> bool:
 
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
                  poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
-                 obrazac_presk: re.Pattern | None = None) -> list[dict]:
+                 obrazac_presk: re.Pattern | None = None, slike: bool = True) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
+
+    `slika_url` je slika iz RSS-a (samo https://) ako izvor ima slike (`slike`); inače None. Vijesti bez
+    slike iz RSS-a dobijaju kasnije og:image sa stranice članka (app/osvjezavanje.py).
 
     Preskače se: naslov koji je samo datum, naslov koji nije vijest (javni poziv, tender, čestitka, oglas
     za posao: `obrazac_presk`), vijest starija od 60 dana, vijest iz opšteg izvora koja ne
@@ -174,8 +215,9 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
             continue
         poznati_linkovi.add(link)
         poznati_kljucevi.add(kljuc)
+        slika = adresa_slike(getattr(s, "slika", None), link) if slike else None
         redovi.append(dict(link=link, naslov=naslov[:500], naslov_kljuc=kljuc, opis=opis[:NAJVISE_OPISA],
-                           izvor=izvor, jezik=jezik, objavljeno=objavljeno, preuzeto=sada))
+                           slika_url=slika, izvor=izvor, jezik=jezik, objavljeno=objavljeno, preuzeto=sada))
     return redovi
 
 

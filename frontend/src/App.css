@@ -2622,6 +2622,42 @@ select {
   padding: 18px 20px;
   min-width: 0;
 }
+/* Slika za pregled linka: na vrhu kartice, do ivica, fiksna razmjera 16:9; „Foto: izvor" preko donjeg ugla */
+.vijest-slika {
+  position: relative;
+  margin: -18px -20px 2px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 15px 15px 0 0;
+  background: var(--surface-2);
+}
+.vijest-slika a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vijest-slika img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vijest-slika figcaption {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--foto-oznaka-bg);
+  color: var(--foto-oznaka-tekst);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
 .vijest-meta {
   display: flex;
   justify-content: space-between;

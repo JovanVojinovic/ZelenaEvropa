@@ -47,7 +47,7 @@ def test_sve_drzave_po_grupama(klijent):
     assert [v["id"] for v in d["vijesti"]] == [5, 4, 3, 6, 2, 1]  # Crna Gora, Zapadni Balkan, Evropa; unutar grupe od najnovije
     assert [v["grupa"] for v in d["vijesti"]] == ["crna_gora", "crna_gora", "zapadni_balkan", "evropa", "evropa", "evropa"]
     assert d["ukupno"] == 6 and d["novih_7_dana"] == 4
-    assert d["napomena"] == "Prikazujemo samo naslov i kratak opis; cijela vijest je na sajtu izvora."
+    assert d["napomena"] == modul.NAPOMENA and "slik" in d["napomena"]
 
 
 def test_filter_po_drzavi_i_stranice(klijent):

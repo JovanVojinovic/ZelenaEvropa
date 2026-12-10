@@ -1,5 +1,6 @@
-// Prikaz vijesti: samo naslov, izvor, datum, kratak opis iz RSS-a, jezik i link ka originalu
-// (bez slika i bez punog teksta: cijela vijest je na sajtu izvora).
+// Prikaz vijesti: naslov, izvor, datum, kratak opis iz RSS-a, jezik, link ka originalu i slika za pregled
+// linka koju objavljuje izvor (učitava se direktno sa sajta izvora, ne kopira se; uz nju „Foto: izvor").
+// Bez punog teksta: cijela vijest je na sajtu izvora.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ExternalLink, Newspaper } from 'lucide-react'
@@ -34,11 +35,31 @@ function LinkVijesti({ vijest, children, className }) {
   )
 }
 
+// Slika za pregled linka: fiksna razmjera okvira (stranica se ne pomjera dok se slika učitava), učitava se tek
+// kad se približi ekranu, bez slanja adrese naše stranice sajtu izvora (no-referrer). Ako se ne učita
+// (sajt je obrisao ili blokira), cijeli okvir se sakrije i kartica izgleda kao kartica bez slike.
+// alt="" jer je naslov vijesti odmah ispod; slika je i link ka članku, ali van redosljeda tastature
+// (link sa naslovom je dovoljan za tastaturu i čitač ekrana).
+function SlikaVijesti({ vijest }) {
+  const [pala, setPala] = useState(false)
+  if (!vijest.slika_url || pala) return null
+  return (
+    <figure className="vijest-slika">
+      <a href={vijest.link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
+        <img src={vijest.slika_url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={() => setPala(true)} />
+      </a>
+      <figcaption>Foto: {vijest.izvor}</figcaption>
+    </figure>
+  )
+}
+
 // Kartica na stranici „Vijesti"; `nazivi` (iso3 -> naziv) se daje kad treba prikazati države
 export function KarticaVijesti({ vijest, nazivi }) {
   const drzave = nazivi ? vijest.drzave.map((k) => nazivi[k] ?? k).join(', ') : ''
   return (
     <article className="kartica vijest-kartica">
+      <SlikaVijesti key={vijest.slika_url} vijest={vijest} />
       <div className="vijest-meta">
         <span>
           <b>{vijest.izvor}</b>

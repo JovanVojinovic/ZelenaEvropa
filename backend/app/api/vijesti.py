@@ -16,12 +16,29 @@ from app.vrijeme import sada_utc, utc
 
 ruter = APIRouter(prefix="/api", tags=["vijesti"])
 
-NAPOMENA = "Prikazujemo samo naslov i kratak opis; cijela vijest je na sajtu izvora."
+NAPOMENA = ("Prikazujemo samo naslov, kratak opis i sliku za pregled linka koju objavljuje izvor (učitava se sa "
+            "sajta izvora); cijela vijest je na sajtu izvora.")
 
 
-def vijest_odgovor(v: Vijest, drzave: list[str], zapadni_balkan: set[str]) -> VijestOdgovor:
-    return VijestOdgovor(id=v.id, naslov=v.naslov, opis=skrati(v.opis), link=v.link, izvor=v.izvor, jezik=v.jezik,
-                         objavljeno=utc(v.objavljeno), drzave=drzave,
+class SkriveneSlike:
+    """Koje slike se ne prikazuju: slike izvora bez slika (kolona `slike` u data/rss_izvori.csv) i adrese
+    koje se ponavljaju u PRAG_LOGOA ili više vijesti (logo ili opšta slika sajta, ne fotografija vijesti)."""
+
+    def __init__(self, sesija: Session):
+        self.izvori_bez = set(sesija.scalars(select(RssIzvor.naziv).where(RssIzvor.slike.is_(False))))
+        self.ponovljene = set(sesija.scalars(
+            select(Vijest.slika_url).where(Vijest.slika_url.is_not(None))
+            .group_by(Vijest.slika_url).having(func.count() >= sv.PRAG_LOGOA)))
+
+    def slika(self, v: Vijest) -> str | None:
+        if not v.slika_url or v.izvor in self.izvori_bez or v.slika_url in self.ponovljene:
+            return None
+        return v.slika_url
+
+
+def vijest_odgovor(v: Vijest, drzave: list[str], zapadni_balkan: set[str], skrivene: SkriveneSlike) -> VijestOdgovor:
+    return VijestOdgovor(id=v.id, naslov=v.naslov, opis=skrati(v.opis), link=v.link, slika_url=skrivene.slika(v),
+                         izvor=v.izvor, jezik=v.jezik, objavljeno=utc(v.objavljeno), drzave=drzave,
                          grupa=sv.grupa_vijesti(drzave, zapadni_balkan))
 
 
@@ -44,7 +61,10 @@ def drzave_po_vijesti(sesija: Session, ids: list[int]) -> dict[int, list[str]]:
     response_model=VijestiOdgovor,
     summary="Vijesti o Zelenoj agendi",
     description="Vijesti iz RSS izvora (data/rss_izvori.csv) iz posljednjih 60 dana. Samo naslov, kratak opis "
-                "(~200 znakova), link ka originalu, izvor, jezik i datum.\n\n"
+                "(~200 znakova), adresa slike za pregled linka (`slika_url`), link ka originalu, izvor, jezik i datum.\n\n"
+                "`slika_url` je slika iz RSS-a ili og:image sa stranice članka (samo https://). Prazna je za izvore "
+                "bez slika (logo umjesto fotografije) i za adresu koja se ponavlja u 3 ili više vijesti (logo sajta). "
+                "Slika se ne kopira: pregledač je učitava direktno sa sajta izvora.\n\n"
                 "- Bez `drzava` (sve države): redosljed Crna Gora → ostatak Zapadnog Balkana → ostala Evropa, unutar "
                 "grupe od najnovije (polje `grupa`).\n"
                 "- Sa `drzava`: samo vijesti koje pominju tu državu (ključne riječi iz data/vijesti_kljucne_rijeci.csv), "
@@ -75,9 +95,10 @@ def lista_vijesti(drzava: str | None = Query(None, description="ISO3 kod države
         novih = sum(1 for v in sve if utc(v.objavljeno) >= prije_7_dana)
         stranica = sve[offset:offset + limit]
 
+    skrivene = SkriveneSlike(sesija)
     return VijestiOdgovor(
         drzava=d.iso3 if d else None, naziv_drzave=d.naziv if d else None,
-        vijesti=[vijest_odgovor(v, po_vijesti[v.id], zapadni_balkan) for v in stranica],
+        vijesti=[vijest_odgovor(v, po_vijesti[v.id], zapadni_balkan, skrivene) for v in stranica],
         ukupno=ukupno, novih_7_dana=novih, azurirano=azurirano_vijesti(sesija), napomena=NAPOMENA)
 
 

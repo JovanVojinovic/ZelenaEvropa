@@ -2,7 +2,8 @@
 
 export const LOKAL = 'sr-Latn-ME'
 
-export const NAPOMENA_VIJESTI = 'Prikazujemo samo naslov i kratak opis; cijela vijest je na sajtu izvora.'
+export const NAPOMENA_VIJESTI =
+  'Prikazujemo samo naslov, kratak opis i sliku za pregled linka koju objavljuje izvor (učitava se sa sajta izvora); cijela vijest je na sajtu izvora.'
 
 // „1 nova vijest", „3 nove vijesti", „5 novih vijesti" (11–14 uvijek „novih")
 export function brojNovihVijesti(n) {

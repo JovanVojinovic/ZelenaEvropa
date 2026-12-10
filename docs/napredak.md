@@ -10,7 +10,7 @@
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
-| Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan" |
+| Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike) |
 | Zagonetka „Pogodi državu" | nije urađeno | skup država je 41 (sa Turskom); redosljed još ne postoji |
 | Lekcije (5) | nije urađeno | |
 | Kviz | odloženo | tim na kraju projekta odlučuje da li ostaje; stavka u meniju vodi na „uskoro" |
@@ -755,7 +755,7 @@
 - Za odbranu (2–3 stvari):
   - Tok vijesti: APScheduler (na 3 h) → `osvjezi_vijesti()` → RSS (feedparser) → čišćenje i skraćivanje → duplikati → baza → označavanje po državi → `GET /api/vijesti` čita samo iz baze. Korisnik nikad ne čeka RSS izvor.
   - Zašto „cijele riječi" i izuzeci: „Georgia" je i američka savezna država, „Austria" je dio „Australia", „malta" je i građevinski materijal. Primjeri su u testovima.
-  - Zašto samo naslov i kratak opis: autorska prava izvora; cijela vijest ostaje na sajtu izvora, a mi samo upućujemo na nju (link, izvor, datum).
+  - Zašto samo naslov i kratak opis: autorska prava izvora; cijela vijest ostaje na sajtu izvora, a mi samo upućujemo na nju (link, izvor, datum). *(Izmijenjeno 10. 12. 2026: dodata je i slika za pregled linka, koja se ne kopira; vidi unos „Slike uz vijesti".)*
 
 ## Izmjene dizajna, D1: boje i font – urađeno (2026-12-09)
 - Šta radi:
@@ -1195,3 +1195,38 @@
 - Provjera (10. 12. 2026, lokalno): novi test (ponoć–ponoć → „sličan cijeli dan"; od tekućeg sata do ponoći → „sličan do kraja dana"; 15–24 h kad je 9 h i 00–09 h → sa satima). U Chrome-u bez ekrana, Island na 1536 i 375 px: napomena u jednom redu (visoka 48 px, na telefonu 53 px), ⓘ (32×32, zona za klik 44×44) otvara prozorčić sa izvorom i fokus ide u njega; Vazduh: „Vazduh je sličan do kraja dana (indeks oko 29)."; bez bočnog skrola, konzola bez grešaka. 51 frontend test prolazi, build bez grešaka.
 - Ograničenja i poznati problemi: tekst „sličan cijeli dan" na hostingu se vidi samo u satu posle ponoći (tada period počinje u 00 h); ostatak dana isti slučaj piše „sličan do kraja dana".
 - Za odbranu: zašto je „najbolji vazduh danas" za ostatak dana, a ne za cijeli dan (prošli sati korisniku ne koriste), i zašto se zato razlikuju „cijeli dan" i „do kraja dana".
+
+## Slike uz vijesti – urađeno (2026-12-10)
+- Šta radi: kartica na stranici „Vijesti" ima na vrhu sliku za pregled linka koju objavljuje izvor, a preko donjeg desnog ugla oznaku „Foto: <izvor>". Slika je i link ka članku. Pregledač je učitava **direktno sa sajta izvora**: mi je ne preuzimamo i ne kopiramo, u bazi je samo njena adresa. Vijest bez slike ima istu karticu kao ranije. Kratki redovi u panelu države nemaju sliku (tamo nema mjesta).
+- Odakle je slika (redom):
+  1. **Iz RSS-a**, ako je feed ima: `media:content`, `media:thumbnail`, `enclosure` tipa `image/*`, pa prva `<img>` u opisu ili sadržaju. Emodži, brojači i slike manje od 100 px se preskaču. Ovako dolaze slike sa Euractiv-a, EEA, Vijesti i (dijelom) Green Home-a.
+  2. **`og:image` sa stranice članka**, za vijesti bez slike u RSS-u (Balkan Green Energy News, Ozon, ostatak Green Home-a). Čita se samo zaglavlje stranice (`<head>`, najviše 512 KB). Tekst članka se ne čita i ne čuva. Rezerva je `twitter:image`.
+- Pravila za adresu (`adresa_slike` u `backend/app/servisi/vijesti.py`):
+  - čuva se samo adresa koja počinje sa `https://`; `http://`, `data:`, `javascript:` i adrese sa razmakom se odbacuju;
+  - relativna adresa (`/slike/a.jpg`, `//cdn…/a.jpg`) pretvara se u punu prema adresi članka (posle preusmjeravanja);
+  - najviše 1000 znakova (dužina kolone).
+- Izvori bez slike: **Evropska komisija** i **Agencija za zaštitu životne sredine**. Njihov `og:image` je uvijek logo, pa bi sve njihove vijesti imale istu sliku. Određeno je kolonom `slike` (da/ne) u `data/rss_izvori.csv`; za te izvore se stranica članka ni ne otvara.
+- **Logo koji se ponavlja:** adresa slike koja se javlja u **3 ili više vijesti** (`PRAG_LOGOA`) se ne prikazuje, jer je to logo ili opšta slika sajta. Provjerava se pri svakom zahtjevu, iz baze, pa važi i za vijesti koje stignu kasnije.
+- Glavni fajlovi: `backend/app/preuzimanje/rss.py` (`slika_stavke`), `backend/app/preuzimanje/slike.py` (novo: `og_slika`, `og_iz_html`), `backend/app/servisi/vijesti.py` (`adresa_slike`, `ponovljene_slike`, `nove_vijesti`), `backend/app/osvjezavanje.py` (`dopuni_og_slike`, `dopuni_slike_postojecih`, izmijenjen `osvjezi_vijesti`), `backend/app/api/vijesti.py` (`SkriveneSlike`, polje `slika_url`), `backend/app/api/sheme.py`, `backend/app/modeli.py` (`Vijest.slika_url`, `RssIzvor.slike`), `backend/app/referentni_podaci.py`, `data/rss_izvori.csv` (kolona `slike`), `backend/skripte/dopuni_slike_vijesti.py` (novo), `backend/testovi/test_vijesti_slike.py` (novo), `frontend/src/komponente/Vijesti.jsx` (`SlikaVijesti`), `frontend/src/App.css`, `frontend/src/index.css` (`--foto-oznaka-bg`, `--foto-oznaka-tekst`), `frontend/src/lib/vijesti.js`.
+- Endpointi: `GET /api/vijesti` ima novo polje `slika_url` (može biti `null`); napomena u odgovoru pominje sliku. Drugih promjena nema.
+- Baza (migracija): nove kolone `vijesti.slika_url` (VARCHAR(1000), može biti prazna) i `rss_izvori.slike` (BOOLEAN, prazno = da). Dodaje ih postojeća funkcija `dodaj_nove_kolone()` (`ALTER TABLE … ADD COLUMN`, ista naredba za SQLite i Postgres) pri pokretanju backenda i u skripti za dopunu.
+- Dopuna postojećih vijesti: `python skripte\dopuni_slike_vijesti.py` (lokalno) ili `… --neon` (Neon, sa računara tima, **posle deploy-a**; vidi README, „Hosting"). Prvo uzme slike iz RSS-a za vijesti koje su još u feedu, pa `og:image` za ostale. Može se pokrenuti više puta.
+  - Lokalno (10. 12. 2026): Balkan Green Energy News 13/14 i 11/12 (srpski), EEA 15/15, Euractiv 19/31, Vijesti 4/4, Green Home 10/10, Ozon 6/6; Komisija 0/5 i Agencija 0/5 (namjerno). Nijedna adresa se ne ponavlja 3 puta. Trajanje ~30 s.
+- Odluke i zašto:
+  - **Ne kopiramo slike** (autorska prava, i pravilo 5: aplikacija ne piše fajlove na disk). Prikazujemo ih sa sajta izvora, uz oznaku „Foto: izvor" i link na članak, kao pregled linka na društvenim mrežama.
+  - **`og:image`** zato što je to slika koju je sajt sam izabrao i objavio baš za pregled linka. Ne biramo mi nasumičnu sliku iz teksta.
+  - **Preuzimanje samo u osvježavanju** (pravilo 3): `GET /api/vijesti` čita adresu iz baze, korisnik nikad ne čeka sajt izvora.
+  - **Ograničenja zahtjeva ka sajtovima:** najviše 4 stranice istovremeno (`NAJVISE_NITI_SLIKE`), rok 5 s po stranici (cijeli zahtjev), a posle 90 s ukupno se nove stranice više ne otvaraju. Neuspio zahtjev (timeout, 403, nije HTML, nema `og:image`) = vijest se svejedno sačuva, bez slike (pravilo 9). Stranica se otvara samo za **nove** vijesti, pa redovno osvježavanje (na 3 h) otvara nekoliko stranica.
+  - **Na frontendu:** `loading="lazy"` (slika se učitava tek kad se približi ekranu), `referrerPolicy="no-referrer"` (sajtu izvora ne šaljemo adresu naše stranice; neki sajtovi tada blokiraju sliku), `onError` sakriva cijeli okvir (kartica izgleda kao kartica bez slike), fiksna razmjera 16:9 (stranica se ne pomjera dok se slike učitavaju), `alt=""` (naslov je odmah ispod, čitač ekrana ga ne bi čitao dvaput). Slika-link je van redosljeda tastature (`tabIndex=-1`), jer isti link već ima naslov.
+  - Oznaka „Foto: izvor" je bijela na 62 % crne (promjenljive `--foto-oznaka-*`, iste u obje teme jer leže na fotografiji). Kontrast je ≥ 6:1 i preko potpuno bijele fotografije (izračunato ručno: skripta `provjeri_boje.py` čita samo hex boje).
+- Ograničenja i poznati problemi:
+  - **Privatnost:** pregledač korisnika učitava sliku direktno sa sajta izvora, pa taj sajt vidi korisnikovu IP adresu i vrijeme posjete (kao kod svake slike sa drugog sajta). Adresu naše stranice ne šaljemo (`no-referrer`), a kolačiće ne postavljamo mi.
+  - Starije Euractiv vijesti (koje više nisu u feedu) ostaju bez slike: Euractiv odbija automatske zahtjeve za stranice članaka (HTTP 403), a sliku daje samo u RSS-u.
+  - Sajt izvora može kasnije obrisati ili zamijeniti sliku. Tada se okvir sakrije (`onError`), a kartica ostaje bez slike.
+  - Slike su originalne veličine sa sajta izvora (često 100–400 KB, ponekad i više). Na telefonu se učitavaju samo one blizu ekrana (`lazy`).
+  - Ponekad je `og:image` opšta fotografija (npr. ista slika policije na Vijestima uz više vijesti). Kad se ponovi 3 puta, sakrije se; do tada se prikazuje.
+- Provjera (10. 12. 2026): 32 nova testa u `test_vijesti_slike.py`: slika iz `media:content`, `enclosure`, opisa i sadržaja (bez emodžija i sitnih slika), feed bez slike, relativna adresa (`/a.jpg`, `a.jpg`, `//cdn…`), `http://` se odbija (i kad je članak na http-u), `data:`/`javascript:`/predugačka adresa, `og:image` sa stranice i posle preusmjeravanja, `twitter:image` kao https rezerva, neuspio zahtjev (timeout, greška veze, 403, PDF umjesto HTML-a), neuspjeh jedne stranice ne zaustavlja ostale, ukupni rok, logo koji se ponavlja i izvor bez slika (preko API-ja). Ukupno 354 testa prolaze; frontend build bez grešaka; `provjeri_boje.py` prolazi. U Chrome-u bez ekrana (1536 px, tamna tema): kartice Vijesti sa slikom i oznakom „Foto: Vijesti", kartice Agencije bez slike uredne, „Foto: Ozon". Snimak na 375 px je odsječen desno i na dijelovima koji nisu mijenjani (ograničenje Chrome-a bez ekrana), pa **uski ekran i svijetlu temu provjerava tim** na telefonu.
+- Za odbranu (2–3 stvari):
+  - Zašto ne kopiramo slike: autorska prava pripadaju izdavaču i fotografu, a pravilo 5 kaže da aplikacija ne piše fajlove na disk. Čuvamo samo adresu, a pregledač učitava sliku sa sajta izvora, uz „Foto: izvor" i link na članak.
+  - Zašto `og:image`: to je slika koju je sajt sam objavio baš za pregled linka (Facebook, Viber), pa je izvor želi u pregledu. Iz stranice čitamo samo `<head>`, ne tekst članka.
+  - Zašto Komisija i Agencija nemaju sliku: njihov `og:image` je uvijek logo, pa bi sve vijesti imale isti logo. Isključeni su kolonom `slike = ne` u `data/rss_izvori.csv`, a za ostale izvore adresa koja se javi u 3 ili više vijesti se tretira kao logo i ne prikazuje.

@@ -206,6 +206,9 @@ class RssIzvor(Baza):
     # Država izvora (npr. MNE za crnogorske portale); vijest bez pogođene države dobija nju. Prazno = regionalni/EU
     drzava_izvora: Mapped[str | None] = mapped_column(String(8), nullable=True)
     opsti: Mapped[bool] = mapped_column(Boolean)
+    # Da li se uz vijesti ovog izvora prikazuje slika (ne za izvore čija je slika uvijek logo).
+    # Može biti prazno samo zbog dodavanja kolone u postojeću tabelu; prazno = da.
+    slike: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -226,7 +229,8 @@ class VijestPreskok(Baza):
 
 
 class Vijest(Baza):
-    """Vijest iz RSS-a: samo naslov, kratak opis, link, izvor i datum (nikad cijeli tekst članka)."""
+    """Vijest iz RSS-a: naslov, kratak opis, adresa slike za pregled linka, link, izvor i datum
+    (nikad cijeli tekst članka; slika se ne kopira, čuva se samo njena adresa na sajtu izvora)."""
     __tablename__ = "vijesti"
     __table_args__ = (Index("ix_vijesti_objavljeno", "objavljeno"),)
 
@@ -236,6 +240,8 @@ class Vijest(Baza):
     # Naslov bez velikih slova, dijakritika i interpunkcije: za prepoznavanje duplikata
     naslov_kljuc: Mapped[str] = mapped_column(String(500), index=True)
     opis: Mapped[str] = mapped_column(String(1000))  # očišćen od HTML-a; prikazuje se skraćen na ~200 znakova
+    # Adresa slike (iz RSS-a ili og:image sa stranice članka), samo https://; prazno = bez slike
+    slika_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     izvor: Mapped[str] = mapped_column(String(100))  # RssIzvor.naziv
     jezik: Mapped[str] = mapped_column(String(8))
     objavljeno: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC

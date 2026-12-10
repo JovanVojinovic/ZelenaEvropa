@@ -46,7 +46,7 @@ Korisnik izabere svoju državu i **jedan grad** (čuva se u pregledaču, `localS
 - Redosljed: **Crna Gora na vrhu**, zatim ostatak Zapadnog Balkana, pa Evropa; unutar grupe po datumu.
 - Automatsko označavanje države **ključnim riječima** (npr. „Montenegro", „Pljevlja" → Crna Gora); uklanjanje duplikata po linku.
 - Prikaz: stranica sa **filterom po državi**, posljednje 3 vijesti u panelu države, link u „Moj dan".
-- Samo **naslov, kratak opis iz RSS-a i link** ka originalu (autorska prava).
+- Kod vijesti se prikazuju naslov, kratak opis, slika za pregled linka koju objavljuje izvor (učitava se direktno sa sajta izvora, ne kopira se, uz oznaku „Foto: izvor“) i link ka originalnom članku. *(Izmijenjeno 10. 12. 2026; ranije: samo naslov, kratak opis iz RSS-a i link.)* Cijeli tekst članka se nikad ne preuzima ni prikazuje (autorska prava).
 - Filter po oblasti Zelene agende samo ako ostane vremena.
 
 ### 1.5 Dnevna zagonetka „Pogodi državu"

@@ -436,6 +436,8 @@ class VijestOdgovor(BaseModel):
     naslov: str
     opis: str = Field(description="Kratak opis iz RSS-a, očišćen od HTML-a i skraćen na ~200 znakova")
     link: str = Field(description="Link ka originalnom članku (cijela vijest je samo na sajtu izvora)")
+    slika_url: str | None = Field(None, description="Adresa slike za pregled linka koju objavljuje izvor (https://; "
+                                  "učitava se direktno sa sajta izvora, ne kopira se). None = bez slike")
     izvor: str
     jezik: str
     objavljeno: datetime = Field(description="Vrijeme objave (UTC)")
