@@ -1,11 +1,19 @@
+// „Moj dan" (G1): zaglavlje u jednom redu (grad i država, izbor mjesta, ⓘ), tri kartice-sažeci
+// (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine; ispod red sa vijestima.
 import { useEffect, useMemo, useState } from 'react'
-import { MapPin, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
 import { preuzmi } from '../api'
-import { BlokStruja, BlokUticnica } from '../komponente/MojDanStruja'
-import { BlokVazduh } from '../komponente/MojDanVazduh'
+import Izvori from '../komponente/Izvori'
+import KarticeMojDan from '../komponente/KarticeMojDan'
+import { NapomenaBezStruje, PanelStruja, PanelUticnica } from '../komponente/MojDanStruja'
+import { PanelVazduh } from '../komponente/MojDanVazduh'
 import Pojava from '../komponente/Pojava'
 import { RedNovihVijesti } from '../komponente/Vijesti'
-import { obrisiMojePodatke, PODRAZUMIJEVANO_MJESTO, procitajMjesto, sacuvajMjesto } from '../lib/lokalno'
+import {
+  obrisiMojePodatke, PODRAZUMIJEVANO_MJESTO, procitajKarticuMojDan, procitajMjesto, sacuvajKarticuMojDan, sacuvajMjesto,
+} from '../lib/lokalno'
+import { idKartice, idSadrzaja, pocetnaKartica, prikazanaKartica } from '../mojDanKartice'
 
 // Podaci uživo se na serveru osvježavaju jednom na sat; stranica ih ponovo učita svakih 10 minuta
 const OSVJEZI_PRIKAZ_MS = 10 * 60 * 1000
@@ -22,6 +30,7 @@ function uskladi(mjesto, liste) {
   return { drzava, grad: grad?.naziv ?? null }
 }
 
+// Izbor države i grada (desno u zaglavlju) i ⓘ sa napomenom o čuvanju podataka i brisanjem
 function IzborMjesta({ liste, izabrano, promijeni, obrisi, obrisano }) {
   const drzave = useMemo(() => {
     const saGradom = new Set(liste.gradovi.map((g) => g.iso3))
@@ -35,45 +44,48 @@ function IzborMjesta({ liste, izabrano, promijeni, obrisi, obrisano }) {
   }
 
   return (
-    <Pojava className="kartica izbor-mjesta">
-      <div className="izbor-polja">
-        <label className="polje">
-          <span>Država</span>
-          <select value={izabrano.drzava} onChange={(e) => izaberiDrzavu(e.target.value)}>
-            {drzave.map((d) => (
-              <option key={d.iso3} value={d.iso3}>{d.naziv}</option>
-            ))}
-          </select>
-        </label>
-        <label className="polje">
-          <span>Grad (za vazduh)</span>
-          <select value={izabrano.grad ?? ''} onChange={(e) => promijeni({ drzava: izabrano.drzava, grad: e.target.value })}>
-            {gradovi.map((g) => (
-              <option key={g.naziv} value={g.naziv}>{g.naziv}</option>
-            ))}
-          </select>
-        </label>
+    <div className="izbor-polja">
+      <label className="polje">
+        <span>Država</span>
+        <select value={izabrano.drzava} onChange={(e) => izaberiDrzavu(e.target.value)}>
+          {drzave.map((d) => (
+            <option key={d.iso3} value={d.iso3}>{d.naziv}</option>
+          ))}
+        </select>
+      </label>
+      <label className="polje">
+        <span>Grad</span>
+        <select value={izabrano.grad ?? ''} onChange={(e) => promijeni({ drzava: izabrano.drzava, grad: e.target.value })}>
+          {gradovi.map((g) => (
+            <option key={g.naziv} value={g.naziv}>{g.naziv}</option>
+          ))}
+        </select>
+      </label>
+      <Izvori samoIkona naslovProzora="Tvoji podaci" oznaka="O čuvanju podataka i brisanje" klasa="dugme-izvori-zaglavlje">
+        <p>Država, grad i izabrana kartica pamte se samo u ovom pregledaču (bez naloga); ništa se ne čuva na serveru.</p>
         <button type="button" className="dugme dugme-obrubljeno dugme-obrisi" onClick={obrisi}>
           <Trash2 size={16} strokeWidth={2} aria-hidden="true" /> Obriši moje podatke
         </button>
-      </div>
-      <p className="izbor-napomena" role="status">
-        {obrisano
-          ? 'Obrisano. Ovaj pregledač više ne pamti tvoju državu, grad ni temu.'
-          : 'Država, grad i tema pamte se samo u ovom pregledaču (bez naloga); ništa se ne čuva na serveru.'}
-      </p>
-    </Pojava>
+        <p className="izbor-napomena" role="status">
+          {obrisano ? 'Obrisano. Ovaj pregledač više ne pamti tvoju državu, grad, karticu ni temu.' : ''}
+        </p>
+      </Izvori>
+    </div>
   )
 }
 
-function KosturBloka({ red }) {
+function KosturPanela() {
   return (
-    <Pojava red={red} className="kartica blok-moj-dan" aria-hidden="true">
-      <div className="skeleton skeleton-naslov" />
-      <div className="skeleton skeleton-brojka" />
-      <div className="skeleton skeleton-blok" />
-      <div className="skeleton skeleton-red" />
-    </Pojava>
+    <div className="panel-md" aria-hidden="true">
+      <div className="md-kolona">
+        <div className="skeleton skeleton-naslov" />
+        <div className="skeleton skeleton-brojka" />
+        <div className="skeleton skeleton-blok" />
+      </div>
+      <div className="md-kolona">
+        <div className="skeleton skeleton-grafik" />
+      </div>
+    </div>
   )
 }
 
@@ -86,6 +98,10 @@ export default function StranicaMojDan() {
   const [odgovor, setOdgovor] = useState(null)
   const [osvjezavanje, setOsvjezavanje] = useState(0)
   const [sporo, setSporo] = useState(false)
+  // Izabrana kartica: iz linka (?kartica=), inače sačuvana u pregledaču, inače „struja"
+  const [parametri, setParametri] = useSearchParams()
+  const [sacuvanaKartica, setSacuvanaKartica] = useState(procitajKarticuMojDan)
+  const kartica = pocetnaKartica(parametri.get('kartica'), sacuvanaKartica)
 
   // Ako server spava (besplatni hosting), prvo učitavanje traje duže: posle 4 s prikaži objašnjenje (kao na mapi)
   useEffect(() => {
@@ -134,52 +150,69 @@ export default function StranicaMojDan() {
   const obrisi = () => {
     obrisiMojePodatke()
     setMjesto({ ...PODRAZUMIJEVANO_MJESTO })
+    setSacuvanaKartica(null)
     setObrisano(true)
+  }
+  // Izbor kartice: u pregledač i u link (replace: bez novog koraka u istoriji za svaki klik)
+  const izaberiKarticu = (id) => {
+    sacuvajKarticuMojDan(id)
+    setSacuvanaKartica(id)
+    const novi = new URLSearchParams(parametri)
+    novi.set('kartica', id)
+    setParametri(novi, { replace: true })
   }
 
   const tekuci = odgovor?.kljuc === kljuc ? odgovor : null
   const podaci = tekuci?.podaci
+  // Dok podaci ne stignu, pretpostavlja se da država ima struju (kartice se prikazuju sa „…")
+  const imaStruju = podaci ? podaci.struja.ima_podatke : true
+  const prikazana = prikazanaKartica(kartica, imaStruju)
+  const nazivDrzave = liste?.drzave.find((d) => d.iso3 === drzava)?.naziv
+
+  const sadrzaj = !podaci ? <KosturPanela />
+    : prikazana === 'struja' ? <PanelStruja key={`s-${podaci.drzava.iso3}`} podaci={podaci} />
+      : prikazana === 'uticnica' ? <PanelUticnica key={`u-${podaci.drzava.iso3}`} podaci={podaci} />
+        : <PanelVazduh key={`v-${podaci.grad.naziv}`} podaci={podaci} />
 
   return (
     <section className="stranica-moj-dan">
-      <Pojava className="naslov-stranice">
-        <div className="natpis">Moj dan</div>
-        <h1>Struja i vazduh u tvom gradu</h1>
-        <p className="podnaslov">
-          Koliko je struja sada čista, kada je najbolje uključiti veš-mašinu i kakav je vazduh danas.
-        </p>
+      <Pojava className="zaglavlje-moj-dan">
+        <div>
+          <div className="natpis">Moj dan</div>
+          <h1>{grad && nazivDrzave ? `${grad}, ${nazivDrzave}` : 'Moj dan'}</h1>
+        </div>
+        {liste && izabrano && (
+          <IzborMjesta liste={liste} izabrano={izabrano} promijeni={promijeni} obrisi={obrisi} obrisano={obrisano} />
+        )}
       </Pojava>
 
       {sporo && !podaci && !greskaListe && !tekuci?.greska && (
         <p className="poruka" role="status">Server se pokreće, prvo učitavanje može trajati do jednog minuta…</p>
       )}
-      {greskaListe && (
+      {(greskaListe || (!podaci && tekuci?.greska)) && (
         <div className="kartica blok-greska" role="alert">Podaci trenutno nisu dostupni. Pokušaj ponovo za nekoliko minuta.</div>
       )}
-      {liste && izabrano && (
-        <IzborMjesta liste={liste} izabrano={izabrano} promijeni={promijeni} obrisi={obrisi} obrisano={obrisano} />
+
+      {!greskaListe && !(tekuci?.greska && !podaci) && (
+        <>
+          {imaStruju
+            ? <KarticeMojDan izabrana={prikazana} naIzbor={izaberiKarticu} podaci={podaci} grad={grad} />
+            : <NapomenaBezStruje podaci={podaci} />}
+          {/* Izabrana kartica preko cijele širine; za državu bez struje samo Vazduh, bez trake sa karticama */}
+          <Pojava
+            className="kartica okvir-md"
+            role={imaStruju ? 'tabpanel' : 'region'}
+            id={imaStruju ? idSadrzaja(prikazana) : undefined}
+            aria-labelledby={imaStruju ? idKartice(prikazana) : undefined}
+            aria-label={imaStruju ? undefined : `Vazduh · ${podaci.grad.naziv}`}
+            tabIndex={imaStruju ? 0 : undefined}
+          >
+            {sadrzaj}
+          </Pojava>
+        </>
       )}
 
-      {podaci && (
-        <p className="mjesto-naslov">
-          <MapPin size={16} strokeWidth={2} aria-hidden="true" /> {podaci.grad.naziv}, {podaci.drzava.naziv}
-        </p>
-      )}
-
-      <div className="moj-dan-mreza">
-        {podaci && (
-          <>
-            <BlokStruja key={`s-${podaci.drzava.iso3}`} podaci={podaci} />
-            <BlokUticnica key={`u-${podaci.drzava.iso3}`} podaci={podaci} />
-            <BlokVazduh key={`v-${podaci.grad.naziv}`} podaci={podaci} />
-          </>
-        )}
-        {!podaci && !tekuci?.greska && [0, 1, 2].map((r) => <KosturBloka key={r} red={r} />)}
-        {podaci && <RedNovihVijesti iso3={podaci.drzava.iso3} naziv={podaci.drzava.naziv} />}
-        {!podaci && tekuci?.greska && (
-          <div className="kartica blok-greska" role="alert">Podaci trenutno nisu dostupni. Pokušaj ponovo za nekoliko minuta.</div>
-        )}
-      </div>
+      {podaci && <RedNovihVijesti iso3={podaci.drzava.iso3} naziv={podaci.drzava.naziv} />}
     </section>
   )
 }

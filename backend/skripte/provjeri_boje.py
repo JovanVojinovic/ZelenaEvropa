@@ -70,6 +70,11 @@ KONTRAST = [
     ("skala PM2.5: linija prosjeka EU preko ispune", "--text", "--skala-ispuna", 3.0),
     ("skala PM2.5: ispuna naspram prazne trake", "--skala-ispuna", "--skala-traka", 1.5),
     ("skala PM2.5: brojevi 0, 5 i 10", "--text-muted", "--surface-2", 4.5),
+    # Moj dan (G1): izabrana kartica-sažetak ima pozadinu --accent-soft
+    ("Moj dan: „bolje“ na izabranoj kartici", "--tekst-bolje", "--accent-soft", 4.5),
+    ("Moj dan: „lošije“ na izabranoj kartici", "--tekst-losije", "--accent-soft", 4.5),
+    ("Moj dan: sporedni tekst na izabranoj kartici", "--text-muted", "--accent-soft", 4.5),
+    ("Moj dan: okvir izabrane kartice", "--accent", "--bg", 3.0),
 ]
 
 

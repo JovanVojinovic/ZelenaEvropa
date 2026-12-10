@@ -1,15 +1,15 @@
-// „Moj dan": blok „Vazduh" za izabrani grad (evropski indeks EEA, PM2.5, savjet, najbolji vazduh danas)
-import { Sun, Users, Wind } from 'lucide-react'
+// „Moj dan": sadržaj kartice „Vazduh" za izabrani grad (G1: tri kolone preko cijele širine).
+// Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh danas; desno grafik po satu.
+import { Sun, Users } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
-import Pojava from './Pojava'
 import { VelikaBrojka } from './Uzivo'
 
 const JEDINICA_PM = 'µg/m³'
 
-function OznakaKategorije({ kategorija, naziv }) {
+export function OznakaKategorije({ kategorija, naziv }) {
   return (
     <span className="oznaka oznaka-aqi" style={{ '--boja-aqi': `var(${BOJE_AQI[kategorija]})` }}>
       <span className="kruzic" aria-hidden="true" /> {naziv}
@@ -17,32 +17,17 @@ function OznakaKategorije({ kategorija, naziv }) {
   )
 }
 
-function Zaglavlje({ grad }) {
-  return (
-    <div className="blok-zaglavlje">
-      <span className="blok-ikona"><Wind size={18} strokeWidth={2} aria-hidden="true" /></span>
-      <div>
-        <h2>Vazduh</h2>
-        <div className="sporedno blok-mjesto">{grad}</div>
-      </div>
-    </div>
-  )
-}
-
-export function BlokVazduh({ podaci }) {
+export function PanelVazduh({ podaci }) {
   const { vazduh, vremenska_zona: zona, azurirano, grad } = podaci
   const sada = vazduh.sada
 
   if (!vazduh.ima_podatke || !sada || sada.european_aqi === null) {
     return (
-      <Pojava red={2} className="kartica blok-moj-dan">
-        <Zaglavlje grad={grad.naziv} />
-        <div className="nema-podataka-blok">
-          <div className="nema-podatka">nema podatka</div>
-          <p className="sporedno">Podaci o vazduhu za ovaj grad trenutno nisu dostupni.</p>
-          <p className="izvor">Izvor: {vazduh.izvor}.</p>
-        </div>
-      </Pojava>
+      <div className="nema-podataka-blok">
+        <div className="nema-podatka">nema podatka</div>
+        <p className="sporedno">Podaci o vazduhu za grad {grad.naziv} trenutno nisu dostupni.</p>
+        <p className="izvor">Izvor: {vazduh.izvor}.</p>
+      </div>
     )
   }
 
@@ -66,19 +51,19 @@ export function BlokVazduh({ podaci }) {
   const linkEea = savjet?.izvor.match(/https?:\/\/[^\s)]+/)?.[0]
 
   return (
-    <Pojava red={2} className="kartica blok-moj-dan">
-      <Zaglavlje grad={`${grad.naziv} · ${podaci.drzava.naziv}`} />
-
-      <div className="glavna-brojka">
-        <div className="sporedno">Evropski indeks kvaliteta vazduha · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}</div>
-        <div className="vazduh-red">
-          <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
-          <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />
+    <div className="panel-md panel-md-vazduh">
+      <div className="md-kolona">
+        <div className="glavna-brojka">
+          <div className="sporedno">Evropski indeks kvaliteta vazduha · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}</div>
+          <div className="vazduh-red">
+            <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
+            <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />
+          </div>
         </div>
         <p className="izvor"><span className="oznaka-procjena">procjena</span>modela (CAMS, ~11 km), ne mjerenje stanice</p>
         <div className="podkartice">
           <div className="podkartica">
-            <small>PM2.5 (sitne čestice)</small>
+            <small>Sitne čestice PM2.5</small>
             <b>{formatirajBroj(sada.pm2_5, JEDINICA_PM)}</b>
           </div>
           <div className="podkartica">
@@ -86,39 +71,55 @@ export function BlokVazduh({ podaci }) {
             <b>{formatirajBroj(sada.pm10, JEDINICA_PM)}</b>
           </div>
         </div>
+
+        {/* Izvori i metode: ništa se ne briše, samo se otvara na klik */}
+        <KakoRacunamo>
+          <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
+          <p>
+            <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh danas" je najduži niz
+            uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
+          </p>
+          <p>
+            <b>Izvor:</b> {vazduh.izvor}.
+            {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
+          </p>
+        </KakoRacunamo>
       </div>
 
-      {savjet && (
-        <section className="savjet">
-          <div className="savjet-red">
-            <Users size={16} strokeWidth={2} aria-hidden="true" />
-            <div><b>Opšta populacija:</b> {savjet.opsta_populacija}</div>
-          </div>
-          <div className="savjet-red">
-            <Users size={16} strokeWidth={2} aria-hidden="true" />
-            <div>
-              <b>Osjetljive grupe:</b> {savjet.osjetljive_grupe}
-              <div className="sporedno mali-tekst">Osjetljive grupe (po EEA): {savjet.osjetljive_grupe_su}.</div>
+      <div className="md-kolona">
+        {savjet && (
+          <>
+            <div className="savjet-red savjet-kutija">
+              <Users size={16} strokeWidth={2} aria-hidden="true" />
+              <div><b>Opšta populacija:</b> {savjet.opsta_populacija}</div>
             </div>
-          </div>
+            <div className="savjet-red savjet-kutija">
+              <Users size={16} strokeWidth={2} aria-hidden="true" />
+              <div>
+                <b>Osjetljive grupe:</b> {savjet.osjetljive_grupe}
+                <div className="sporedno mali-tekst">Osjetljive grupe (po EEA): {savjet.osjetljive_grupe_su}.</div>
+              </div>
+            </div>
+          </>
+        )}
+        <div className="istaknuto istaknuto-zeleno usteda">
+          <Sun size={18} strokeWidth={2} aria-hidden="true" className="najcistije-ikona" />
+          <span>
+            {najbolji
+              ? <>Najbolji vazduh danas: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
+              : 'Za ostatak dana nema prognoze.'}
+          </span>
+        </div>
+        {savjet && (
           <p className="izvor">
             {savjet.napomena}
             {linkEea && <> (<a href={linkEea} target="_blank" rel="noreferrer">EEA</a>)</>}
           </p>
-        </section>
-      )}
-
-      <div className="istaknuto usteda">
-        <Sun size={18} strokeWidth={2} aria-hidden="true" />
-        <span>
-          {najbolji
-            ? <>Najbolji vazduh danas: <b>{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
-            : 'Za ostatak dana nema prognoze.'}
-        </span>
+        )}
       </div>
 
       {sati.length > 0 && (
-        <section className="grafik-blok">
+        <section className="md-kolona grafik-blok md-grafik">
           <h3>Indeks po satu, danas (lokalno vrijeme)</h3>
           <GrafikDana sati={sati} zona={zona} jedinica="EAQI" naziv="Indeks" osaY={{ beginAtZero: true, title: { display: false } }} />
           <div className="legenda-grafika">
@@ -131,19 +132,6 @@ export function BlokVazduh({ podaci }) {
           </div>
         </section>
       )}
-
-      {/* Izvori i metode: ništa se ne briše, samo se otvara na klik */}
-      <KakoRacunamo>
-        <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
-        <p>
-          <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh danas" je najduži niz
-          uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
-        </p>
-        <p>
-          <b>Izvor:</b> {vazduh.izvor}.
-          {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
-        </p>
-      </KakoRacunamo>
-    </Pojava>
+    </div>
   )
 }

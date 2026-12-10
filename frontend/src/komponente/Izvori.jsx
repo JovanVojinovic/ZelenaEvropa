@@ -13,7 +13,10 @@ import { polozajProzorcica } from '../prozorcic'
 const ekran = () => ({ sirina: document.documentElement.clientWidth, visina: window.innerHeight })
 
 // samoIkona: dugme je samo ⓘ (vidljivo 32×32, zona za klik 44×44), npr. u okviru sitnih čestica u zaglavlju panela (F1)
-export default function Izvori({ naslov = 'Izvori', samoIkona = false, children }) {
+// naslovProzora: naslov u prozorčiću (podrazumijevano „Izvori i napomene"); oznaka: natpis ⓘ dugmeta za čitače ekrana
+// klasa: dodatna klasa dugmeta (npr. drugačiji izgled ⓘ u zaglavlju Moj dan, G1)
+export default function Izvori({ naslov = 'Izvori', samoIkona = false, naslovProzora, oznaka, klasa = '', children }) {
+  const naslovP = naslovProzora ?? `${naslov} i napomene`
   const [otvoreno, setOtvoreno] = useState(false)
   const [polozaj, setPolozaj] = useState(null)
   const id = useId()
@@ -85,20 +88,21 @@ export default function Izvori({ naslov = 'Izvori', samoIkona = false, children 
 
   return (
     <>
-      <button ref={dugme} type="button" className={samoIkona ? 'dugme-izvori-ikona' : 'dugme-kako dugme-izvori'}
-        aria-expanded={otvoreno} aria-controls={id} aria-label={samoIkona ? `${naslov} i napomene` : undefined}
+      <button ref={dugme} type="button"
+        className={`${samoIkona ? 'dugme-izvori-ikona' : 'dugme-kako dugme-izvori'} ${klasa}`.trim()}
+        aria-expanded={otvoreno} aria-controls={id} aria-label={samoIkona ? (oznaka ?? naslovP) : undefined}
         onClick={() => (otvoreno ? zatvori(false) : setOtvoreno(true))}>
         {!samoIkona && naslov}
         <Info size={15} strokeWidth={2} aria-hidden="true" />
       </button>
       {createPortal(
-        <div ref={prozor} id={id} role="dialog" aria-label={`${naslov} i napomene`} tabIndex={-1}
+        <div ref={prozor} id={id} role="dialog" aria-label={naslovP} tabIndex={-1}
           className="prozorcic-izvori" hidden={!otvoreno} onKeyDown={naTabu}
           style={polozaj
             ? { top: polozaj.top, left: polozaj.left, width: polozaj.sirina, maxHeight: polozaj.maxVisina }
             : { visibility: 'hidden', top: 0, left: 0 }}>
           <div className="prozorcic-vrh">
-            <strong>{naslov} i napomene</strong>
+            <strong>{naslovP}</strong>
             <button type="button" className="dugme-ikona mala" onClick={() => zatvori(true)} aria-label="Zatvori">
               <X size={16} strokeWidth={2} />
             </button>

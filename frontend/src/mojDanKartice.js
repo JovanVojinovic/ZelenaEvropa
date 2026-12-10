@@ -7,6 +7,10 @@ import { najcistijiPeriod } from './najcistijiSati.js'
 export const KARTICE_MOJ_DAN = ['struja', 'uticnica', 'vazduh']
 export const PODRAZUMIJEVANA_KARTICA = 'struja'
 
+// id-jevi za aria-controls / aria-labelledby (kartica ↔ sadržaj)
+export const idKartice = (id) => `moj-dan-kartica-${id}`
+export const idSadrzaja = (id) => `moj-dan-sadrzaj-${id}`
+
 // Koja je kartica izabrana: prvo iz linka, pa sačuvana u pregledaču, pa podrazumijevana. Nepoznata vrijednost se preskače.
 export function pocetnaKartica(izLinka, sacuvana) {
   return [izLinka, sacuvana].find((k) => KARTICE_MOJ_DAN.includes(k)) ?? PODRAZUMIJEVANA_KARTICA

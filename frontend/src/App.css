@@ -767,21 +767,40 @@
   height: 200px;
 }
 
-/* ---------- Moj dan ---------- */
-.izbor-mjesta {
-  padding: 16px 20px;
+/* ---------- Moj dan (G1: kartice-sažeci, izabrana kartica preko cijele širine) ---------- */
+.stranica-moj-dan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+}
+/* Zaglavlje u jednom redu: lijevo „MOJ DAN" i grad, država; desno izbor mjesta i ⓘ */
+.zaglavlje-moj-dan {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 4px;
+}
+.zaglavlje-moj-dan h1 {
+  margin: 4px 0 0;
+  font-family: var(--font-naslov);
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 .izbor-polja {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px 16px;
+  gap: 10px;
 }
 .polje {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 4px;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -791,79 +810,201 @@
   font-size: 0.95rem;
   font-weight: 500;
 }
-.dugme-obrisi {
-  margin-left: auto;
-  min-height: 42px;
+.izbor-polja .polje select {
+  min-width: 170px;
+  min-height: 40px;
 }
-.izbor-napomena {
-  margin: 12px 0 0;
-  font-size: 0.82rem;
+/* ⓘ u zaglavlju: 40×40, neutralan (kao polja pored njega); zona za klik 44×44 */
+.dugme-izvori-ikona.dugme-izvori-zaglavlje {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border-color: var(--border);
+  background: var(--surface);
   color: var(--text-muted);
 }
-.mjesto-naslov {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 24px 0 12px;
-  font-weight: 600;
+.dugme-izvori-zaglavlje::before {
+  inset: -3px;
 }
-.moj-dan-mreza {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-  margin-bottom: 32px;
-}
-.blok-moj-dan {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.blok-greska {
-  padding: 16px 20px;
-  color: var(--text-muted);
-}
-.moj-dan-mreza .blok-greska {
-  grid-column: 1 / -1;
-}
-.blok-zaglavlje {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.blok-zaglavlje h2 {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-.blok-mjesto {
-  font-size: 0.82rem;
-}
-.blok-ikona {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+.dugme-izvori-ikona.dugme-izvori-zaglavlje:hover,
+.dugme-izvori-ikona.dugme-izvori-zaglavlje[aria-expanded='true'] {
+  border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
 }
-.blok-moj-dan .glavna-brojka {
+.prozorcic-izvori .dugme-obrisi {
+  margin: 2px 0 6px;
+  min-height: 40px;
+}
+.izbor-napomena {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.izbor-napomena:empty {
+  display: none;
+}
+
+/* Tri kartice-sažeci (role="tablist") */
+.kartice-md {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.kartica-md {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+}
+.kartica-md:hover {
+  border-color: var(--text-muted);
+}
+.kartica-md.aktivna {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kartica-md:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.kartica-md-naziv {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.kartica-md-naziv svg {
+  flex: none;
+}
+.naziv-kratki {
+  display: none;
+}
+.kartica-md-vrijednost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.kartica-md-vrijednost .broj {
+  font-family: var(--font-naslov);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kartica-md-vrijednost .jedinica {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.kartica-md-kategorija {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.kartica-md-kategorija .kruzic {
+  width: 10px;
+  height: 10px;
+}
+.kartica-md-tekst {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.kartica-md-tekst.bolje {
+  color: var(--tekst-bolje);
+}
+.kartica-md-tekst.losije {
+  color: var(--tekst-losije);
+}
+
+/* Izabrana kartica preko cijele širine (role="tabpanel"), sadržaj u kolonama */
+.okvir-md {
+  padding: 20px 24px;
+}
+.okvir-md:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.panel-md {
+  display: grid;
+  gap: 28px;
+  align-items: start;
+}
+.panel-md-struja,
+.panel-md-uticnica {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+.panel-md-vazduh {
+  grid-template-columns: 280px 330px minmax(0, 1fr);
+}
+.md-kolona {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.md-mjesto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.panel-md .glavna-brojka {
+  margin: 0;
+  gap: 2px;
+}
+.md-cip-red {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+.panel-md .podkartice {
+  margin-top: 0;
+}
+.panel-md .podkartica {
+  padding: 10px 12px;
+}
+.panel-md .podkartica small + small {
+  margin-top: 2px;
+}
+.panel-md .izvor {
   margin: 0;
 }
-.blok-moj-dan .podkartica small + small {
-  margin-top: 2px;
+/* Visina grafika prati visinu ekrana: na 1536×864 340 px, na nižim ekranima manje (najmanje 240 px),
+   da zaglavlje, kartice, okvir i red sa vijestima stanu bez skrolovanja (izmjereno, G1) */
+.panel-md .grafik.grafik-dana {
+  height: clamp(240px, calc(100vh - 520px), 340px);
+}
+.md-grafik {
+  gap: 8px;
 }
 .najcistije {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px 16px;
-  font-size: 0.92rem;
+  padding: 12px 14px;
+  font-size: 0.88rem;
 }
 .najcistije-ikona {
   flex: none;
@@ -871,16 +1012,53 @@
   color: var(--tekst-bolje);
 }
 .najcistije-naslov {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   margin-bottom: 2px;
 }
-.blok-zaglavlje > div {
-  min-width: 0;
+/* Kad uključiti: četiri trake preko desne kolone */
+.md-trake {
+  align-self: center;
+  gap: 18px;
+  font-size: 0.9rem;
 }
-.zaglavlje-desno {
-  margin-left: auto;
+.md-trake .miks-traka {
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.md-trake .miks-traka span {
+  border-radius: 7px;
+}
+.usteda-velika {
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+.usteda-velika .oznaka-procjena {
   align-self: flex-start;
+}
+.usteda-velika .usteda-tekst {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* Vazduh: savjeti u dvije kutije */
+.savjet-kutija {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.savjet-kutija .mali-tekst {
+  margin-top: 4px;
+  font-size: 0.78rem;
+}
+/* Država bez struje uživo: napomena iznad kartice Vazduh */
+.napomena-bez-struje {
+  margin: 0;
 }
 /* Legenda grafika po satu: sjenka prošlih sati i linija „sada" (kao na grafiku) */
 .legenda-proslo {
@@ -913,7 +1091,7 @@
 .istaknuto .tacka-legende {
   box-shadow: 0 0 0 1.5px var(--istaknuto-tekst);
 }
-/* Dobra vijest o podacima (najčistiji sati, ušteda): zelena pozadina iz boja podataka, ne tirkizna */
+/* Dobra vijest o podacima (najčistiji sati, ušteda, najbolji vazduh): zelena pozadina iz boja podataka, ne tirkizna */
 .istaknuto.istaknuto-zeleno {
   background: var(--bolje-soft);
   color: var(--text);
@@ -975,16 +1153,6 @@
   flex: none;
   margin-top: 2px;
 }
-.savjet {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
 .savjet-red {
   display: flex;
   gap: 10px;
@@ -995,14 +1163,22 @@
   margin-top: 3px;
   color: var(--text-muted);
 }
-.savjet .mali-tekst {
-  margin-top: 4px;
+.blok-greska {
+  padding: 16px 20px;
+  color: var(--text-muted);
 }
-.savjet .izvor {
-  margin: 0;
+.blok-ikona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .red-vijesti {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1015,18 +1191,80 @@
   margin-left: auto;
   color: var(--accent);
 }
+/* Tablet i telefon: kolone jedna ispod druge, grafik pune širine */
 @media (max-width: 900px) {
-  .moj-dan-mreza {
+  .panel-md-struja,
+  .panel-md-uticnica,
+  .panel-md-vazduh {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .panel-md .grafik.grafik-dana {
+    height: 220px;
+  }
+  .md-trake {
+    align-self: stretch;
+  }
+}
+/* Telefon: izbori u jednom redu sa ⓘ, kompaktne kartice (naziv + vrijednost) */
+@media (max-width: 640px) {
+  .zaglavlje-moj-dan h1 {
+    font-size: 1.5rem;
+  }
+  .zaglavlje-moj-dan > div:first-child,
+  .izbor-polja {
+    width: 100%;
+  }
+  .izbor-polja .polje {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .izbor-polja .polje select {
+    width: 100%;
+    min-width: 0;
+  }
+  .kartice-md {
+    gap: 8px;
+  }
+  .kartica-md {
+    gap: 4px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .kartica-md-naziv {
+    font-size: 0.75rem;
+    gap: 5px;
+  }
+  .kartica-md-naziv .naziv-dugi {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .kartica-md-naziv .naziv-kratki {
+    display: inline;
+  }
+  .kartica-md-vrijednost .broj {
+    font-size: 1.25rem;
+  }
+  .kartica-md-vrijednost .jedinica,
+  .kartica-md-kategorija {
+    font-size: 0.7rem;
+  }
+  .kartica-md-tekst {
+    display: none;
+  }
+  .okvir-md {
+    padding: 16px;
   }
 }
 @media (max-width: 640px) {
   .polje,
-  .polje select,
-  .dugme-obrisi {
+  .polje select {
     width: 100%;
     min-width: 0;
-    margin-left: 0;
   }
 }
 
