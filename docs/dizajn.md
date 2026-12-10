@@ -12,7 +12,7 @@ Uredno, moderno, prozračno. Ozbiljna informativna platforma, ne „eko" plakat.
 - Naslovi sekcija: mali natpis velikim slovima iznad (npr. „INTERAKTIVNA MAPA", „MOJ DAN"), ispod veliki naslov.
 - Kartice sa zaobljenim uglovima, tankom ivicom i mekom sjenkom; unutrašnje „podkartice" sa blažom pozadinom (npr. „vs. prosjek EU", „rang").
 - Segmentni prekidači kao pilule (Godišnje / Sada, filteri vijesti).
-- Mapa lijevo, panel države desno (detalji u „Mapa i panel države"); ispod „Moj dan" kao tri kartice u redu (Struja, Tvoja utičnica, Vazduh).
+- Mapa lijevo, panel države desno (detalji u „Mapa i panel države"); ispod „Moj dan" kao tri kartice u redu (Struja, Tvoja utičnica, Vazduh). *(Izmijenjeno 10. 12. 2026, G1:* tri kartice-sažeci i izabrana kartica preko cijele širine, vidi „Moj dan (G1)".)
 - Oznake (badge) kao male pilule: status („kasni", „ispunila cilj"), kategorija vazduha, region.
 - Istaknuti blok (npr. „Vremenska mašina") kao tamna kartica sa svijetlim tekstom.
 - Podnožje sa izvorima podataka.
@@ -124,6 +124,27 @@ Panel države (D3):
 Objašnjenja metoda (D4):
 - Izvori, formule i ograničenja su iza dugmeta „Kako računamo?" (`KakoRacunamo.jsx`, `aria-expanded`), da kartica ostane kratka; na kartici ostaje samo oznaka „procjena" i kratka pretpostavka.
 
+## Moj dan (G1)
+
+Skica: `docs/dizajn/skice/moj-dan-kartice.html`. Cilj: sve na jedan ekran (na 1536×864 bez skrolovanja), široki grafici, ništa se ne briše.
+
+- **Zaglavlje u jednom redu:** lijevo oznaka „MOJ DAN" i h1 „{grad}, {država}" (Space Grotesk, 30 px); desno izbor Država i Grad (sa labelama, polja 40 px) i dugme ⓘ (40×40, neutralno, zona za klik 44×44). ⓘ otvara prozorčić „Tvoji podaci" (`Izvori.jsx`): „Država, grad i izabrana kartica pamte se samo u ovom pregledaču (bez naloga); ništa se ne čuva na serveru." i dugme „Obriši moje podatke".
+- **Tri kartice-sažeci** (`KarticeMojDan.jsx`, `role="tablist"`, mreža 3 kolone, razmak 12 px): svaka je dugme (`role="tab"`) sa ikonicom i nazivom (13 px, sivo), velikom vrijednošću (Space Grotesk 28 px) i jednim redom ispod (12 px):
+  - „Struja sada": intenzitet + „66 % iznad EU · lošije" u boji poređenja (isti tekst kao čip, `tekstPremaEu` u `formati.js`);
+  - „Kad uključiti": sljedeći najčistiji period (npr. „15–21 h") + „najčistija struja danas/sjutra" (zeleno), isti izračun kao kartica „Najčistija struja" (`najcistijiPeriod`);
+  - „Vazduh · {grad}": indeks + EEA kružić i kategorija + „najbolji vazduh danas 11–16 h".
+  - Izabrana: okvir 2 px `--accent`, pozadina `--accent-soft`; ostale: okvir 2 px `--border`. Tastatura kao kartice u panelu (strelice u krug, Home/End, fokus samo na izabranoj, vidljiv fokus).
+  - Dok se podaci učitavaju, vrijednosti su „…". Logika je u `src/mojDanKartice.js` (testovi u `testovi/mojDanKartice.test.js`).
+- **Izabrana kartica se pamti** u `localStorage` (`ze_v1`, ključ `kartica_moj_dan`) i u linku `/moj-dan?kartica=struja|uticnica|vazduh` (link ima prednost). Podrazumijevano „struja"; stari link `/moj-dan` radi.
+- **Okvir izabrane kartice** (`role="tabpanel"`, `.okvir-md`, unutrašnja margina 20/24 px) preko cijele širine, sadržaj u kolonama (razmak 28 px):
+  - Struja: `340 px | ostatak`. Lijevo „Država · sada, HH–HH h" + PROCJENA, velika vrijednost, čip prema EU i „EU: 258", zelena kartica „Najčistija struja …" sa rečenicom o najprljavijim satima, dvije pločice (Obnovljivi izvori, Posljednji izmjereni sat), „Kako računamo?". Desno grafik po satu („Po satu (lokalno vrijeme) · g CO₂/kWh", Danas/Sjutra desno od naslova, legenda ispod).
+  - Kad uključiti (ranije „Tvoja utičnica"): `340 px | ostatak`. Lijevo opis, izbor uređaja, potrošnja, zelena kartica sa uštedom (PROCJENA, 18 px podebljano, iznos zeleno) i „Kako računamo?". Desno četiri trake (14 px visine, naziv i vrijeme lijevo, grami desno).
+  - Vazduh: `280 px | 330 px | ostatak`. Lijevo indeks, EEA kategorija, PROCJENA, pločice „Sitne čestice PM2.5" i PM10, „Kako računamo?". Sredina savjeti u dvije kutije, zelena kartica „Najbolji vazduh danas", sitno napomena EEA. Desno grafik indeksa po satu sa legendom kategorija.
+  - Visina grafika prati visinu ekrana: `clamp(240px, 100vh − 520px, 340px)` (340 px na 1536×864, 248 px na 1366×768).
+- **Država bez struje uživo** (Island, Turska, Malta, Ukrajina): nema trake sa karticama; iznad okvira je napomena „Struja: nema podatka. …" (razlog i izvor), a okvir prikazuje Vazduh (`role="region"`). `?kartica=struja` za takvu državu prikazuje Vazduh.
+- Ispod okvira red „{Država}: N novih vijesti u posljednjih 7 dana →".
+- **Telefon (do 640 px):** naslov 24 px, ispod u jednom redu Država, Grad i ⓘ; tri kartice u jednom redu, kompaktne (kratak naziv „Struja"/„Kad uključiti"/„Vazduh", vrijednost 20 px; red ispod se ne prikazuje; puni naziv ostaje za čitače ekrana). Do 900 px kolone okvira idu jedna ispod druge, grafik pune širine (220 px).
+
 ## Tipografija
 
 - Fontovi preko npm paketa `@fontsource/...` (bez učitavanja sa tuđih servera): **Inter** za sav tekst, **Space Grotesk** (500–700, `--font-naslov`) za naslove (h1, h2, naziv države) i velike brojke (panel, Moj dan, početna).
@@ -150,7 +171,7 @@ Jedan set linijskih ikonica (`lucide-react`), iste debljine svuda. Bez emodžija
 
 ## Telefon
 
-- Ispod ~900 px: panel države ide ispod mape, bez unutrašnjeg skrola (skroluje se stranica); legenda ide ispod mape umjesto preko nje; kartice „Moj dan" jedna ispod druge.
+- Ispod ~900 px: panel države ide ispod mape, bez unutrašnjeg skrola (skroluje se stranica); legenda ide ispod mape umjesto preko nje; u „Moj dan" kolone izabrane kartice jedna ispod druge (kartice-sažeci ostaju u jednom redu, G1).
 - Ispod ~640 px: meni u „hamburger" dugme; naslovi manji; dugmad dovoljno velika za prst.
 - Mapa ne smije „hvatati" skrolovanje stranice na telefonu (zumiranje samo dugmadima ili sa dva prsta).
 
