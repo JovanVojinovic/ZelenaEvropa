@@ -23,7 +23,7 @@
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
 | Izmjene E1–E3 (izvori na klik, manja legenda) | urađeno | E1 Vremeplov, E2 izvori na jedan klik (`Izvori.jsx`), E3 kompaktna legenda na desktopu |
 | Izmjena F1 (sitne čestice razumljivo) | urađeno | naziv „Sitne čestice" svuda u godišnjem režimu; u panelu okvir sa skalom 0–25 µg/m³ i orijentirima SZO (5), EU od 2030. (10) i prosjek EU; izvori na ⓘ |
-| Izmjena G1 (Moj dan: kartice-sažeci) | urađeno | zaglavlje u jednom redu, tri kartice-sažeci, izabrana kartica vodoravno; na 1536×864 bez skrolovanja |
+| Izmjena G1 (Moj dan: kartice-sažeci) | urađeno | zaglavlje u jednom redu, tri kartice-sažeci, izabrana kartica vodoravno; na 1536×864 bez skrolovanja; sitne popravke posle provjere na hostingu (kratka napomena bez struje, „sličan cijeli dan") |
 | Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
 
 ## Tim mora dopuniti
@@ -1181,3 +1181,17 @@
 - Ograničenja i poznati problemi: test je na čistoj funkciji, ne na renderovanju komponente (frontend testovi rade u Node-u bez JSX-a i bez biblioteke za renderovanje); renderovanje je provjereno u pregledaču, kako je opisano gore.
 - Za odbranu:
   - Zašto se odluka donosi iz spiska država, a ne iz podataka o struji (spisak stiže prije, pa nema bljeska), i zašto se ne pravi posebna lista na frontendu (jedan izvor istine: `data/drzave.csv`).
+
+## Sitne popravke posle provjere na hostingu – urađeno (2026-12-10)
+- **Odluka (PM2.5 panel):** skrolovanje kartice Pregled od ~16–19 px na 1536×864 kad su izabrane Sitne čestice tim je svjesno prihvatio, da rečenica „Sitna prašina i čađ …" ostane vidljiva u okviru (vidi unos F1). Tamo se ništa ne mijenja.
+- Šta radi:
+  1. **Moj dan, država bez struje (Island, Turska, Malta, Ukrajina):** napomena iznad Vazduha je kratka, u jednom redu: „Struja: nema podataka – ENTSO-E ne objavljuje podatke o struji za Island." Tekst razloga je isti kao do sada (`razlog_bez_struje` iz `data/drzave.csv`, po državi). Ostalo (da vazduh i dalje radi, izvor ENTSO-E, emisioni faktori IPCC, prognoze) je u ⓘ pored nje (`Izvori.jsx`, prozorčić „Struja: izvori i napomene").
+  2. **Moj dan, Vazduh:** kad najbolji period pokriva cijeli dan (00–24 h), umjesto „Najbolji vazduh danas: 00–24 h" piše „Vazduh je danas sličan cijeli dan (indeks oko 29).", a na kartici-sažetku „sličan cijeli dan". Na grafiku se tada nijedan sat ne označava kao „najbolji vazduh danas".
+- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx` (`NapomenaBezStruje`), `frontend/src/formati.js` (`obuhvatNajboljeg`, `TEKST_OBUHVATA`), `frontend/src/mojDanKartice.js` (`sazetakVazduha`), `frontend/src/komponente/MojDanVazduh.jsx`, `frontend/src/App.css`, `frontend/testovi/mojDanKartice.test.js`, `docs/dizajn.md`.
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - **Proširenje na „do kraja dana" (odstupanje od zahtjeva):** backend računa najbolji vazduh za *ostatak* dana, od tekućeg sata. Zato se „00–24 h" vidi samo između ponoći i 01 h; već u 01 h isti slučaj izgleda kao „01–24 h", u 15 h kao „15–24 h" (viđeno lokalno za Rejkjavik: „01–24 h"). Kad najbolji period pokriva sve sate od sada do ponoći, piše „Vazduh je sličan do kraja dana (indeks oko N)." / „sličan do kraja dana". „Cijeli dan" se piše samo kad period zaista počinje u ponoć, jer raniji sati nisu ni računati. Pravi periodi (npr. „11–16 h", „15–24 h" kad je sada 9 h) ostaju sa satima.
+  - Odluka je u čistoj funkciji `obuhvatNajboljeg(najbolji, sada, zona)`, koju koriste i kartica i okvir, pa uvijek kažu isto.
+- Provjera (10. 12. 2026, lokalno): novi test (ponoć–ponoć → „sličan cijeli dan"; od tekućeg sata do ponoći → „sličan do kraja dana"; 15–24 h kad je 9 h i 00–09 h → sa satima). U Chrome-u bez ekrana, Island na 1536 i 375 px: napomena u jednom redu (visoka 48 px, na telefonu 53 px), ⓘ (32×32, zona za klik 44×44) otvara prozorčić sa izvorom i fokus ide u njega; Vazduh: „Vazduh je sličan do kraja dana (indeks oko 29)."; bez bočnog skrola, konzola bez grešaka. 51 frontend test prolazi, build bez grešaka.
+- Ograničenja i poznati problemi: tekst „sličan cijeli dan" na hostingu se vidi samo u satu posle ponoći (tada period počinje u 00 h); ostatak dana isti slučaj piše „sličan do kraja dana".
+- Za odbranu: zašto je „najbolji vazduh danas" za ostatak dana, a ne za cijeli dan (prošli sati korisniku ne koriste), i zašto se zato razlikuju „cijeli dan" i „do kraja dana".

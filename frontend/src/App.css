@@ -1057,8 +1057,16 @@
   font-size: 0.78rem;
 }
 /* Država bez struje uživo: napomena iznad kartice Vazduh */
+/* Država bez struje uživo: kratka napomena u jednom redu, ostalo iza ⓘ */
 .napomena-bez-struje {
   margin: 0;
+  align-items: center;
+}
+.napomena-bez-struje > span {
+  flex: 1;
+}
+.napomena-bez-struje .dugme-izvori-ikona svg {
+  margin-top: 0;
 }
 /* Legenda grafika po satu: sjenka prošlih sati i linija „sada" (kao na grafiku) */
 .legenda-proslo {

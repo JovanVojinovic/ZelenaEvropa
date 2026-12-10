@@ -10,6 +10,7 @@ import {
 import { intenzitetSada } from '../mojDanKartice'
 import { najcistijiPeriod } from '../najcistijiSati'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
+import Izvori from './Izvori'
 import KakoRacunamo from './KakoRacunamo'
 import { CipEu } from './OcjenaEu'
 import { VelikaBrojka } from './Uzivo'
@@ -32,10 +33,11 @@ export function NapomenaBezStruje({ podaci }) {
   return (
     <div className="napomena-info napomena-bez-struje" role="note">
       <Zap size={16} strokeWidth={2} aria-hidden="true" />
-      <span>
-        <strong>Struja: nema podatka.</strong> {podaci.struja.napomena} Vazduh za izabrani grad i dalje radi.
-        <span className="izvor"> Izvor: {podaci.struja.izvor}.</span>
-      </span>
+      <span><strong>Struja: nema podataka</strong> – {podaci.struja.napomena}</span>
+      <Izvori samoIkona naslovProzora="Struja: izvori i napomene" oznaka="Izvori i napomene o struji">
+        <p>{podaci.struja.napomena} Vazduh za izabrani grad i dalje radi (ne zavisi od podataka o struji).</p>
+        <p>Izvor podataka o struji za ostale države: {podaci.struja.izvor}.</p>
+      </Izvori>
     </div>
   )
 }

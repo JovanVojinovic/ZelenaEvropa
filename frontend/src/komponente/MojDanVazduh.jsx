@@ -1,7 +1,7 @@
 // „Moj dan": sadržaj kartice „Vazduh" za izabrani grad (G1: tri kolone preko cijele širine).
 // Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh danas; desno grafik po satu.
 import { Sun, Users } from 'lucide-react'
-import { danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, nazivDana } from '../formati'
+import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
@@ -34,7 +34,9 @@ export function PanelVazduh({ podaci }) {
   // Današnji sati po lokalnom vremenu; prošli i tekući sat po vremenu iz podataka (ne po satu uređaja)
   const danas = danZa(sada.vrijeme, zona)
   const najbolji = vazduh.najbolji_danas
-  const uNajboljem = (t) => najbolji && t >= najbolji.od && t < najbolji.do
+  // Najbolji period pokriva cijeli (ostatak) dana: vazduh je sličan svaki sat, pa se nijedan sat ne ističe
+  const obuhvat = obuhvatNajboljeg(najbolji, sada.vrijeme, zona)
+  const uNajboljem = (t) => najbolji && !obuhvat && t >= najbolji.od && t < najbolji.do
   const sati = vazduh.prognoza
     .filter((s) => danZa(s.vrijeme, zona) === danas && s.european_aqi !== null)
     .map((s) => ({
@@ -105,7 +107,9 @@ export function PanelVazduh({ podaci }) {
         <div className="istaknuto istaknuto-zeleno usteda">
           <Sun size={18} strokeWidth={2} aria-hidden="true" className="najcistije-ikona" />
           <span>
-            {najbolji
+            {najbolji && obuhvat
+              ? <>Vazduh je {obuhvat === 'cijeli_dan' ? 'danas ' : ''}<b className="tekst-bolje">{obuhvat === 'cijeli_dan' ? 'sličan cijeli dan' : 'sličan do kraja dana'}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
+              : najbolji
               ? <>Najbolji vazduh danas: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
               : 'Za ostatak dana nema prognoze.'}
           </span>

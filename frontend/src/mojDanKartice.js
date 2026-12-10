@@ -1,6 +1,6 @@
 // „Moj dan" (G1): tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izbor kartice.
 // Čiste funkcije (bez Reacta), da se mogu testirati.
-import { intervalSati, ocjenaPremaEu, tekstPremaEu } from './formati.js'
+import { intervalSati, obuhvatNajboljeg, TEKST_OBUHVATA, ocjenaPremaEu, tekstPremaEu } from './formati.js'
 import { najcistijiPeriod } from './najcistijiSati.js'
 
 // Redosljed kartica na stranici; ključ ide i u link (?kartica=) i u localStorage
@@ -76,6 +76,7 @@ export function sazetakVazduha(vazduh, zona) {
     vrijednost: Math.round(s.european_aqi),
     kategorija: s.kategorija,
     naziv: s.naziv_kategorije,
-    tekst: n ? `najbolji vazduh danas ${intervalSati(n.od, n.do, zona)}` : 'za ostatak dana nema prognoze',
+    tekst: !n ? 'za ostatak dana nema prognoze'
+      : TEKST_OBUHVATA[obuhvatNajboljeg(n, s.vrijeme, zona)] ?? `najbolji vazduh danas ${intervalSati(n.od, n.do, zona)}`,
   }
 }

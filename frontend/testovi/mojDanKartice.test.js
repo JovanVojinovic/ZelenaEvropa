@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
 } from '../src/mojDanKartice.js'
+import { obuhvatNajboljeg } from '../src/formati.js'
 
 // localStorage u Node-u ne postoji: jednostavna zamjena u memoriji (lokalno.js koristi globalni localStorage)
 const skladiste = new Map()
@@ -108,4 +109,21 @@ test('„Vazduh": indeks, kategorija i najbolji vazduh danas', () => {
   }, ZONA)
   assert.deepEqual(v, { vrijednost: 56, kategorija: 3, naziv: 'Umjeren', tekst: 'najbolji vazduh danas 11–16 h' })
   assert.equal(sazetakVazduha({ ima_podatke: false }, ZONA).tekst, 'nema podatka')
+})
+
+test('„Vazduh": najbolji period preko cijelog (ostatka) dana → „sličan cijeli dan" / „sličan do kraja dana"', () => {
+  const v = (sada, od, doKraja) => sazetakVazduha({
+    ima_podatke: true,
+    sada: { vrijeme: sada, european_aqi: 29, kategorija: 2, naziv_kategorije: 'Prihvatljiv' },
+    najbolji_danas: { od, do: doKraja, najnizi_aqi: 29 },
+  }, ZONA).tekst
+  // ponoć do ponoći po lokalnom vremenu (sat(10, 0) = 10. 12. u 00 h)
+  assert.equal(v(sat(10, 0), sat(10, 0), sat(11, 0)), 'sličan cijeli dan')
+  assert.equal(obuhvatNajboljeg({ od: sat(10, 0), do: sat(11, 0) }, sat(10, 0), ZONA), 'cijeli_dan')
+  // od tekućeg sata (15 h) do ponoći: sličan do kraja dana
+  assert.equal(v(sat(10, 15), sat(10, 15), sat(11, 0)), 'sličan do kraja dana')
+  // pravi periodi u toku dana ostaju sa satima
+  assert.equal(v(sat(10, 9), sat(10, 15), sat(11, 0)), 'najbolji vazduh danas 15–24 h')
+  assert.equal(v(sat(10, 0), sat(10, 0), sat(10, 9)), 'najbolji vazduh danas 00–09 h')
+  assert.equal(obuhvatNajboljeg(null, sat(10, 0), ZONA), null)
 })

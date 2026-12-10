@@ -179,6 +179,18 @@ export function satOznaka(iso, zona) {
 }
 
 // "15–21 h" (kraj u ponoć je "24 h")
+// „Najbolji vazduh danas" se računa za ostatak dana (od tekućeg sata). Ako najbolji period pokriva sve te sate,
+// nema smisla pisati „00–24 h" ili „15–24 h": vazduh je sličan. Vraća 'cijeli_dan' (od ponoći do ponoći),
+// 'ostatak_dana' (od tekućeg sata do ponoći) ili null (pravi period u toku dana).
+export function obuhvatNajboljeg(najbolji, sadaIso, zona) {
+  if (!najbolji || Date.parse(najbolji.do) <= Date.parse(najbolji.od) || satUDanu(najbolji.do, zona) !== 0) return null
+  if (satUDanu(najbolji.od, zona) === 0) return 'cijeli_dan'
+  if (sadaIso && Date.parse(najbolji.od) === Date.parse(sadaIso)) return 'ostatak_dana'
+  return null
+}
+
+export const TEKST_OBUHVATA = { cijeli_dan: 'sličan cijeli dan', ostatak_dana: 'sličan do kraja dana' }
+
 export function intervalSati(od, doKraja, zona) {
   const kraj = satUDanu(doKraja, zona) || 24
   return `${dvaMjesta(satUDanu(od, zona))}–${dvaMjesta(kraj)} h`
