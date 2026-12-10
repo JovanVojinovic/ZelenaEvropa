@@ -13,7 +13,7 @@ import { RedNovihVijesti } from '../komponente/Vijesti'
 import {
   obrisiMojePodatke, PODRAZUMIJEVANO_MJESTO, procitajKarticuMojDan, procitajMjesto, sacuvajKarticuMojDan, sacuvajMjesto,
 } from '../lib/lokalno'
-import { idKartice, idSadrzaja, pocetnaKartica, prikazanaKartica } from '../mojDanKartice'
+import { idKartice, idSadrzaja, pocetnaKartica, prikaziKartice, prikazanaKartica } from '../mojDanKartice'
 
 // Podaci uživo se na serveru osvježavaju jednom na sat; stranica ih ponovo učita svakih 10 minuta
 const OSVJEZI_PRIKAZ_MS = 10 * 60 * 1000
@@ -164,10 +164,11 @@ export default function StranicaMojDan() {
 
   const tekuci = odgovor?.kljuc === kljuc ? odgovor : null
   const podaci = tekuci?.podaci
-  // Dok podaci ne stignu, pretpostavlja se da država ima struju (kartice se prikazuju sa „…")
-  const imaStruju = podaci ? podaci.struja.ima_podatke : true
+  // Traka sa karticama: za države bez struje uživo (iz spiska država) ni dok se podaci učitavaju
+  const drzavaIzListe = liste?.drzave.find((d) => d.iso3 === drzava)
+  const imaStruju = prikaziKartice(drzavaIzListe, podaci)
   const prikazana = prikazanaKartica(kartica, imaStruju)
-  const nazivDrzave = liste?.drzave.find((d) => d.iso3 === drzava)?.naziv
+  const nazivDrzave = drzavaIzListe?.naziv
 
   const sadrzaj = !podaci ? <KosturPanela />
     : prikazana === 'struja' ? <PanelStruja key={`s-${podaci.drzava.iso3}`} podaci={podaci} />
@@ -195,16 +196,15 @@ export default function StranicaMojDan() {
 
       {!greskaListe && !(tekuci?.greska && !podaci) && (
         <>
-          {imaStruju
-            ? <KarticeMojDan izabrana={prikazana} naIzbor={izaberiKarticu} podaci={podaci} grad={grad} />
-            : <NapomenaBezStruje podaci={podaci} />}
+          {imaStruju && <KarticeMojDan izabrana={prikazana} naIzbor={izaberiKarticu} podaci={podaci} grad={grad} />}
+          {podaci && !imaStruju && <NapomenaBezStruje podaci={podaci} />}
           {/* Izabrana kartica preko cijele širine; za državu bez struje samo Vazduh, bez trake sa karticama */}
           <Pojava
             className="kartica okvir-md"
             role={imaStruju ? 'tabpanel' : 'region'}
             id={imaStruju ? idSadrzaja(prikazana) : undefined}
             aria-labelledby={imaStruju ? idKartice(prikazana) : undefined}
-            aria-label={imaStruju ? undefined : `Vazduh · ${podaci.grad.naziv}`}
+            aria-label={imaStruju ? undefined : `Vazduh${grad ? ` · ${grad}` : ''}`}
             tabIndex={imaStruju ? 0 : undefined}
           >
             {sadrzaj}

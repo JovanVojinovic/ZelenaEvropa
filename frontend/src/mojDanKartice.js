@@ -16,6 +16,18 @@ export function pocetnaKartica(izLinka, sacuvana) {
   return [izLinka, sacuvana].find((k) => KARTICE_MOJ_DAN.includes(k)) ?? PODRAZUMIJEVANA_KARTICA
 }
 
+// Da li se prikazuje traka sa karticama (Struja sada, Kad uključiti, Vazduh).
+// drzava: stavka iz /api/drzave (ima_struju_uzivo) ili undefined dok spisak ne stigne; podaci: /api/moj-dan ili null.
+// - kad podaci stignu, odlučuju oni (država inače ima struju, a podaci trenutno ne stignu → bez trake, kao do sada);
+// - dok se podaci učitavaju, odlučuje spisak država: za Island, Tursku, Maltu i Ukrajinu traka se ne prikazuje
+//   ni nakratko (bez bljeska „…"); za ostale se prikazuje sa „…";
+// - dok ni spisak država nije stigao, ne zna se, pa se traka ne prikazuje.
+export function prikaziKartice(drzava, podaci) {
+  if (podaci) return podaci.struja.ima_podatke
+  if (!drzava) return false
+  return drzava.ima_struju_uzivo !== false
+}
+
 // Država bez struje uživo (Island, Turska, Malta, Ukrajina): prikazuje se samo Vazduh, bez trake sa karticama
 export function prikazanaKartica(kartica, imaStruju) {
   return imaStruju ? kartica : 'vazduh'

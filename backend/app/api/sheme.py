@@ -22,6 +22,8 @@ class DrzavaOdgovor(BaseModel):
     naziv: str
     ne_a3: str = Field(description="Kod u Natural Earth granicama (ADM0_A3)")
     status: str = Field(description="clanica_eu / zapadni_balkan / kandidat / van_eu")
+    ima_struju_uzivo: bool = Field(description="false za države za koje izvor uopšte ne objavljuje struju uživo "
+                                               "(Island, Turska, Malta, Ukrajina); frontend tada ne prikazuje kartice struje")
 
 
 class VrijednostNaMapi(BaseModel):

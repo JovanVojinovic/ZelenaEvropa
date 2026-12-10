@@ -27,6 +27,11 @@ class Drzava(Baza):
     # Zašto država nema podatke o struji uživo (prikazuje se umjesto praznog polja); None ako ih ima
     razlog_bez_struje: Mapped[str | None] = mapped_column(String(256), nullable=True)
 
+    @property
+    def ima_struju_uzivo(self) -> bool:
+        """Da li država uopšte ima izvor struje uživo (Island, Turska, Malta, Ukrajina nemaju; vidi drzave.csv)."""
+        return self.razlog_bez_struje is None
+
 
 class Pokazatelj(Baza):
     """Opis pokazatelja (naziv, jedinica, da li je veće bolje, izvor)."""

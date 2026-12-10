@@ -2,7 +2,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  pocetnaKartica, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
+  pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
 } from '../src/mojDanKartice.js'
 
 // localStorage u Node-u ne postoji: jednostavna zamjena u memoriji (lokalno.js koristi globalni localStorage)
@@ -30,6 +30,22 @@ test('država bez struje uživo uvijek prikazuje Vazduh (i za ?kartica=struja)',
   assert.equal(prikazanaKartica('struja', false), 'vazduh')
   assert.equal(prikazanaKartica('uticnica', false), 'vazduh')
   assert.equal(prikazanaKartica('uticnica', true), 'uticnica')
+})
+
+test('Island: traka sa karticama se ne prikazuje ni dok se podaci učitavaju (bez bljeska „…")', () => {
+  const island = { iso3: 'ISL', ima_struju_uzivo: false }
+  const crnaGora = { iso3: 'MNE', ima_struju_uzivo: true }
+  // učitavanje: podaci o struji još nisu stigli
+  assert.equal(prikaziKartice(island, null), false)
+  assert.equal(prikazanaKartica('struja', prikaziKartice(island, null)), 'vazduh')
+  // država sa strujom: traka odmah, sa „…"
+  assert.equal(prikaziKartice(crnaGora, null), true)
+  // spisak država još nije stigao: ne zna se, traka se ne prikazuje
+  assert.equal(prikaziKartice(undefined, null), false)
+  // kad podaci stignu, odlučuju oni (i kad država inače ima struju, a podaci trenutno ne stignu)
+  assert.equal(prikaziKartice(island, { struja: { ima_podatke: false } }), false)
+  assert.equal(prikaziKartice(crnaGora, { struja: { ima_podatke: false } }), false)
+  assert.equal(prikaziKartice(crnaGora, { struja: { ima_podatke: true } }), true)
 })
 
 test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa „Obriši moje podatke"', () => {
