@@ -3,8 +3,6 @@
 Sve se računa iz baze pri zahtjevu (čiste funkcije u app/servisi/), pa je rezultat uvijek usklađen
 sa posljednjim uvezenim godišnjim podacima.
 """
-from collections import defaultdict
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,45 +13,22 @@ from app.api.sheme import (
     CiljOdgovor, PokazateljOdgovor, PoredjenjeEuOdgovor, PutDo2030MapaOdgovor, PutDo2030Odgovor, StatusNaMapi, TackaTrenda,
     UzorOdgovor, VremenskaMasinaOdgovor,
 )
+from app.citanje_godisnjih import (  # noqa: F401 (POKAZATELJ_CILJA i ostalo uvoze i drugi moduli)
+    CILJNA_GODINA, NEMA_CILJA, NEMA_PODATKA, POKAZATELJ_CILJA, cilj_za_drzavu, ciljevi_za_2030, serije_pokazatelja,
+    statusi_puta,
+)
 from app.db import daj_sesiju
-from app.modeli import Cilj, Drzava, GodisnjaVrijednost
+from app.modeli import Cilj, Drzava
 from app.pokazatelji import EU_KOD
 from app.servisi.put_do_2030 import GRANICA_BLIZU_PP, NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put
 from app.servisi.vremenska_masina import vremenska_masina
 
 ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremenska mašina"])
 
-POKAZATELJ_CILJA = "udio_oie_u_bruto_potrosnji"
-CILJNA_GODINA = 2030
-NEMA_CILJA = "nema_cilja"
-NEMA_PODATKA = "nema_podatka"
 PRETPOSTAVKA = (
     f"Procjena: pretpostavlja se da se tempo iz posljednjih do {PROZOR_GODINA} godina nastavlja "
     f"(linearni trend; računa se ako postoji bar {NAJMANJE_TACAKA} godina podataka)."
 )
-
-
-def serije_pokazatelja(sesija: Session, pokazatelj: str) -> dict[str, list[tuple[int, float]]]:
-    """iso3 → [(godina, vrijednost)] za jedan pokazatelj (uključujući EU27)."""
-    serije: dict[str, list[tuple[int, float]]] = defaultdict(list)
-    for iso3, godina, vrijednost in sesija.execute(
-        select(GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)
-        .where(GodisnjaVrijednost.pokazatelj == pokazatelj)
-        .order_by(GodisnjaVrijednost.godina)
-    ):
-        serije[iso3].append((godina, vrijednost))
-    return serije
-
-
-def cilj_za_drzavu(ciljevi: dict[str, Cilj], iso3: str) -> Cilj | None:
-    """Cilj same države: obavezujući cilj (Energetska zajednica) ili nacionalni doprinos iz NECP-a (članice EU).
-
-    Zajednički cilj EU (42,5 %) se NE dodjeljuje pojedinačnim državama, jer važi za EU kao cjelinu;
-    koristi se samo za poređenje prosjeka EU27 (vidi poredjenje_eu).
-    """
-    if iso3 == EU_KOD:
-        return None
-    return ciljevi.get(iso3)
 
 
 def u_cilj_odgovor(c: Cilj) -> CiljOdgovor:
@@ -73,11 +48,6 @@ def poredjenje_eu(serije: dict[str, list[tuple[int, float]]], ciljevi: dict[str,
         potreban_tempo=put.potreban_tempo, procjena_cilj_godina=put.procjena_cilj_godina,
         godina_dostizanja=put.godina_dostizanja,
     )
-
-
-def ciljevi_za_2030(sesija: Session) -> dict[str, Cilj]:
-    return {c.iso3: c for c in sesija.scalars(
-        select(Cilj).where(Cilj.pokazatelj == POKAZATELJ_CILJA, Cilj.ciljna_godina == CILJNA_GODINA))}
 
 
 @ruter.get(
@@ -135,18 +105,16 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
     p = nadji_pokazatelj(sesija, POKAZATELJ_CILJA)
     serije = serije_pokazatelja(sesija, POKAZATELJ_CILJA)
     ciljevi = ciljevi_za_2030(sesija)
-    rezultat = []
-    for d in sesija.scalars(select(Drzava).order_by(Drzava.naziv)):
-        tacke = serije.get(d.iso3, [])
-        cilj = cilj_za_drzavu(ciljevi, d.iso3)
-        put = izracunaj_put(tacke, cilj.ciljna_vrijednost, cilj.ciljna_godina) if cilj else None
-        status = NEMA_CILJA if cilj is None else (put.status if put else NEMA_PODATKA)
-        rezultat.append(StatusNaMapi(
-            iso3=d.iso3, naziv=d.naziv, status=status,
-            posljednja_vrijednost=tacke[-1][1] if tacke else None,
-            posljednja_godina=tacke[-1][0] if tacke else None,
-            cilj=cilj.ciljna_vrijednost if cilj else None, vrsta_cilja=cilj.vrsta_cilja if cilj else None,
-        ))
+    # isti izračun koristi i zagonetka (app/citanje_godisnjih.py)
+    rezultat = [
+        StatusNaMapi(
+            iso3=s.drzava.iso3, naziv=s.drzava.naziv, status=s.status,
+            posljednja_vrijednost=s.tacke[-1][1] if s.tacke else None,
+            posljednja_godina=s.tacke[-1][0] if s.tacke else None,
+            cilj=s.cilj.ciljna_vrijednost if s.cilj else None, vrsta_cilja=s.cilj.vrsta_cilja if s.cilj else None,
+        )
+        for s in statusi_puta(sesija)
+    ]
     return PutDo2030MapaOdgovor(pokazatelj=PokazateljOdgovor.model_validate(p, from_attributes=True),
                                 drzave=rezultat, pretpostavka=PRETPOSTAVKA, eu=poredjenje_eu(serije, ciljevi),
                                 granica_blizu_pp=GRANICA_BLIZU_PP)

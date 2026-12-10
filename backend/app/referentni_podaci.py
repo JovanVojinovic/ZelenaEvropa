@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.config import PUTANJA_DATA
 from app.db import Baza, engine
-from app.modeli import AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Uredjaj, VijestKljucnaRijec, VijestPreskok, VijestTema
+from app.modeli import (
+    AqiSavjet, Cilj, Drzava, EmisioniFaktor, Grad, Pokazatelj, RssIzvor, Susjed, Uredjaj, VijestKljucnaRijec, VijestPreskok,
+    VijestTema,
+)
 from app.pokazatelji import POKAZATELJI, REDOSLJED_MAPE
 
 log = logging.getLogger(__name__)
@@ -44,6 +47,15 @@ def ucitaj_gradove_iz_csv() -> list[dict]:
     """Gradovi za vazduh: iso3, naziv, lat, lon, glavni_grad, izvor."""
     return [dict(iso3=r["iso3"], naziv=r["grad"], lat=float(r["lat"]), lon=float(r["lon"]),
                  glavni_grad=_da(r["glavni_grad"]), izvor=r["izvor"]) for r in _procitaj("gradovi.csv")]
+
+
+def ucitaj_susjede_iz_csv() -> list[dict]:
+    """Kopnene granice (oba smjera); provjera da je svaki par upisan i obrnuto."""
+    redovi = [dict(iso3=r["iso3"].strip(), susjed=r["susjed"].strip(), izvor=r["izvor"]) for r in _procitaj("susjedi.csv")]
+    parovi = {(r["iso3"], r["susjed"]) for r in redovi}
+    if any((b, a) not in parovi for a, b in parovi):
+        raise ValueError("susjedi.csv: svaka granica mora biti upisana u oba smjera")
+    return redovi
 
 
 def ucitaj_emisione_faktore_iz_csv() -> list[dict]:
@@ -176,7 +188,7 @@ def sinhronizuj_referentne_tabele(sesija: Session) -> None:
     for model, redovi in ((Grad, ucitaj_gradove_iz_csv()), (EmisioniFaktor, ucitaj_emisione_faktore_iz_csv()),
                           (Uredjaj, ucitaj_uredjaje_iz_csv()), (AqiSavjet, ucitaj_aqi_savjete_iz_csv()),
                           (RssIzvor, ucitaj_rss_izvore_iz_csv()), (VijestTema, ucitaj_teme_vijesti_iz_csv()), (VijestPreskok, ucitaj_preskoke_vijesti_iz_csv()),
-                          (VijestKljucnaRijec, ucitaj_kljucne_rijeci_iz_csv())):
+                          (VijestKljucnaRijec, ucitaj_kljucne_rijeci_iz_csv()), (Susjed, ucitaj_susjede_iz_csv())):
         sesija.execute(delete(model))
         sesija.add_all(model(**r) for r in redovi)
     for i, p in enumerate(POKAZATELJI):

@@ -181,28 +181,41 @@ def serija_mjera(sati: dict[datetime, dict[str, float]], faktori: dict[str, Fakt
     return rezultat
 
 
-def prosjek_eu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
-               najmanje: int = NAJMANJE_CLANICA_ZA_PROSJEK) -> tuple[datetime, Mjera, int] | None:
-    """Prosjek članica EU za posljednji sat za koji podatke ima bar `najmanje` članica.
+def prosjeci_eu_po_satu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
+                        najmanje: int = NAJMANJE_CLANICA_ZA_PROSJEK) -> dict[datetime, tuple[Mjera, int]]:
+    """Prosjek članica EU za svaki sat za koji podatke ima bar `najmanje` članica: sat -> (mjera, broj država).
 
     Ponderisan proizvodnjom (velika država utiče više), kao i prosjek EU u godišnjem režimu.
-    Vraća (sat, mjera, broj država) ili None.
     """
     po_satu: dict[datetime, list[Mjera]] = defaultdict(list)
     for iso3, serija in mjere.items():
         if iso3 in clanice:
             for sat, m in serija.items():
                 po_satu[sat].append(m)
-    for sat in sorted(po_satu, reverse=True):
-        lista = po_satu[sat]
+    rezultat = {}
+    for sat, lista in po_satu.items():
         if len(lista) >= najmanje:
             ukupno = sum(m.ukupno_mw for m in lista)
-            return sat, Mjera(
+            rezultat[sat] = (Mjera(
                 intenzitet=sum(m.intenzitet * m.ukupno_mw for m in lista) / ukupno,
                 udio_oie=sum(m.udio_oie * m.ukupno_mw for m in lista) / ukupno,
                 ukupno_mw=ukupno,
-            ), len(lista)
-    return None
+            ), len(lista))
+    return rezultat
+
+
+def prosjek_eu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
+               najmanje: int = NAJMANJE_CLANICA_ZA_PROSJEK) -> tuple[datetime, Mjera, int] | None:
+    """Prosjek članica EU za posljednji sat za koji podatke ima bar `najmanje` članica.
+
+    Vraća (sat, mjera, broj država) ili None. Isti prosjek po satu koriste tragovi uživo u zagonetki.
+    """
+    po_satu = prosjeci_eu_po_satu(mjere, clanice, najmanje)
+    if not po_satu:
+        return None
+    sat = max(po_satu)
+    m, broj = po_satu[sat]
+    return sat, m, broj
 
 
 # ---------- Procjena za naredne sate (zeleni sati, utičnica) ----------

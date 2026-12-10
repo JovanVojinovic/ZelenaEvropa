@@ -4,10 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.sheme import MapaOdgovor, PokazateljOdgovor, ProsjekEu, RazlogBezPodatka, VrijednostNaMapi
+from app.citanje_godisnjih import podaci_mape
 from app.db import daj_sesiju
-from app.modeli import Drzava, GodisnjaVrijednost, Pokazatelj
-from app.pokazatelji import EU_KOD, IZVOR_EUROSTAT
-from app.servisi.poredjenje import posljednje_vrijednosti, rangiraj
+from app.modeli import Drzava, Pokazatelj
+from app.pokazatelji import IZVOR_EUROSTAT
 
 ruter = APIRouter(prefix="/api", tags=["pokazatelji i mapa"])
 
@@ -62,14 +62,9 @@ def podaci_za_mapu(pokazatelj: str, sesija: Session = Depends(daj_sesiju)):
     p = nadji_pokazatelj(sesija, pokazatelj)
     sve = {d.iso3: d for d in sesija.scalars(select(Drzava))}
     drzave = {iso3: d.naziv for iso3, d in sve.items()}
-    redovi = sesija.execute(
-        select(GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)
-        .where(GodisnjaVrijednost.pokazatelj == pokazatelj)
-    ).all()
-    posljednje = posljednje_vrijednosti([tuple(r) for r in redovi])
-    eu = posljednje.pop(EU_KOD, None)
-    posljednje = {iso3: t for iso3, t in posljednje.items() if iso3 in drzave}
-    rangovi = rangiraj({iso3: t.vrijednost for iso3, t in posljednje.items()}, p.vece_je_bolje)
+    # isti izračun koristi i zagonetka (app/citanje_godisnjih.py), da se rangovi i prosjek EU poklapaju
+    pm = podaci_mape(sesija, p, set(drzave))
+    posljednje, rangovi, eu = pm.posljednje, pm.rangovi, pm.eu
 
     vrijednosti = [
         VrijednostNaMapi(iso3=iso3, naziv=drzave[iso3], vrijednost=t.vrijednost, godina=t.godina,

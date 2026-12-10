@@ -79,6 +79,16 @@ class GodisnjaVrijednost(Baza):
     izvor: Mapped[str] = mapped_column(String(256))
 
 
+class Susjed(Baza):
+    """Kopnena granica između dvije naše države (data/susjedi.csv; svaki par je upisan u oba smjera).
+    Koristi se za posljednji trag zagonetke („Graniči se sa …")."""
+    __tablename__ = "susjedi"
+
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)
+    susjed: Mapped[str] = mapped_column(String(8), primary_key=True)
+    izvor: Mapped[str] = mapped_column(String(256))
+
+
 # ---------- Ručne tabele za žive podatke (iz data/*.csv) ----------
 
 class Grad(Baza):

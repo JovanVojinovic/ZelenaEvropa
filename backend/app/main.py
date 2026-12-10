@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada, vijesti
+from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada, vijesti, zagonetka
 from app.config import FRONTEND_URL, OSVJEZAVANJE_U_POZADINI
 from app.db import SesijaLokalna
 from app.osvjezavanje import osvjezi_vijesti, osvjezi_zive_podatke
@@ -69,6 +69,7 @@ app.include_router(put_i_masina.ruter)
 app.include_router(sada.ruter)
 app.include_router(moj_dan.ruter)
 app.include_router(vijesti.ruter)
+app.include_router(zagonetka.ruter)
 app.include_router(osvjezi.ruter)
 
 

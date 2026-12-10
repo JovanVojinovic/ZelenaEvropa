@@ -453,3 +453,85 @@ class VijestiOdgovor(BaseModel):
     novih_7_dana: int = Field(description="Broj vijesti objavljenih u posljednjih 7 dana (za filter)")
     azurirano: datetime | None = Field(description="Kad su vijesti posljednji put uspješno preuzete (UTC)")
     napomena: str
+
+
+# ---------- Zagonetka „Pogodi državu" ----------
+
+class LinkTragaOdgovor(BaseModel):
+    """Gdje se trag provjerava („Traži na sajtu →"): parametri adrese /mapa. Nikad ne sadrži traženu državu."""
+    rezim: Literal["godisnje", "sada"] = "godisnje"
+    pokazatelj: str | None = Field(None, description="Kod pokazatelja na mapi, `put_do_2030`, ili `oie`/`intenzitet` u režimu Sada")
+    drzava: str | None = Field(None, description="Imenovana država čiji panel treba otvoriti (nikad tražena)")
+    kartica: str | None = Field(None, description="Kartica panela: pregled / trend / vremeplov")
+    tabela: bool = Field(False, description="Otvoriti i tabelu ispod mape")
+
+
+class TragOdgovor(BaseModel):
+    redni: int = Field(description="1–6")
+    kljuc: str = Field(description="Opis traga za ponovno slanje (ne otkriva traženu državu)")
+    vrsta: str = Field(description="eu / rang / poredi / vremeplov / put / status / trend / uzor / uzivo_mapa / "
+                                   "uzivo_izvori / susjed / slovo")
+    tekst: str
+    uzivo: bool = Field(description="Trag iz podataka uživo (važi u svakom od posljednja 24 sata)")
+    iz_panela: bool = Field(description="Provjerava se u panelu kandidata (dozvoljeno tek kad odgovara ≤ 7 država)")
+    odgovara: int = Field(description="Koliko država odgovara svim tragovima do ovog (bez pogađanja)")
+    link: LinkTragaOdgovor
+    zamjenjuje: str | None = Field(None, description="Ključ ranije otkrivenog traga uživo koji više ne važi i "
+                                                     "koji ovaj trag zamjenjuje")
+
+
+class NauceniTragOdgovor(BaseModel):
+    redni: int
+    tekst: str
+    detalj: str = Field(description="Stvarna vrijednost tražene države (npr. „Obnovljivi izvori: 36,7 %, 13. od 37\")")
+    link: LinkTragaOdgovor = Field(description="Panel tražene države sa tim pokazateljem")
+
+
+class RjesenjeOdgovor(BaseModel):
+    iso3: str
+    naziv: str
+    nauceno: list[NauceniTragOdgovor] = Field(description="Svi otkriveni tragovi sa vrijednošću tražene države")
+
+
+class StanjeZagonetkeOdgovor(BaseModel):
+    broj: int | None = Field(description="Broj dnevne zagonetke (null u režimu Vježbaj)")
+    datum: str | None = Field(description="Dan dnevne zagonetke (YYYY-MM-DD, po vremenu u Podgorici)")
+    vjezba: str | None = Field(description="Token igre u režimu Vježbaj")
+    ukupno_drzava: int
+    najvise_listica: int
+    listici: int = Field(description="Preostali listići (= rezultat na kraju)")
+    tragovi: list[TragOdgovor] = Field(description="Do sada otkriveni tragovi (1 + pogrešni pokušaji + pomoći, najviše 6)")
+    odgovara: int = Field(description="Koliko država odgovara svim otkrivenim tragovima i nije već pogrešno pogađano")
+    pomoc_dozvoljena: bool
+    kraj: bool
+    pogodjeno: bool
+    rjesenje: RjesenjeOdgovor | None = Field(description="Samo na kraju igre")
+    sljedeca: datetime = Field(description="Kad počinje sljedeća dnevna zagonetka (ponoć u Podgorici, UTC)")
+
+
+class PokusajOdgovor(BaseModel):
+    pokusaj: str
+    naziv: str
+    tacno: bool
+    km: float | None = Field(description="Udaljenost glavnih gradova (pogođena → tražena), u km; null kad je tačno")
+    smjer_stepeni: float | None = Field(description="Smjer od pogođene ka traženoj državi (0 = sjever, 90 = istok)")
+    smjer: str | None = Field(description="sjever / sjeveroistok / … / sjeverozapad")
+    stanje: StanjeZagonetkeOdgovor
+
+
+class VjezbaOdgovor(BaseModel):
+    vjezba: str = Field(description="Token nove igre u režimu Vježbaj (država se iz njega izvodi na serveru)")
+
+
+class StanjeZagonetkeZahtjev(BaseModel):
+    broj: int | None = Field(None, description="Broj dnevne zagonetke (podrazumijevano današnja; dozvoljena i jučerašnja)")
+    vjezba: str | None = Field(None, description="Token igre u režimu Vježbaj; tada se `broj` ne koristi")
+    ref: str | None = Field(None, description="ISO3 države koju je korisnik izabrao (može biti referenca u poređenju)")
+    otkriveni: list[str] = Field([], description="Ključevi već prikazanih tragova, redom (da ostanu isti)")
+    pogresni: list[str] = Field([], description="ISO3 pogrešno pogađanih država, redom")
+    pomoci: int = Field(0, ge=0, le=5, description="Koliko puta je korišćena „Pomoć\"")
+    pogodjena: str | None = Field(None, description="ISO3 pogođene države (za ponovni prikaz kraja igre)")
+
+
+class PokusajZahtjev(StanjeZagonetkeZahtjev):
+    pokusaj: str = Field(description="ISO3 države koju korisnik pogađa")
