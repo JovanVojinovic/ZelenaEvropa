@@ -7,7 +7,7 @@
 | Početna stranica | urađeno | naslov, „Otvori mapu" i „Moj dan", animirana SVG mapa po CO₂ po stanovniku (ne čeka backend), tri kartice-ulaza (D5) |
 | Interaktivna mapa (godišnji režim) | urađeno | 41 država (Turska dodata 9. 12. 2026); na `/mapa` (stari linkovi `/?drzava=…` preusmjereni); 4 pokazatelja, boje u odnosu na prosjek EU, legenda, tabela |
 | Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz uklonjeno (korak 7) |
-| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka |
+| Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka; od 11. 12. 2026 poređenje sa prosjekom EU iz istog sata, vrijeme preuzimanja po državi, oznaka „stariji podatak" (više od 3 h) sa stvarnim izvorom |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike; ponovni pokušaj za vijesti bez slike iz posljednja 24 h) |
@@ -16,7 +16,7 @@
 | Kviz | izmijenjeno | zamijenjen zagonetkom koja vodi kroz podatke + režim „Vježbaj"; `/kviz` vodi na `/zagonetka` |
 | „Šta ti možeš da uradiš" | izmijenjeno | ispunjava ga „Moj dan" („Kad uključiti" i utičnica: konkretna radnja danas), bez posebne stranice |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
-| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat (APScheduler u backendu; na Renderu stalno od prelaska na Starter), pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
+| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat (APScheduler u backendu; na Renderu stalno od prelaska na Starter), struja ponovo u hh:50 ako hh:20 nije uspio, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan", „Vijesti" i zagonetku |
@@ -1404,3 +1404,38 @@
   - Zašto je na besplatnom planu „Sada" pokazivao stare podatke i različite sate po državama.
   - Gdje se nalazi raspored osvježavanja i zašto mu na plaćenom planu ne treba spoljni okidač.
   - Zašto države i na plaćenom planu mogu imati različit posljednji sat.
+
+## Režim „Sada": ponovni pokušaj, prosjek EU iz istog sata, vrijeme preuzimanja, „stariji podatak" – urađeno (2026-12-11)
+- Šta radi (ispravke posle pregleda na hostingu 11. 12. oko 13:30):
+  1. **Ponovni pokušaj u hh:50:** ako osvježavanje struje u hh:20 nije uspjelo, raspored ga ponavlja u hh:50. Ako je uspjelo ili još traje, ne radi ništa.
+  2. **README:** backend je na plaćenom planu i ne gasi se.
+  3. **Prosjek EU iz istog sata:** svaka država se poredi sa prosjekom EU iz sata kome pripada njen podatak: boja na mapi, oblačić (tooltip), kartica na telefonu, panel i „Moj dan" („x % iznad EU", utičnica). Ranije je Njemačka (11–12 h) poređena sa prosjekom iz 02–03 h. Ako za taj sat prosjek ne postoji (ima ga tek kad podatke ima bar 20 članica), uzima se najbliži raspoloživi i piše iz kog je sata. Legenda ispod mape i dalje pokazuje najnoviji prosjek EU.
+  4. **Vrijeme preuzimanja:** nova tabela `struja_preuzimanja` (država, kad je njena proizvodnja posljednji put upisana). „Preuzeto …" u panelu i u „Moj dan" pokazuje vrijeme za tu državu, a „ažurirano …" ispod mape vrijeme kad je posljednja država dobila podatke.
+  5. **„Stariji podatak" umjesto „kasni":** oznaka stoji tek kad se posljednji potpuni sat završio prije više od 3 sata (ranije: 6 h od početka sata). Kad je podatak stariji od 24 h (npr. Crna Gora), panel umjesto „Uživo" pokazuje „Stariji podatak" (ikonica sata), a napomena ispod brojke kaže od kada je podatak.
+  6. **Napomena sa stvarnim izvorom:** za Ujedinjeno Kraljevstvo piše NESO, za Dansku Energinet, a ne ENTSO-E.
+- Glavni fajlovi: `backend/app/main.py`, `backend/app/osvjezavanje.py` (`treba_ponoviti_struju`, `ponovi_struju_ako_nije_uspjela`, upis u `struja_preuzimanja` u `_upisi`), `backend/app/modeli.py` (`StrujaPreuzimanje`), `backend/app/servisi/struja.py` (`prosjek_eu_za_sat`), `backend/app/citanje_zivih.py` (`stariji_podatak`, `stariji_od_dana`), `backend/app/api/sada.py`, `backend/app/api/moj_dan.py`, `backend/app/api/sheme.py`, `backend/skripte/prenesi_zive_na_neon.py`; frontend `bojenjeMape.js`, `PanelSada.jsx`, `TabelaSada.jsx`, `Uzivo.jsx`, `MojDanStruja.jsx`, `mojDanKartice.js`, `Legenda.jsx`; `README.md`.
+- Endpointi (izmjene u odgovorima):
+  - `GET /api/sada/mapa`: svaka vrijednost ima `prosjek_eu` (sat, intenzitet, udio OIE, `isti_sat`), `stariji_podatak` i `napomena_starijeg_podatka`; `kasni` → `stariji_podatak`, `granica_kasnjenja_h` → `granica_starijeg_podatka_h`. `azurirano.struja` je posljednje preuzimanje.
+  - `GET /api/sada/drzava/{iso3}`: `struja.prosjek_eu` iz sata države, `struja.preuzeto`, `struja.stariji_podatak`, `struja.stariji_od_dana`, `struja.napomena_starijeg_podatka`.
+  - `GET /api/moj-dan`: `struja.prosjek_eu` iz sata vrijednosti „sada", `struja.preuzeto`, `struja.stariji_podatak`.
+- Odluke i zašto:
+  - **Zašto natpis nije pratio podatke:** na hostingu osvježavanje struje traje 5–7 minuta (113 upita, ENTSO-E sporo odgovara). Svaka država se upisuje čim stigne, ali „posljednji uspjeh" se upisuje tek na kraju, i to sa vremenom početka. Dok traje (a na besplatnom planu se server gasio i usred osvježavanja), mapa je imala nove sate, a natpis staro vrijeme. Sada se vrijeme bilježi po državi, u istoj transakciji kao njeni podaci.
+  - **Uspjeh struje:** osvježavanje je uspjelo samo ako je bar jedna država dobila novu proizvodnju **i** ENTSO-E je odgovarao (prekidač nije uključen). Ako ENTSO-E ne radi, a NESO i Energinet rade, to nije uspjeh, pa se ponavlja u hh:50 (i na zahtjev, posle 10 min).
+  - **Ponovni pokušaj po stanju iz baze:** gleda se posljednji pokušaj i posljednji uspjeh (`osvjezavanja`), a ne promjenljiva u memoriji, pa radi i posle restarta. Ako je u međuvremenu zahtjev pokrenuo uspješno osvježavanje, hh:50 ne radi ništa.
+  - **Prosjek EU za stariji sat:** panel i „Moj dan" čitaju sve države od sata svoje države (najviše 7 dana), a ne samo posljednjih 48 h, da bi prosjek postojao i za Crnu Goru i Sj. Makedoniju. Kad su dva sata jednako blizu, uzima se raniji, jer za njega stigne više država.
+  - **„Moj dan" kad je podatak stariji:** tada je „sada" procjena za tekući sat. Za njega prosjek EU još ne postoji, pa se uzima najnoviji i piše iz kog je sata.
+  - **Prag 3 h od kraja sata:** ENTSO-E objavi sat ~1 h posle kraja, a osvježavamo u hh:20, pa je posljednji sat uobičajeno najviše ~2,5 h star (od kraja). Granica od 3 h zato označava samo države za koje izvor stvarno kasni. Riječ „kasni" je izbačena jer u „Put do 2030" znači da država kasni za ciljem.
+  - **Napomena za NESO i Energinet** ne kaže „objavljuje sa zakašnjenjem" (oni objavljuju odmah), nego „novije još nije objavio ili ih još nismo preuzeli", jer ne znamo koje je od to dvoje.
+- Ograničenja i poznati problemi:
+  - „Preuzeto" za državu znači kad smo posljednji put dobili njene podatke, a ne kad je izvor objavio novi sat. Za Crnu Goru se svakog sata ponovo preuzima posljednjih 6 h (preklapanje), pa „Preuzeto" bude svjež, a posljednji sat i dalje star; zato uz takav podatak stoji „stariji podatak" i vrijeme posljednjeg sata.
+  - Za državu bez zapisa u `struja_preuzimanja` (podaci od prije ove izmjene, do prvog sljedećeg osvježavanja) panel pokazuje opšte vrijeme ažuriranja.
+  - Promijenjeni su nazivi polja u API odgovorima (`kasni` → `stariji_podatak`). Frontend i backend se deploy-uju zajedno, pa to nije problem, ali stari frontend sa novim backendom ne bi prikazao oznaku.
+  - Osvježavanje struje traje 5–7 minuta (lokalno 439 s, na Renderu 326 s), više od ~2 minuta iz pravila 4; uzrok je spori ENTSO-E (najviše 5 istovremenih upita).
+- Provjera (11. 12. 2026):
+  - Backend: 425 testova (novi: ponovni pokušaj i kad se ne pokreće, „samo NESO nije uspjeh", zapis preuzimanja po državi, prosjek EU za sat i najbliži sat, `test_sada_api.py` na probnoj bazi: mapa, panel i „Moj dan").
+  - Frontend: 67 testova i build.
+  - Lokalno na pravim podacima, posle osvježavanja: „stariji podatak" ima 5 od 37 država (BGR, IRL, ALB, MNE, MKD); Njemačka 11–12 h UTC poređena sa prosjekom EU iz istog sata; samo Velika Britanija (12–13 h UTC) dobija prosjek iz prethodnog sata, uz oznaku; „ažurirano" ispod mape prati posljednje preuzimanje.
+- Za odbranu:
+  - Zašto natpis „ažurirano" ispod mape nije pratio podatke na mapi i kako ga sada pratimo.
+  - Kako se bira prosjek EU za poređenje kad za sat države još nema dovoljno članica sa podacima.
+  - Kada se pokreće ponovni pokušaj u hh:50 i zašto se gleda baza, a ne promjenljiva u memoriji.
