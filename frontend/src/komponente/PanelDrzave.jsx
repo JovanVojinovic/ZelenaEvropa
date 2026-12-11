@@ -121,7 +121,8 @@ function OstaliPokazatelji({ pokazatelji, put, izabrani, naIzbor }) {
             </button>
           )
         })}
-        {izabrani !== PUT_DO_2030 && (
+        {/* Uz OIE status puta već stoji ispod brojke (PutRed), pa ovdje ne ponavlja */}
+        {izabrani !== PUT_DO_2030 && izabrani !== POKAZATELJ_PUTA && (
           <button type="button" className="celija-pokazatelja" onClick={() => naIzbor(PUT_DO_2030)}>
             <small>{KRATKI_NAZIVI[PUT_DO_2030]}</small>
             <strong>{putStatus ? putStatus.naziv : '…'}</strong>
