@@ -111,6 +111,18 @@ function pocetniPogled() {
 // lijevo: širina s lijeva koju pokriva kartica zagonetke (0 kad je nema ili je skupljena), pa ono što je
 // važno (država, Evropa, Zapadni Balkan) ne završi ispod nje
 // Na telefonu se dole dodaje dio mape koji pokriva donji list zagonetke (ako je otvoren)
+// Koliko pomjeriti mapu (px) da okvir države bude u vidljivom dijelu iznad lista; null ako je već vidljiv.
+// Kad je vidljiv, ne dira se; inače se centar države stavlja u sredinu vidljivog dijela.
+function pomakDoVidljivog(mapa, okvir, dolje) {
+  const vel = mapa.getSize()
+  const gl = mapa.latLngToContainerPoint(okvir.getNorthWest())
+  const dd = mapa.latLngToContainerPoint(okvir.getSouthEast())
+  const vidljivo = gl.x >= 0 && gl.y >= 0 && dd.x <= vel.x && dd.y <= vel.y - dolje
+  if (vidljivo) return null
+  const centar = mapa.latLngToContainerPoint(okvir.getCenter())
+  return L.point(centar.x - vel.x / 2, centar.y - (vel.y - dolje) / 2)
+}
+
 function idiNa(mapa, okvir, { padding = [0, 0], ...opcije } = {}, lijevo = 0) {
   if (!mapa) return
   const list = document.querySelector('.lz-list')
@@ -394,18 +406,24 @@ export default function Mapa({
     }
   }, [proslava, mapa])
 
-  // Telefon: donji list zagonetke se pojavio (posle mape). Ako država nije izabrana, početni pogled se
-  // ponovo namjesti tako da jug Evrope ne bude ispod lista (bez animacije, odmah posle iscrtavanja lista).
+  // Telefon: donji list zagonetke se pojavio (posle mape). Početni pogled se ponovo namjesti tako da jug Evrope
+  // ne bude ispod lista (bez animacije, odmah posle iscrtavanja lista). Ako je država već izabrana (npr. došlo se
+  // preko „Traži na sajtu" sa ?drzava=ITA), mapa se pomjeri (bez zuma) da ta država bude u vidljivom dijelu.
   useEffect(() => {
-    if (!mapa || !donjiList || izabranaRef.current) return
+    if (!mapa || !donjiList || !granice) return
     const okvir = requestAnimationFrame(() => {
       pomak.current = null
       const list = document.querySelector('.lz-list')
       const dolje = pokrivenoListom(mapa.getContainer().getBoundingClientRect(), list?.getBoundingClientRect())
       mapa.fitBounds(pocetniPogled(), { paddingTopLeft: [8, 8], paddingBottomRight: [8, 8 + dolje], animate: false })
+      const sloj = izabranaRef.current && sl.current?.drzave[izabranaRef.current]
+      if (sloj) {
+        const pomjeraj = pomakDoVidljivog(mapa, uOkviru(sloj.getBounds()), dolje)
+        if (pomjeraj) mapa.panBy(pomjeraj, { animate: false })
+      }
     })
     return () => cancelAnimationFrame(okvir)
-  }, [donjiList, mapa])
+  }, [donjiList, mapa, granice])
 
   // „Cijela Evropa" poništava izbor; „Zapadni Balkan" zadržava državu iz regiona (pogledMape.js)
   const naPogled = (pogled, okvir) => {

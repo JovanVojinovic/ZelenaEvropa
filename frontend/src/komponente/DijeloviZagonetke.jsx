@@ -23,10 +23,11 @@ export function Listici({ broj, najvise = NAJVISE_LISTICA, mali = false, velicin
   )
 }
 
-export function Odgovara({ broj, ukupno }) {
+// kratko: samo „9 od 41" (donji list na telefonu, da stane u jedan red); riječ ostaje za čitač ekrana
+export function Odgovara({ broj, ukupno, kratko = false }) {
   return (
     <span className="odgovara" title="Koliko država odgovara svim dosadašnjim tragovima (bez već pogađanih)">
-      Odgovara <b>{broj}</b> od {ukupno}
+      <span className={kratko ? 'vidljivo-samo-citacu' : undefined}>Odgovara </span><b>{broj}</b> od {ukupno}
     </span>
   )
 }

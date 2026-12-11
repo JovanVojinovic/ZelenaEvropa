@@ -314,7 +314,7 @@ export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
       {rucka}
       <div className="lz-vrh">
         <Listici broj={s.listici} najvise={s.najvise_listica} />
-        {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
+        {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} kratko />}
         {!izvucen && (
           <button type="button" className="dugme-ikona zk-zatvori lz-spusti" onClick={() => setTanka(true)}
             aria-label="Spusti zagonetku u tanku traku" title="Spusti u traku">
