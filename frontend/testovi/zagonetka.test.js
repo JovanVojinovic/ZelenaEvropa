@@ -146,7 +146,8 @@ test('kartica na mapi: grupa ikonice po vrsti traga, broj listića, kratki trag'
   assert.equal(grupaTraga('eu'), 'mapa')
   assert.equal(grupaTraga('put'), 'mapa')
   assert.equal(grupaTraga('rang'), 'tabela')
-  for (const v of ['poredi', 'vremeplov', 'trend', 'uzor']) assert.equal(grupaTraga(v), 'panel')
+  assert.equal(grupaTraga('poredi'), 'mapa')  // provjerava se na mapi (oblačić) ili u tabeli
+  for (const v of ['vremeplov', 'trend', 'uzor']) assert.equal(grupaTraga(v), 'panel')
   assert.equal(grupaTraga('status'), 'opste')
   assert.equal(grupaTraga('uzivo_mapa'), 'uzivo')
   assert.equal(grupaTraga('uzivo_izvori'), 'uzivo')

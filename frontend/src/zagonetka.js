@@ -203,13 +203,15 @@ export function formatirajOdbrojavanje(ms) {
 
 // ---------- Kartica na mapi ----------
 
-// Grupa ikonice za vrstu traga (kartica i donji list na mapi)
+// Grupa ikonice za vrstu traga (kartica i donji list na mapi): gdje se trag stvarno provjerava.
+// „Poredi" (npr. „Prljavija nego Italija") se provjerava na mapi (vrijednosti u oblačiću) ili u tabeli, ne u panelu;
+// Vremeplov imenovane države, Trend i uzor su u panelu države
 const GRUPE_VRSTA = {
-  eu: 'mapa', put: 'mapa', rang: 'tabela', poredi: 'panel', vremeplov: 'panel', trend: 'panel', uzor: 'panel',
+  eu: 'mapa', put: 'mapa', rang: 'tabela', poredi: 'mapa', vremeplov: 'panel', trend: 'panel', uzor: 'panel',
   status: 'opste', slovo: 'opste', uzivo_mapa: 'uzivo', uzivo_izvori: 'uzivo', susjed: 'susjed',
 }
 export const OPIS_GRUPE = {
-  mapa: 'mapa', tabela: 'tabela', panel: 'panel države', opste: 'opšte', uzivo: 'uživo', susjed: 'susjed',
+  mapa: 'mapa', tabela: 'tabela', panel: 'panel', opste: 'opšte', uzivo: 'uživo', susjed: 'susjed',
 }
 export const grupaTraga = (vrsta) => GRUPE_VRSTA[vrsta] ?? 'opste'
 
