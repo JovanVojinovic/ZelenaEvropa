@@ -24,7 +24,8 @@ function Traka({ vrsta }) {
   const { zapis, zauzeto, greska, pogadjaj } = useIgra(vrsta, { samoSacuvana: true })
   const drzave = useDrzaveZagonetke()
   const [otvorenTrag, setOtvorenTrag] = useState(false)
-  const [skupljeno, setSkupljeno] = useState(false)
+  // Na telefonu traka počinje skupljena (inače bi prekrila veliki dio mape); otvara se dugmetom
+  const [skupljeno, setSkupljeno] = useState(() => Boolean(window.matchMedia?.('(max-width: 900px)').matches))
   const [posljednji, setPosljednji] = useState(null)
 
   const s = zapis?.stanje
@@ -63,7 +64,7 @@ function Traka({ vrsta }) {
             <button type="button" className={`traka-trag${otvorenTrag ? ' otvoren' : ''}`}
               onClick={() => setOtvorenTrag(!otvorenTrag)} aria-expanded={otvorenTrag}
               title={otvorenTrag ? 'Skrati trag' : 'Prikaži cijeli trag'}>
-              <b>Trag {trag.redni}:</b> {trag.tekst}
+              <span className="traka-trag-tekst"><b>Trag {trag.redni}:</b> {trag.tekst}</span>
             </button>
             <PoljePogadjanja drzave={drzave} pogadjane={zapis.pokusaji.map((p) => p.iso3)} naPokusaj={naPokusaj}
               onemoguceno={zauzeto} kompaktno />

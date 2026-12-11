@@ -3414,7 +3414,6 @@ select {
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--udio, 0) * 100%);
-  min-width: 2px;
   background: var(--text-muted);
   border-radius: 999px;
 }
@@ -3494,14 +3493,17 @@ select {
   color: var(--text);
   font-size: 0.92rem;
   line-height: 1.4;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
+  min-width: 0;
 }
-.traka-trag.otvoren {
+/* Skraćen trag: jedan red sa „…"; klik ga otvara cijelog */
+.traka-trag-tekst {
   display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.traka-trag.otvoren .traka-trag-tekst {
+  white-space: normal;
 }
 .traka-pokusaj,
 .traka-kraj {
@@ -3534,7 +3536,14 @@ select {
   }
   .traka-skupi {
     display: inline-grid;
+    margin-left: auto;
   }
+  /* Telefon: u prvom redu naziv, listići, broj i dugme za skupljanje; „Nazad" ide u svoj red (skriven kad je skupljeno) */
+  .traka-nazad {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .traka-zagonetke.skupljeno .traka-nazad,
   .traka-zagonetke.skupljeno .odgovara {
     display: none;
   }
@@ -3554,8 +3563,5 @@ select {
   .pokusaj-smjer {
     margin-left: 0;
     width: 100%;
-  }
-  .traka-nazad {
-    margin-left: 0;
   }
 }
