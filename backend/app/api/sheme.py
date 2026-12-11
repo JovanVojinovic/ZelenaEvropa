@@ -121,8 +121,8 @@ class PutDo2030Odgovor(BaseModel):
     posljednja_godina: int | None
     posljednja_vrijednost: float | None
     razlika_pp: float | None = Field(description="Cilj − posljednja vrijednost, u procentnim poenima")
-    potreban_tempo: float | None = Field(description="Potreban rast u p.p. godišnje do ciljne godine")
-    stvarni_tempo: float | None = Field(description="Nagib linearnog trenda posljednjih do 10 godina (p.p./god.)")
+    potreban_tempo: float | None = Field(description="Potreban rast udjela godišnje do ciljne godine (procentni poeni)")
+    stvarni_tempo: float | None = Field(description="Nagib linearnog trenda posljednjih do 10 godina (procentni poeni godišnje)")
     procjena_cilj_godina: float | None = Field(description="Procjena za ciljnu godinu ako se tempo nastavi")
     godina_dostizanja: int | None = Field(description="Procijenjena godina kad trend pređe cilj")
     godine_tempa: list[int] | None = Field(description="Prva i posljednja godina iz kojih je računat tempo")
@@ -146,7 +146,7 @@ class PutDo2030MapaOdgovor(BaseModel):
     pokazatelj: PokazateljOdgovor
     drzave: list[StatusNaMapi]
     pretpostavka: str
-    granica_blizu_pp: float = Field(description="„Blizu cilja\": procjena za 2030. najviše ovoliko p.p. ispod cilja")
+    granica_blizu_pp: float = Field(description="„Blizu cilja\": procjena za 2030. najviše ovoliko procentnih poena ispod cilja")
     eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
 
 

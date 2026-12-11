@@ -1,7 +1,7 @@
 // Priprema bojenja mape: za svaku državu boja (ime CSS promjenljive; null = nema podatka) i tekst tooltipa.
 // Mapa ne zna da li boji pokazatelj ili „Put do 2030", samo crta ono što dobije.
 import {
-  formatirajBroj, formatirajProcenat, godinaTxt, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu, odDrzava,
+  formatirajBroj, formatirajProcenat, godinaTxt, jeUdio, tekstPremaEuUdio, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu, odDrzava,
 } from './formati.js'
 import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
 
@@ -34,6 +34,8 @@ export function karticaPremaEu(naziv, vrijednost, jedinica, prosjekEu, veceJeBol
   if (!prosjekEu) return { ...kartica, opis: 'nema prosjeka EU' }
   const razlika = ((vrijednost - prosjekEu) / Math.abs(prosjekEu)) * 100
   const ocjena = ocjenaPremaEu(vrijednost, prosjekEu, veceJeBolje)
+  // udio: obje vrijednosti („EU 26,2 % · bolje"), bez procenta od procenta
+  if (jeUdio(jedinica)) return { ...kartica, opis: tekstPremaEuUdio(prosjekEu, ocjena), ocjena }
   const iznos = formatirajProcenat(Math.abs(razlika)).replace('+', '')
   const smjer = razlika === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlika > 0 ? 'iznad' : 'ispod'} prosjeka EU`
   const rijec = { bolje: 'bolje', blizu: 'blizu prosjeka', losije: 'lošije' }[ocjena]

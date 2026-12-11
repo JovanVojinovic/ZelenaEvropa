@@ -9,7 +9,11 @@ export default function LegendaPuta({ podaci }) {
   const broj = {}
   podaci.drzave.forEach((d) => { broj[d.status] = (broj[d.status] ?? 0) + 1 })
   const g = formatirajBroj(podaci.granica_blizu_pp)
-  const prag = { blizu_cilja: ` Procjena do ${g} p.p. ispod cilja.`, kasni: ` Procjena više od ${g} p.p. ispod cilja.` }
+  // prag: koliko je procjena udjela za 2030. ispod cilja (npr. cilj 25 %, procjena 23 %: 2 ispod)
+  const prag = {
+    blizu_cilja: ` Procjena za 2030. najviše ${g} % ispod cilja (npr. cilj 25 %, procjena bar ${formatirajBroj(25 - podaci.granica_blizu_pp)} %).`,
+    kasni: ` Procjena za 2030. više od ${g} % ispod cilja.`,
+  }
 
   return (
     <div className="legenda-kartica legenda-kategorije" aria-label="Legenda: Put do 2030">
@@ -46,7 +50,10 @@ export function IzvoriPuta({ podaci }) {
   const g = formatirajBroj(podaci.granica_blizu_pp)
   return (
     <>
-      <p>Blizu cilja: procjena do {g} p.p. ispod cilja; kasni: više od {g} p.p.</p>
+      <p>
+        Blizu cilja: procjena udjela za 2030. najviše {g} % ispod cilja (npr. cilj 25 %, procjena bar{' '}
+        {formatirajBroj(25 - podaci.granica_blizu_pp)} %); kasni: više od {g} % ispod cilja.
+      </p>
       <p>Ciljevi: Energetska zajednica obavezujući; članice EU nacionalni doprinos iz NECP-a (indikativno).</p>
       <p>{podaci.pretpostavka}</p>
       <p>

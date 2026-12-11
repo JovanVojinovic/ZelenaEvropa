@@ -5,9 +5,10 @@ import { decimaleZa, formatirajBroj, kadaJe, ocjenaPremaEu } from '../formati'
 import OcjenaEu from './OcjenaEu'
 
 // Poređenje sa prosjekom EU (prag ±10 % kao na mapi), uz ikonicu i riječ (ne samo bojom)
-export function PoredjenjeSaEu({ vrijednost, eu, veceJeBolje }) {
+// udio: za OIE u struji se ne piše „51,9 % iznad" (procenat od procenta), samo ocjena; prosjek EU je u natpisu
+export function PoredjenjeSaEu({ vrijednost, eu, veceJeBolje, udio = false }) {
   if (!eu) return <span className="sporedno">nema prosjeka EU</span>
-  return <OcjenaEu razlikaPosto={((vrijednost - eu) / Math.abs(eu)) * 100} ocjena={ocjenaPremaEu(vrijednost, eu, veceJeBolje)} />
+  return <OcjenaEu razlikaPosto={((vrijednost - eu) / Math.abs(eu)) * 100} ocjena={ocjenaPremaEu(vrijednost, eu, veceJeBolje)} udio={udio} />
 }
 
 export function VelikaBrojka({ vrijednost, jedinica, decimale = null }) {

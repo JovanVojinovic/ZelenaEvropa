@@ -1,4 +1,4 @@
-import { formatirajBroj, intervalSata, kadaJe, KLASE, opisKlase, ZONA_EU } from '../formati'
+import { formatirajBroj, intervalSata, jeUdio, kadaJe, KLASE, opisKlase, rasponKlase, ZONA_EU } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 
 // Kratki nazivi klasa za legendu na telefonu (puni opis je u title, za prelaz mišem)
@@ -13,8 +13,15 @@ const KRATKO = {
 // Legenda za skalu bolje → lošije prema prosjeku EU (godišnji pokazatelji i struja u režimu „Sada").
 // Dvije varijante, bira ih CSS: na telefonu (do 900 px) lista ispod mape kao do sada; na desktopu (E3) jedan red
 // od pet kvadratića sa „bolje"/„lošije" na krajevima i „nema podatka" u istom redu, a pragovi su u title/aria-label.
-function LegendaSkale({ pokazatelj }) {
+// eu: prosjek EU za udio (%); tada legenda pokazuje stvarne raspone („bolje (27,5–32,5 %)") umjesto „10–30 %"
+const NAZIVI_KLASA = { mnogo_bolje: 'mnogo bolje', bolje: 'bolje', blizu: 'blizu prosjeka', losije: 'lošije', mnogo_losije: 'mnogo lošije' }
+
+function LegendaSkale({ pokazatelj, eu = null }) {
   const smjer = pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'
+  const udio = jeUdio(pokazatelj.jedinica) && eu !== null && eu !== undefined
+  const kratko = (k) => (udio ? `${NAZIVI_KLASA[k]} (${rasponKlase(k, eu, pokazatelj.vece_je_bolje)})` : KRATKO[k])
+  const opis = (k) => (udio ? `${NAZIVI_KLASA[k]}: ${rasponKlase(k, eu, pokazatelj.vece_je_bolje)} (EU ${formatirajBroj(eu, '%')})`
+    : opisKlase(k, pokazatelj.vece_je_bolje))
   return (
     <div className="legenda-kartica legenda-skale" role="group" aria-label={`Legenda: ${pokazatelj.naziv}, prema prosjeku EU, ${smjer}`}>
       <div className="legenda-telefon">
@@ -24,9 +31,9 @@ function LegendaSkale({ pokazatelj }) {
         </p>
         <ul>
           {KLASE.map((k) => (
-            <li key={k.kljuc} title={k.naziv}>
+            <li key={k.kljuc} title={udio ? opis(k.kljuc) : k.naziv}>
               <span className="kvadrat" style={{ background: `var(${k.boja})` }} />
-              {KRATKO[k.kljuc]}
+              {kratko(k.kljuc)}
             </li>
           ))}
           <li>
@@ -43,8 +50,8 @@ function LegendaSkale({ pokazatelj }) {
           <div className="skala">
             <div className="skala-kvadrati">
               {KLASE.map((k) => (
-                <span key={k.kljuc} className="kvadrat" role="img" aria-label={opisKlase(k.kljuc, pokazatelj.vece_je_bolje)}
-                  title={opisKlase(k.kljuc, pokazatelj.vece_je_bolje)} style={{ background: `var(${k.boja})` }} />
+                <span key={k.kljuc} className="kvadrat" role="img" aria-label={opis(k.kljuc)}
+                  title={opis(k.kljuc)} style={{ background: `var(${k.boja})` }} />
               ))}
             </div>
             <div className="skala-krajevi" aria-hidden="true"><span>bolje</span><span>lošije</span></div>
@@ -60,7 +67,7 @@ function LegendaSkale({ pokazatelj }) {
 
 // Legenda u donjem lijevom uglu mape (na telefonu ispod mape)
 export default function Legenda({ podaci }) {
-  return <LegendaSkale pokazatelj={podaci.pokazatelj} />
+  return <LegendaSkale pokazatelj={podaci.pokazatelj} eu={podaci.prosjek_eu?.vrijednost ?? null} />
 }
 
 // Sitan red ispod mape (E2): vidljiv je prosjek EU sa godinom; godine država i izvor su u „Izvori ⓘ" (IzvoriMape)
@@ -97,7 +104,10 @@ export function IzvoriMape({ podaci }) {
 // jer to nije skala bolje/lošije prema EU; na desktopu dvije kolone i bez podnaslova, „procjena modela" u naslovu)
 export function LegendaSada({ podaci }) {
   const { pokazatelj, kategorije } = podaci
-  if (pokazatelj.kod !== 'vazduh') return <LegendaSkale pokazatelj={pokazatelj} />
+  if (pokazatelj.kod !== 'vazduh') {
+    const eu = podaci.prosjek_eu
+    return <LegendaSkale pokazatelj={pokazatelj} eu={eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null} />
+  }
   return (
     <div className="legenda-kartica legenda-kategorije" aria-label={`Legenda: ${pokazatelj.naziv}`}>
       <p className="legenda-naslov" title="evropski indeks kvaliteta vazduha (EEA) · procjena modela">

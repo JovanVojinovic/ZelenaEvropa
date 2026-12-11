@@ -40,7 +40,8 @@ function VrhPokazatelja({ stavka }) {
           </div>
           <div className="brojka-strana">
             {poredjenjeSaEu
-              ? <CipEu razlikaPosto={stavka.razlika_posto} ocjena={stavka.ocjena} />
+              ? <CipEu razlikaPosto={stavka.razlika_posto} ocjena={stavka.ocjena}
+                prosjekEu={stavka.pokazatelj.jedinica === '%' ? stavka.prosjek_eu?.vrijednost ?? null : null} />
               : !stavka.pokazatelj.zbirni && <span className="cip-eu">nema prosjeka EU</span>}
             {stavka.rang && <span className="sporedno">rang {stavka.rang}. {odDrzava(stavka.broj_drzava)}</span>}
           </div>

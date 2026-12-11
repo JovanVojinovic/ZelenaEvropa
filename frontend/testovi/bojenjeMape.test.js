@@ -35,7 +35,8 @@ test('kartica bez podatka: „nema podatka" i razlog, nikad 0 % ni NaN', () => {
 test('kartica: razlika prema EU sa pragom ±10 %', () => {
   const { drzave } = bojenjePokazatelja(PODACI, NAZIVI)
   assert.equal(drzave.MNE.kartica.ocjena, 'bolje') // 20 % iznad, veće je bolje
-  assert.match(drzave.MNE.kartica.opis, /20 % iznad prosjeka EU · bolje/)
+  // udio: obje vrijednosti, ne „20 % iznad prosjeka EU" (procenat od procenta)
+  assert.equal(drzave.MNE.kartica.opis, 'EU 25 % · bolje')
   assert.equal(drzave.SRB.kartica.ocjena, 'blizu') // 4 % iznad
 })
 

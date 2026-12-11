@@ -54,7 +54,7 @@ def poredjenje_eu(serije: dict[str, list[tuple[int, float]]], ciljevi: dict[str,
     "/drzave/{iso3}/put-do-2030",
     response_model=PutDo2030Odgovor,
     summary="Put do 2030 za jednu državu",
-    description="Udio OIE u bruto finalnoj potrošnji energije naspram cilja za 2030: preostala razlika (p.p.), "
+    description="Udio OIE u bruto finalnoj potrošnji energije naspram cilja za 2030: preostala razlika (procentni poeni), "
                 "potreban i stvarni tempo, procjena za 2030. i procijenjena godina dostizanja cilja. "
                 "Ugovorne strane Energetske zajednice imaju obavezujuće ciljeve (Odluka 2022/02/MC-EnC); "
                 "članice EU imaju indikativni nacionalni doprinos zajedničkom cilju EU iz konačnih NECP planova "

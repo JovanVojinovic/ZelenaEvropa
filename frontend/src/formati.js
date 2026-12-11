@@ -36,12 +36,16 @@ export function formatirajBroj(vrijednost, jedinica = '', decimale = null) {
   return jedinica ? `${tekst} ${jedinica}` : tekst
 }
 
-// Procentni poeni, npr. "10,2 p.p."; saZnakom dodaje + ispred pozitivnih
+// Promjena ili razlika udjela (procentni poeni), prikazana kao „1,5 %" (bez skraćenice „p.p."); uz tekst se
+// objašnjava da je to promjena samog udjela (npr. sa 20 % na 21,5 %). saZnakom dodaje + ispred pozitivnih
 export function formatirajPp(v, saZnakom = false) {
   if (v === null || v === undefined) return 'nema podatka'
   const znak = saZnakom && v > 0 ? '+' : ''
-  return `${znak}${v.toLocaleString(LOKAL, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`
+  return `${znak}${v.toLocaleString(LOKAL, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
 }
+
+// Udio (jedinica %): poređenje sa EU kao dvije vrijednosti, ne „51,9 % iznad EU" (procenat od procenta zbunjuje)
+export const jeUdio = (jedinica) => jedinica === '%'
 
 export function formatirajProcenat(p) {
   const znak = p > 0 ? '+' : ''
@@ -74,6 +78,21 @@ export function opisKlase(kljuc, veceJeBolje) {
   return opisi[kljuc]
 }
 
+// Za udio: stvarni raspon vrijednosti klase (npr. EU 25 %, veće je bolje: „bolje" = 27,5–32,5 %), umjesto
+// „10–30 % iznad prosjeka", da se ne računa procenat od procenta. Granice su iste kao za boje (±10 %, ±30 %).
+export function rasponKlase(kljuc, eu, veceJeBolje) {
+  const b = (f) => formatirajBroj(eu * f, '', 1)
+  const [g1, g2] = [1 + PRAG_BLIZU_EU / 100, 1 + PRAG_MNOGO_EU / 100]
+  const [d1, d2] = [1 - PRAG_BLIZU_EU / 100, 1 - PRAG_MNOGO_EU / 100]
+  const gore = { daleko: `više od ${b(g2)} %`, blizu: `${b(g1)}–${b(g2)} %` }
+  const dolje = { daleko: `manje od ${b(d2)} %`, blizu: `${b(d2)}–${b(d1)} %` }
+  const [bolje, losije] = veceJeBolje ? [gore, dolje] : [dolje, gore]
+  return {
+    mnogo_bolje: bolje.daleko, bolje: bolje.blizu, blizu: `${b(d1)}–${b(g1)} %`,
+    losije: losije.blizu, mnogo_losije: losije.daleko,
+  }[kljuc]
+}
+
 // Koliko je država bolja od prosjeka EU, u % (pozitivno = bolje, bez obzira na smjer pokazatelja)
 export function prednostNadEu(vrijednost, prosjekEu, veceJeBolje) {
   if (!prosjekEu) return null
@@ -90,6 +109,13 @@ export const PRAG_MNOGO_EU = 30
 // Tekst čipa prema EU, npr. „66 % iznad EU · lošije" (čip u panelu i kartica-sažetak „Struja sada" u Moj dan).
 // razlikaPosto: odstupanje od prosjeka EU u %; ocjena: 'bolje' | 'blizu' | 'losije' | null
 const RIJECI_OCJENE = { bolje: 'bolje', blizu: 'blizu prosjeka', losije: 'lošije' }
+// Za udjele: „EU 26,2 % · bolje" (vrijednost države stoji uz to, npr. velika brojka ili kartica)
+export function tekstPremaEuUdio(prosjekEu, ocjena) {
+  if (prosjekEu === null || prosjekEu === undefined) return 'nema prosjeka EU'
+  const tekst = `EU ${formatirajBroj(prosjekEu, '%')}`
+  return RIJECI_OCJENE[ocjena] ? `${tekst} · ${RIJECI_OCJENE[ocjena]}` : tekst
+}
+
 export function tekstPremaEu(razlikaPosto, ocjena) {
   if (razlikaPosto === null || razlikaPosto === undefined) return 'nema prosjeka EU'
   const iznos = formatirajProcenat(Math.abs(razlikaPosto)).replace('+', '')

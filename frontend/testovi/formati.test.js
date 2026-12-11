@@ -1,7 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRAG_BLIZU_EU, decimaleZaKolonu, formatirajBroj, godinaTxt, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
+import { PRAG_BLIZU_EU, decimaleZaKolonu, formatirajPp, rasponKlase, tekstPremaEuUdio, formatirajBroj, godinaTxt, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
   assert.equal(PRAG_BLIZU_EU, 10)
@@ -60,4 +60,14 @@ test('kolona tabele ima isti broj decimala za sve redove', () => {
   assert.equal(decimaleZaKolonu([450, 600, 380]), 0)
   assert.equal(decimaleZaKolonu([]), 0)
   assert.equal(godinaTxt(2025), '2025.')
+})
+
+test('udio: legenda sa stvarnim rasponima i poređenje kao dvije vrijednosti, bez „p.p."', () => {
+  assert.equal(rasponKlase('bolje', 25, true), '27,5–32,5 %')
+  assert.equal(rasponKlase('mnogo_bolje', 25, true), 'više od 32,5 %')
+  assert.equal(rasponKlase('blizu', 25, true), '22,5–27,5 %')
+  assert.equal(rasponKlase('mnogo_losije', 25, true), 'manje od 17,5 %')
+  assert.equal(tekstPremaEuUdio(26.2, 'bolje'), 'EU 26,2 % · bolje')
+  assert.doesNotMatch(formatirajPp(1.5, true), /p\.p\./)
+  assert.equal(formatirajPp(1.5, true), '+1,5 %')
 })

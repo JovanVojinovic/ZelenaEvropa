@@ -53,7 +53,12 @@ function GrafikPuta({ put }) {
 // Rečenica o procjeni (uvijek označena kao procjena)
 function Procjena({ put }) {
   if (put.status === 'ispunila') {
-    return <p>Cilj je već dostignut: udio je {formatirajPp(-put.razlika_pp)} iznad cilja.</p>
+    return (
+      <p>
+        Cilj je već dostignut: udio je {formatirajBroj(put.posljednja_vrijednost, '%')} ({put.posljednja_godina}.),
+        a cilj {formatirajBroj(put.cilj.vrijednost, '%')}.
+      </p>
+    )
   }
   if (put.status === 'premalo_podataka') {
     return <p>Za procjenu tempa potrebno je bar 5 godina podataka; za ovu državu ih ima manje.</p>
@@ -71,7 +76,7 @@ function Procjena({ put }) {
       <span className="oznaka-procjena">procjena</span> Ako se tempo nastavi, {put.cilj.godina}. udio bi bio
       oko <strong>{formatirajBroj(put.procjena_cilj_godina, '%')}</strong>
       {put.procjena_cilj_godina < put.cilj.vrijednost
-        && <> ({formatirajPp(put.cilj.vrijednost - put.procjena_cilj_godina)} ispod cilja)</>}
+        && <> (cilj {formatirajBroj(put.cilj.vrijednost, '%')})</>}
       {put.godina_dostizanja
         ? <>, a cilj bi se dostigao oko <strong>{put.godina_dostizanja}.</strong></>
         : <>, a cilj se ovim tempom ne dostiže ni do 2100.</>}
@@ -149,7 +154,7 @@ export function PutPregled({ put, greska }) {
           </div>
           <div className="napredak-oznake">
             <span><strong>{formatirajBroj(put.posljednja_vrijednost, '%')}</strong> {put.posljednja_godina}.</span>
-            <span>{put.razlika_pp > 0 ? <>preostalo <strong>{formatirajPp(put.razlika_pp)}</strong></> : <strong>cilj ispunjen</strong>}</span>
+            <span>{put.razlika_pp > 0 ? <>do cilja još <strong>{formatirajPp(put.razlika_pp)}</strong></> : <strong>cilj ispunjen</strong>}</span>
             <span>cilj <strong>{formatirajBroj(put.cilj.vrijednost, '%')}</strong> {put.cilj.godina}.</span>
           </div>
 

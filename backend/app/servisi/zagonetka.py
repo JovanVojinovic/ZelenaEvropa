@@ -484,7 +484,7 @@ def _trend(c: Cinjenice, t: str, p: PodaciPokazatelja) -> list[Trag]:
                 return x is not None and (x[0] > 0) == raste and abs(x[0]) >= prag
             pocetak = dict(p.serije[t])[GODINA_TRENDA]
             kraj = p.vrijednosti[t][1]
-            promjena_tekst = (f"{formatiraj_broj(promjena)} p.p." if pp
+            promjena_tekst = (f"{formatiraj_broj(promjena)} procentnih poena" if pp
                               else f"{formatiraj_broj(promjena * 100)} %")
             return [Trag(
                 kljuc=f"trend:{p.kod}:{'rast' if raste else 'pad'}:{prag:.3g}", vrsta=TREND, pokazatelj=p.kod,
@@ -493,7 +493,7 @@ def _trend(c: Cinjenice, t: str, p: PodaciPokazatelja) -> list[Trag]:
                 tekst=f"Na grafiku Trend u njenom panelu (pokazatelj „{p.kratko}\"): od {GODINA_TRENDA}. do "
                       f"posljednje godine {naziv} je {rast if raste else pad} za više od {opis}.",
                 kratko=f"Trend: {k_naziv} {k_rast if raste else k_pad} > "
-                       + (f"{prag} p.p." if pp else f"{prag * 100:.0f} %"),
+                       + (f"{prag} %" if pp else f"{prag * 100:.0f} %"),
                 detalj=f"{p.kratko}: {formatiraj_broj(pocetak, p.jedinica)} ({GODINA_TRENDA}.) → "
                        f"{formatiraj_broj(kraj, p.jedinica)} ({godina}.), {promjena_tekst}.")]
     return []
