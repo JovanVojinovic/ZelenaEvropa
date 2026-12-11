@@ -36,6 +36,14 @@ IZVOR_STRUJE = ("ENTSO-E Transparency Platform (stvarna proizvodnja po izvorima,
 NAPOMENA_STRUJE = ("Računa se samo proizvodnja u državi, bez uvoza i izvoza struje. Reverzibilne hidroelektrane i "
                    "baterije nisu uračunate. Neke države ne prijavljuju sve izvore (npr. Crna Gora i Srbija ne "
                    "prijavljuju sunce, Kosovo samo lignit).")
+# Države za koje izvor sigurno ne prijavljuje sve elektrane: napomena uz vrijednost (oblačić na mapi „Sada",
+# ⓘ u panelu, „Ograničenja" u „Moj dan"). Kosovo: ENTSO-E (EIC 10Y1001C--00100H) u posljednjih 30 dana šalje samo
+# B02 (lignit), provjereno 11. 12. 2026, pa je intenzitet uvijek faktor lignita, a udio OIE 0 %.
+NAPOMENA_NEPOTPUNIH = {
+    "XKX": ("Podaci za Kosovo možda nisu potpuni: ENTSO-E za Kosovo objavljuje samo proizvodnju iz lignita, bez "
+            "vjetroelektrana i hidroelektrana, pa je stvarni intenzitet vjerovatno nešto niži, a udio obnovljivih "
+            "izvora veći od prikazanog."),
+}
 IZVOR_STRUJE_NESO = (f"{neso.IZVOR}: miks proizvodnje po gorivu, po pola sata (svedeno na sat); emisioni faktori: "
                      "medijane životnog ciklusa IPCC AR5 (data/emisioni_faktori.csv)")
 NAPOMENA_STRUJE_NESO = (f"{neso.NAPOMENA} Računa se samo proizvodnja, bez uvoza struje; intenzitet računamo našim "
@@ -83,7 +91,9 @@ def napomena_struje(d: Drzava, ima_podatke: bool) -> str:
     """Napomena uz struju države; kad nema podataka, razlog (npr. „ENTSO-E ne objavljuje … za Maltu")."""
     if not ima_podatke:
         return d.razlog_bez_struje or NEMA_TRENUTNO_PO_IZVORU.get(d.izvor_struje, NEMA_TRENUTNO)
-    return {NESO: NAPOMENA_STRUJE_NESO, ENERGINET: NAPOMENA_STRUJE_ENERGINET}.get(d.izvor_struje, NAPOMENA_STRUJE)
+    opsta = {NESO: NAPOMENA_STRUJE_NESO, ENERGINET: NAPOMENA_STRUJE_ENERGINET}.get(d.izvor_struje, NAPOMENA_STRUJE)
+    posebna = NAPOMENA_NEPOTPUNIH.get(d.iso3)
+    return f"{posebna} {opsta}" if posebna else opsta
 
 
 class PokazateljSada(str, Enum):
@@ -218,7 +228,7 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
             vrijednosti.append(VrijednostSadaOdgovor(
                 iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], stariji_podatak=stariji,
                 napomena_starijeg_podatka=napomena_starijeg(po_iso3[iso3]) if stariji else None,
-                napomena=neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None,
+                napomena=NAPOMENA_NEPOTPUNIH.get(iso3) or (neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None),
                 prosjek_eu=prosjek_eu_odgovor(po_satu, sat),
                 vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
         prosjek = prosjek_eu_odgovor(po_satu)

@@ -23,7 +23,7 @@ CLANICE = ['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'EST', 'FIN', 'GRC', 'HUN',
 SAT = pocetak_sata(sada_utc())
 PREUZETO_FRA = SAT - timedelta(minutes=10)
 POSLJEDNJI = {**{iso3: 3 for iso3 in CLANICE}, "DEU": 2, "FRA": 5, "MNE": 26,
-              "GBR": 8, "DNK": 8}  # prije koliko sati (GBR: NESO, DNK: Energinet)
+              "GBR": 8, "DNK": 8, "XKX": 3}  # prije koliko sati (GBR: NESO, DNK: Energinet)
 
 
 def redovi(iso3, prije):
@@ -154,3 +154,14 @@ def test_prosjek_eu_po_satu_za_grafik(klijent):
     assert vremena == sorted(vremena)
     assert vremena[-1] == iso(3)  # prije 2 sata podatke ima samo Njemačka
     assert all(s["broj_drzava"] >= 20 for s in d["serija"])
+
+
+def test_kosovo_ima_napomenu_o_nepotpunim_podacima(klijent):
+    # ENTSO-E za Kosovo šalje samo lignit: napomena u oblačiću mape, u ⓘ panela i u „Moj dan"
+    v = {x["iso3"]: x for x in klijent.get("/api/sada/mapa?pokazatelj=intenzitet").json()["vrijednosti"]}
+    assert "Kosovo možda nisu potpuni" in v["XKX"]["napomena"]
+    assert v["AUT"]["napomena"] is None
+    assert "Kosovo možda nisu potpuni" in klijent.get("/api/sada/drzava/XKX").json()["struja"]["napomena"]
+    assert "Kosovo možda nisu potpuni" in klijent.get("/api/moj-dan?drzava=XKX").json()["struja"]["napomena"]
+    assert "možda nisu potpuni" not in klijent.get("/api/sada/drzava/AUT").json()["struja"]["napomena"]
+
