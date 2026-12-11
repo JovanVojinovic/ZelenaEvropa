@@ -3,7 +3,7 @@ import pytest
 
 from app.servisi.put_do_2030 import (
     BLIZU_CILJA, GRANICA_BLIZU_PP, ISPUNILA, KASNI, NA_PUTU, NAZADUJE, PREMALO_PODATAKA, izracunaj_put,
-    linearni_trend, odredi_status,
+    linearni_trend, odredi_status, osnova_kratko, osnova_statusa,
 )
 
 
@@ -99,3 +99,33 @@ def test_nema_vrijednosti():
 def test_neporedane_tacke():
     tacke = list(reversed(prava(2014, 2023, 30.0, 0.5)))
     assert izracunaj_put(tacke, cilj=38.0).posljednja_godina == 2023
+
+
+
+# ---------- osnova statusa (rečenica u panelu, kolona u tabeli) ----------
+
+def test_osnova_statusa_objasnjava_blizu_cilja_bez_pp():
+    # 30 → 34,5 (2014–2023), +0,5 godišnje; cilj 41: procjena 38,0, 3,0 ispod -> „blizu cilja"
+    r = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=41.0)
+    tekst = osnova_statusa(r)
+    assert r.status == BLIZU_CILJA
+    assert "raste oko 0,5 % godišnje" in tekst and "treba rasti oko 0,9 % godišnje" in tekst
+    assert "2030. bi bio oko 38,0 %" in tekst and "blizu cilja" in tekst
+    assert "p.p." not in tekst
+    assert osnova_kratko(r) == "raste 0,5 %, treba 0,9 % godišnje"
+
+
+def test_osnova_statusa_kasni_i_nazaduje():
+    kasni = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=45.0)
+    assert kasni.status == KASNI and "„kasni\"" in osnova_statusa(kasni)
+    pada = izracunaj_put(prava(2014, 2023, 30.0, -0.4), cilj=40.0)
+    assert pada.status == NAZADUJE and "opada oko 0,4 % godišnje" in osnova_statusa(pada)
+    assert osnova_kratko(pada).startswith("opada 0,4 %")
+
+
+def test_osnova_statusa_ispunila_i_premalo_podataka():
+    ispunila = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=30.0)
+    assert ispunila.status == ISPUNILA and "već na cilju" in osnova_statusa(ispunila)
+    assert osnova_kratko(ispunila) is None
+    malo = izracunaj_put([(2021, 20.0), (2022, 21.0), (2023, 22.0)], cilj=30.0)
+    assert malo.status == PREMALO_PODATAKA and "manje od 5 godina" in osnova_statusa(malo)

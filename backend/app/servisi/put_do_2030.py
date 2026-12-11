@@ -83,6 +83,43 @@ def izracunaj_put(tacke: list[tuple[int, float]], cilj: float, ciljna_godina: in
     return rezultat
 
 
+def _broj(x: float) -> str:
+    """Jedna decimala sa zarezom (kao na frontendu), npr. 0,9."""
+    return f"{x:.1f}".replace(".", ",").replace("-", "−")
+
+
+def osnova_statusa(put: PutDo2030) -> str:
+    """Jedna rečenica sa osnovom statusa, za panel: tempo, potreban tempo i procjena za ciljnu godinu.
+    Promjena udjela se piše kao „% godišnje" (koliko se sam udio mijenja, npr. sa 20 % na 21 %), bez „p.p."."""
+    c, g = _broj(put.cilj), put.ciljna_godina
+    if put.status == ISPUNILA:
+        return f"Udio ({_broj(put.posljednja_vrijednost)} %, {put.posljednja_godina}.) je već na cilju ({c} %) ili iznad."
+    if put.status == PREMALO_PODATAKA or put.stvarni_tempo is None:
+        return (f"U posljednjih {PROZOR_GODINA} godina ima manje od {NAJMANJE_TACAKA} godina podataka, pa se tempo "
+                f"ne računa i status se ne može odrediti.")
+    od, do = put.godine_tempa
+    potreban = f"a do cilja treba rasti oko {_broj(put.potreban_tempo)} % godišnje" if put.potreban_tempo else ""
+    if put.status == NAZADUJE:
+        return f"Od {od}. do {do}. udio opada oko {_broj(-put.stvarni_tempo)} % godišnje, {potreban}."
+    procjena = _broj(put.procjena_cilj_godina)
+    zakljucak = {
+        NA_PUTU: "na cilju ili iznad, pa je „na putu\"",
+        BLIZU_CILJA: f"najviše {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa je „blizu cilja\"",
+        KASNI: f"više od {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa „kasni\"",
+    }[put.status]
+    return (f"Od {od}. do {do}. udio raste oko {_broj(put.stvarni_tempo)} % godišnje, {potreban}. "
+            f"Ako se taj trend nastavi, {g}. bi bio oko {procjena} %: {zakljucak}.")
+
+
+def osnova_kratko(put: PutDo2030) -> str | None:
+    """Kratko za kolonu tabele: „raste 0,9 %, treba 1,2 % godišnje"."""
+    if put.status == ISPUNILA or put.stvarni_tempo is None:
+        return None
+    smjer = "raste" if put.stvarni_tempo >= 0 else "opada"
+    treba = f", treba {_broj(put.potreban_tempo)} %" if put.potreban_tempo else ""
+    return f"{smjer} {_broj(abs(put.stvarni_tempo))} %{treba} godišnje"
+
+
 def odredi_status(posljednja: float, cilj: float, nagib: float | None, procjena: float | None) -> str:
     """Ispunila (već na cilju) > premalo podataka > nazaduje (nagib < 0) > na putu (procjena ≥ cilj)
     > blizu cilja (procjena najviše GRANICA_BLIZU_PP ispod cilja) > kasni (više od toga ispod cilja)."""

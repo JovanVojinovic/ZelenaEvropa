@@ -20,7 +20,9 @@ from app.citanje_godisnjih import (  # noqa: F401 (POKAZATELJ_CILJA i ostalo uvo
 from app.db import daj_sesiju
 from app.modeli import Cilj, Drzava
 from app.pokazatelji import EU_KOD
-from app.servisi.put_do_2030 import GRANICA_BLIZU_PP, NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put
+from app.servisi.put_do_2030 import (
+    GRANICA_BLIZU_PP, NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put, osnova_kratko, osnova_statusa,
+)
 from app.servisi.vremenska_masina import vremenska_masina
 
 ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremeplov"])
@@ -89,7 +91,7 @@ def put_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
         razlika_pp=put.razlika_pp, potreban_tempo=put.potreban_tempo, stvarni_tempo=put.stvarni_tempo,
         procjena_cilj_godina=put.procjena_cilj_godina, godina_dostizanja=put.godina_dostizanja,
         godine_tempa=list(put.godine_tempa) if put.godine_tempa else None,
-        trend=[TackaTrenda(godina=g, vrijednost=v) for g, v in put.trend],
+        trend=[TackaTrenda(godina=g, vrijednost=v) for g, v in put.trend], osnova=osnova_statusa(put),
     )
     return PutDo2030Odgovor(status=put.status, **odgovor)
 
@@ -112,6 +114,7 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
             posljednja_vrijednost=s.tacke[-1][1] if s.tacke else None,
             posljednja_godina=s.tacke[-1][0] if s.tacke else None,
             cilj=s.cilj.ciljna_vrijednost if s.cilj else None, vrsta_cilja=s.cilj.vrsta_cilja if s.cilj else None,
+            osnova_kratko=osnova_kratko(s.put) if s.put else None,
         )
         for s in statusi_puta(sesija)
     ]

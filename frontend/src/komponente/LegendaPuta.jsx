@@ -10,6 +10,8 @@ export default function LegendaPuta({ podaci }) {
   podaci.drzave.forEach((d) => { broj[d.status] = (broj[d.status] ?? 0) + 1 })
   const g = formatirajBroj(podaci.granica_blizu_pp)
   // prag: koliko je procjena udjela za 2030. ispod cilja (npr. cilj 25 %, procjena 23 %: 2 ispod)
+  // „premalo podataka" i „nema podatka" izgledaju isto na mapi (šrafura), pa riječ kaže razliku
+  const dodatak = { premalo_podataka: ' (manje od 5 godina)', nema_podatka: ' (izvor nema udio OIE)' }
   const prag = {
     blizu_cilja: ` Procjena za 2030. najviše ${g} % ispod cilja (npr. cilj 25 %, procjena bar ${formatirajBroj(25 - podaci.granica_blizu_pp)} %).`,
     kasni: ` Procjena za 2030. više od ${g} % ispod cilja.`,
@@ -25,7 +27,7 @@ export default function LegendaPuta({ podaci }) {
         {Object.entries(STATUSI_PUTA).filter(([k]) => broj[k]).map(([k, s]) => (
           <li key={k} title={s.opis + (prag[k] ?? '')}>
             <span className={`kvadrat ${s.boja ? '' : 'bez-podatka'}`} style={s.boja ? { background: `var(${s.boja})` } : undefined} />
-            {s.naziv} ({broj[k]})
+            {s.naziv}{dodatak[k] ?? ''} ({broj[k]})
           </li>
         ))}
       </ul>
@@ -53,6 +55,15 @@ export function IzvoriPuta({ podaci }) {
       <p>
         Blizu cilja: procjena udjela za 2030. najviše {g} % ispod cilja (npr. cilj 25 %, procjena bar{' '}
         {formatirajBroj(25 - podaci.granica_blizu_pp)} %); kasni: više od {g} % ispod cilja.
+      </p>
+      <p>
+        Status se određuje iz prave trenda za posljednjih do 10 godina, produžene do 2030., a ne iz današnje razlike
+        do cilja. Zato država daleko od cilja, ali sa brzim rastom, može biti „blizu cilja". „% godišnje" je koliko se
+        sam udio mijenja za godinu.
+      </p>
+      <p>
+        Premalo podataka: izvor ima udio OIE, ali za manje od 5 od posljednjih 10 godina, pa se tempo ne računa.
+        Nema podatka: izvor nema nijedan podatak o udjelu OIE za tu državu.
       </p>
       <p>Ciljevi: Energetska zajednica obavezujući; članice EU nacionalni doprinos iz NECP-a (indikativno).</p>
       <p>{podaci.pretpostavka}</p>

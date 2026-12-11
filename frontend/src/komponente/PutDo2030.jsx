@@ -170,6 +170,8 @@ export function PutPregled({ put, greska }) {
               </b>
             </div>
           </div>
+          {/* Osnova statusa u jednoj rečenici (backend): tempo, potreban tempo i procjena za 2030. */}
+          {put.osnova && <p className="sporedno put-osnova"><span className="oznaka-procjena">procjena</span> {put.osnova}</p>}
         </>
       )}
 
@@ -192,6 +194,7 @@ export function PutPregled({ put, greska }) {
               </LinkIzvora>
             </p>
             <p>Podaci o udjelu OIE: {put.pokazatelj.izvor}.</p>
+            <p>„% godišnje" je koliko se sam udio mijenja za godinu (npr. sa 20 % na 21 % je 1 % godišnje).</p>
           </Izvori>
         </div>
       )}

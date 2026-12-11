@@ -129,6 +129,7 @@ class PutDo2030Odgovor(BaseModel):
     tacke: list[TackaTrenda] = Field(description="Stvarne vrijednosti")
     trend: list[TackaTrenda] = Field(description="Prava trenda, produžena do ciljne godine (procjena)")
     pretpostavka: str
+    osnova: str | None = Field(None, description="Rečenica sa osnovom statusa (tempo, potreban tempo, procjena)")
     eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
 
 
@@ -140,6 +141,7 @@ class StatusNaMapi(BaseModel):
     posljednja_godina: int | None
     cilj: float | None
     vrsta_cilja: str | None
+    osnova_kratko: str | None = Field(None, description="Tempo i potreban tempo, npr. „raste 0,9 %, treba 1,2 % godišnje\"")
 
 
 class PutDo2030MapaOdgovor(BaseModel):

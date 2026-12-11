@@ -17,6 +17,7 @@ export default function TabelaPuta({ podaci, naKlik }) {
           <th>Status</th>
           <th className="broj">Udio OIE (%)</th>
           <th className="broj">Cilj 2030 (%) i vrsta</th>
+          <th>Tempo udjela (od posljednjih do 10 godina)</th>
         </tr>
       </thead>
       <tbody>
@@ -30,6 +31,7 @@ export default function TabelaPuta({ podaci, naKlik }) {
             <td className="broj">
               {d.cilj !== null ? `${formatirajBroj(d.cilj, '', decimaleCilja)} (${VRSTE_CILJA[d.vrsta_cilja]?.kratko ?? d.vrsta_cilja})` : '–'}
             </td>
+            <td>{d.osnova_kratko ?? '–'}</td>
           </tr>
         ))}
       </tbody>
