@@ -145,6 +145,10 @@ export function klasaZa(vrijednost, prosjekEu, veceJeBolje) {
 
 // Srednjoevropsko vrijeme: za ono što nije vezano za jednu državu (prosjek EU, vrijeme ažuriranja na mapi)
 export const ZONA_EU = 'Europe/Brussels'
+// Mapa „Sada" (panel, oblačić, tabela, grafik, legenda): sva vremena po jednoj zoni, da se države mogu porediti
+// (UK i Portugal su sat iza, Grčka i Finska sat ispred). „Moj dan" ostaje po vremenu izabrane države.
+export const ZONA_MAPE = ZONA_EU
+export const OZNAKA_ZONE_MAPE = 'srednjoevropsko vrijeme'
 const SAT_MS = 3600 * 1000
 
 function dijeloviVremena(datum, zona) {

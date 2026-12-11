@@ -111,3 +111,26 @@ test('režim „Sada": napomena o starijem podatku dolazi sa backenda, sa stvarn
   assert.match(drzave.GBR.tooltip, /NESO/)
   assert.doesNotMatch(drzave.GBR.tooltip, /ENTSO-E/)
 })
+
+test('režim „Sada": sva vremena na mapi po istoj zoni (UK nije sat iza, Grčka nije sat ispred)', () => {
+  const sat = '2026-12-11T12:00:00Z'
+  const vr = (iso3, zona, eu) => ({ iso3, naziv: iso3, vrijednost: 200, vrijeme: sat, vremenska_zona: zona,
+    stariji_podatak: false, prosjek_eu: eu })
+  const sada = {
+    pokazatelj: { kod: 'intenzitet', naziv: 'Intenzitet', jedinica: 'g CO₂/kWh', vece_je_bolje: false },
+    prosjek_eu: { vrijeme: '2026-12-11T11:00:00Z', intenzitet: 212, udio_oie: 50, isti_sat: true },
+    vrijednosti: [
+      vr('DEU', 'Europe/Berlin', { vrijeme: sat, intenzitet: 210, udio_oie: 50, isti_sat: true }),
+      // UK (NESO) objavljuje brže: za njegov sat prosjek EU još ne postoji, uzima se 11:00 UTC
+      vr('GBR', 'Europe/London', { vrijeme: '2026-12-11T11:00:00Z', intenzitet: 212, udio_oie: 50, isti_sat: false }),
+      vr('GRC', 'Europe/Athens', { vrijeme: sat, intenzitet: 210, udio_oie: 50, isti_sat: true }),
+    ],
+    razlozi_bez_podatka: [],
+  }
+  const { drzave } = bojenjeSada(sada, {})
+  for (const iso3 of ['DEU', 'GBR', 'GRC']) {
+    assert.match(drzave[iso3].tooltip, /13:00–14:00 \(srednjoevropsko vrijeme\)/, iso3)
+  }
+  // prosjek EU iz istog sata kao u legendi (12:00–13:00 po srednjoevropskom), ne „11:00–12:00" po londonskom
+  assert.match(drzave.GBR.tooltip, /poređeno sa prosjekom iz .*12:00–13:00/)
+})

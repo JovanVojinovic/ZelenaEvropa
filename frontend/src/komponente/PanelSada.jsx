@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock, Radio, X } from 'lucide-react'
 import { preuzmi } from '../api'
-import { formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
+import { OZNAKA_ZONE_MAPE, ZONA_MAPE, formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI, POKAZATELJI_SADA, tekstGlavnogZagadjivaca } from '../tekstovi'
 import GrafikSata from './GrafikSata'
 import Izvori from './Izvori'
@@ -67,7 +67,8 @@ function usePoredjenje(poredi, iso3) {
 }
 
 function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
-  const { struja, vremenska_zona: zona, azurirano } = podaci
+  const { struja, azurirano } = podaci
+  const zona = ZONA_MAPE
   const jedinica = JEDINICE[pokazatelj]
   if (!struja.ima_podatke) {
     return (
@@ -91,7 +92,7 @@ function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
     <>
       <div className="glavna-brojka">
         <div className="sporedno">
-          {NAZIVI[pokazatelj]} · {nazivDana(sat.vrijeme, zona)} {intervalSata(sat.vrijeme, zona)} (lokalno vrijeme)
+          {NAZIVI[pokazatelj]} · {nazivDana(sat.vrijeme, zona)} {intervalSata(sat.vrijeme, zona)} ({OZNAKA_ZONE_MAPE})
         </div>
         <VelikaBrojka key={`${pokazatelj}-${sat.vrijeme}`} vrijednost={sat[kljuc]} jedinica={jedinica} />
         {struja.stariji_podatak && <StarijiPodatak vrijeme={sat.vrijeme} zona={zona} napomena={struja.napomena_starijeg_podatka} />}
@@ -135,7 +136,7 @@ function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
         <div className="red-izvori">
           {/* Kad je preuzet podatak ove države (stariji backend: posljednje osvježavanje uopšte) */}
           {(struja.preuzeto ?? azurirano.struja) && (
-            <p className="izvor">Preuzeto {kadaJe(struja.preuzeto ?? azurirano.struja, zona)} (lokalno vrijeme)</p>
+            <p className="izvor">Preuzeto {kadaJe(struja.preuzeto ?? azurirano.struja, zona)} ({OZNAKA_ZONE_MAPE})</p>
           )}
           <Izvori>
             <p>Izvor: {struja.izvor}.</p>
@@ -148,7 +149,8 @@ function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
 }
 
 function Vazduh({ podaci }) {
-  const { vazduh, vremenska_zona: zona, azurirano } = podaci
+  const { vazduh, azurirano } = podaci
+  const zona = ZONA_MAPE
   const sada = vazduh.sada
   if (!vazduh.ima_podatke || !sada || sada.european_aqi === null) {
     return (
@@ -162,7 +164,7 @@ function Vazduh({ podaci }) {
     <>
       <div className="glavna-brojka">
         <div className="sporedno">
-          {NAZIVI.vazduh} · {vazduh.grad} · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}
+          {NAZIVI.vazduh} · {vazduh.grad} · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)} ({OZNAKA_ZONE_MAPE})
         </div>
         <div className="vazduh-red">
           <VelikaBrojka key={sada.vrijeme} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
@@ -194,7 +196,7 @@ function Vazduh({ podaci }) {
           zona={zona} jedinica="EAQI" naziv="Evropski indeks kvaliteta vazduha" boja="--serija-2"
         />
         <div className="red-izvori">
-          {azurirano.vazduh && <p className="izvor">Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme)</p>}
+          {azurirano.vazduh && <p className="izvor">Preuzeto {kadaJe(azurirano.vazduh, zona)} ({OZNAKA_ZONE_MAPE})</p>}
           <Izvori><p>Izvor: {vazduh.izvor}.</p></Izvori>
         </div>
       </section>

@@ -1,4 +1,4 @@
-import { decimaleZaKolonu, formatirajBroj, kadaJe } from '../formati'
+import { OZNAKA_ZONE_MAPE, ZONA_MAPE, decimaleZaKolonu, formatirajBroj, kadaJe } from '../formati'
 
 // Tabela kao zamjena za boje na mapi u režimu „Sada" (struja: rang po vrijednosti; vazduh: po indeksu)
 export default function TabelaSada({ podaci, naKlik }) {
@@ -29,7 +29,7 @@ export default function TabelaSada({ podaci, naKlik }) {
   return (
     <table className="tabela">
       <thead>
-        <tr><th>Rang</th><th>Država</th><th className="broj">{pokazatelj.naziv} ({pokazatelj.jedinica})</th><th>Posljednji potpuni sat (lokalno)</th></tr>
+        <tr><th>Rang</th><th>Država</th><th className="broj">{pokazatelj.naziv} ({pokazatelj.jedinica})</th><th>Posljednji potpuni sat ({OZNAKA_ZONE_MAPE})</th></tr>
       </thead>
       <tbody>
         {redovi.map((v, i) => (
@@ -37,7 +37,7 @@ export default function TabelaSada({ podaci, naKlik }) {
             <td>{i + 1}</td>
             <td>{v.naziv}</td>
             <td className="broj">{formatirajBroj(v.vrijednost, '', decimale)}</td>
-            <td>{kadaJe(v.vrijeme, v.vremenska_zona)}{v.stariji_podatak ? ' (stariji podatak)' : ''}</td>
+            <td>{kadaJe(v.vrijeme, ZONA_MAPE)}{v.stariji_podatak ? ' (stariji podatak)' : ''}</td>
           </tr>
         ))}
       </tbody>

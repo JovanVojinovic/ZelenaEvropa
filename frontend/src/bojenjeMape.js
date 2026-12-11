@@ -1,7 +1,8 @@
 // Priprema bojenja mape: za svaku državu boja (ime CSS promjenljive; null = nema podatka) i tekst tooltipa.
 // Mapa ne zna da li boji pokazatelj ili „Put do 2030", samo crta ono što dobije.
 import {
-  formatirajBroj, formatirajProcenat, godinaTxt, jeUdio, tekstPremaEuUdio, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu, odDrzava,
+  OZNAKA_ZONE_MAPE, ZONA_MAPE, formatirajBroj, formatirajProcenat, godinaTxt, jeUdio, tekstPremaEuUdio, intervalSata, kadaJe, klasaZa,
+  nazivDana, ocjenaPremaEu, odDrzava,
 } from './formati.js'
 import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA, tekstGlavnogZagadjivaca } from './tekstovi.js'
 
@@ -103,12 +104,12 @@ export function bojenjeSada(podaci, nazivi = {}) {
     const prosjek = eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null
     const klasa = klasaZa(v.vrijednost, prosjek, pokazatelj.vece_je_bolje)
     const euDrugiSat = eu && !eu.isti_sat
-      ? `<br><span class="tooltip-sporedno">prosjek EU za taj sat još ne postoji; poređeno sa prosjekom iz ${nazivDana(eu.vrijeme, v.vremenska_zona)} ${intervalSata(eu.vrijeme, v.vremenska_zona)}</span>`
+      ? `<br><span class="tooltip-sporedno">prosjek EU za taj sat još ne postoji; poređeno sa prosjekom iz ${nazivDana(eu.vrijeme, ZONA_MAPE)} ${intervalSata(eu.vrijeme, ZONA_MAPE)}</span>`
       : ''
     const kada = v.stariji_podatak
-      ? `<br>stariji podatak, posljednji potpuni sat: ${kadaJe(v.vrijeme, v.vremenska_zona)}`
+      ? `<br>stariji podatak, posljednji potpuni sat: ${kadaJe(v.vrijeme, ZONA_MAPE)}`
         + (v.napomena_starijeg_podatka ? `<br><span class="tooltip-sporedno">${v.napomena_starijeg_podatka}</span>` : '')
-      : `<br>${nazivDana(v.vrijeme, v.vremenska_zona)} ${intervalSata(v.vrijeme, v.vremenska_zona)} (lokalno)`
+      : `<br>${nazivDana(v.vrijeme, ZONA_MAPE)} ${intervalSata(v.vrijeme, ZONA_MAPE)} (${OZNAKA_ZONE_MAPE})`
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',
       tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)}${kada}`
