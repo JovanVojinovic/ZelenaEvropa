@@ -418,8 +418,10 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             tekst=f"Klikni na državu {_naziv(c, ref)} i otvori karticu Vremeplov (pokazatelj „{p.kratko}\"): "
                   f"ova država je jedna od navedenih.",
             kratko=f"U Vremeplovu: {_kratak_naziv(c, ref)}",
-            detalj=f"Bila je na današnjem nivou države {_naziv(c, ref)} ({formatiraj_broj(vm.vrijednost, j)}) "
-                   f"{moja.godina_nivoa}. godine ({formatiraj_broj(moja.vrijednost_nivoa, j)})."))
+            detalj=(f"{'Bila je na' if moja.na_nivou else 'Prešla je'} današnji nivo države "
+                    f"{_naziv(c, ref)} ({formatiraj_broj(vm.vrijednost, j)}) "
+                    f"{moja.godina_nivoa}. godine ({formatiraj_broj(moja.vrijednost_nivoa, j)})."
+                    ).replace("Bila je na današnji nivo", "Bila je na današnjem nivou")))
 
     # j) Trend u panelu kandidata: promjena od 2015. do posljednje godine
     tragovi.extend(_trend(c, t, p))
@@ -434,7 +436,9 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             link={"rezim": "godisnje", "pokazatelj": p.kod, "kartica": "vremeplov"},
             tekst=f"U njenom Vremeplovu (pokazatelj „{p.kratko}\") uzor je država {_naziv(c, x)}.",
             kratko=f"Uzor u Vremeplovu: {_kratak_naziv(c, x)}",
-            detalj=f"{vrijednost}; na tom nivou je {_naziv(c, x)} bila {vm.uzor.godina_nivoa}. godine."))
+            detalj=(f"{vrijednost}; na tom nivou je {_naziv(c, x)} bila {vm.uzor.godina_nivoa}. godine."
+                    if vm.uzor.na_nivou else
+                    f"{vrijednost}; taj nivo je {_naziv(c, x)} prešla {vm.uzor.godina_nivoa}. godine."))
     elif vm and vm.status == NAJBOLJA:
         maska = c.maska(d for d, w in p.vremeplov.items() if w.status == NAJBOLJA)
         tragovi.append(Trag(
