@@ -148,7 +148,10 @@ Skica: `docs/dizajn/skice/moj-dan-kartice.html`. Cilj: sve na jedan ekran (na 15
 ## Zagonetka (korak 7)
 
 - Stranica `/zagonetka` je uska (~880 px): naslov i prekidač Dnevna / Vježbaj u jednom redu, kartica igre, ispod statistika.
-- Listići su ikonice `Leaf` (lucide): pun listić u boji akcenta sa blagom ispunom, potrošen samo obris u `--text-muted` (bez providnosti). U interfejsu nema emodžija; 🍃 i 🎯 su samo u tekstu za dijeljenje.
+- Listići su uvijek **6 ikonica `Leaf`** (lucide), i na stranici i u traci na mapi (tamo 15 px). Pun list: ispunjen, uspravan; izgubljen („uvenuo"): prazan obris, nagnut ~38° i spušten ~3 px. Razlika je u **obliku i ispuni, ne u boji** (oba u boji akcenta; nikad zeleno → crveno). U interfejsu nema emodžija; 🍃 i 🎯 su samo u tekstu za dijeljenje.
+- Gubitak lista: animacija ~0,7 s (list se nagne, malo padne i ostane prazan obris), samo u trenutku gubitka; pri učitavanju stranice izgubljeni listovi su odmah obrisi. Ista komponenta (`Listici`) na stranici i u traci.
+- Pogodak iz trake na mapi: mapa leti do države (isti let kao klik), obris pulsira ~1 s (deblja ivica u boji akcenta), iz države se rasprši 9 malih listova (~1,3 s), pa traka pokaže „Pogođeno!" sa linkom na rezultat. Država se ne bira i boje država se ne mijenjaju ni ne blijede.
+- Uz `prefers-reduced-motion` nijedna od ovih animacija: stanje se samo promijeni (mapa skoči na državu).
 - Tačno / netačno: nikad samo boja i nikad zeleno/crveno. Netačno: ikonica ✗ u krugu + „Nije {država}", strelica smjera i km; tačno: ✓ u krugu + „Tačno:", obrub u boji akcenta.
 - Tragovi su podkartice (`--surface-2`) sa brojem u krugu; neotkriveni su isprekidan okvir sa katancem.
 - Male mape (kraj igre, kolekcija) su SVG iz istog GeoJSON-a kao početna: države `--mapa-neutralno`, rješenje i pogođene u boji akcenta (izbor korisnika, ne boja podatka). „Let" do rješenja ~0,9 s, uz `prefers-reduced-motion` odmah.

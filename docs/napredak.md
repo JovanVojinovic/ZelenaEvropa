@@ -1308,3 +1308,26 @@
   - Kako znamo da je svaki trag tačan i provjerljiv: trag je skup država za koje važi, izračunat istim funkcijama i podacima kao mapa, tabela, Trend i Vremeplov; testovi provjeravaju da je tražena uvijek u skupu i da su skupovi isti kao boje mape i rangovi u tabeli.
   - Zašto server ne šalje rješenje i ne pamti igru: bez naloga nema gdje da se igra čuva na serveru, pa pregledač šalje svoje stanje; server računa sve iz toga, a ime države vraća tek na kraju.
   - Zašto su Kviz i Lekcije zamijenjeni: zagonetka tjera korisnika da sam pronađe podatak na mapi i u panelu (uči kroz podatke), a objašnjenja su već tamo gdje se podatak gleda (panel, ⓘ, „Izvori"); „Šta ti možeš" je konkretno u „Moj dan" (kad uključiti uređaj).
+
+## Zagonetka – dopuna: pravila tragova, listići i animacije – urađeno (2026-12-11)
+- Šta radi:
+  - **Odnos prema EU** (članica / kandidat …) nikad kao 1. ili 2. trag, najranije kao 3. (prvi tragovi šalju korisnika na sajt).
+  - **Isti godišnji pokazatelj najviše jednom** među tragovima (ranije do dva puta, npr. Crna Gora: „Sitne čestice lošija od EU" pa „Sitne čestice 31.–40. mjesto"). Tragovi uživo (`sada_*`) i „Put do 2030" (posebna mapa) se ne računaju kao isti pokazatelj.
+  - Trag „blizu prosjeka EU" kaže gdje se vidi: „… blizu prosjeka EU (±10 % – svijetla boja u sredini legende)" (na računaru se natpis u legendi vidi tek na hover).
+  - **Listići:** uvijek 6 ikonica lista, i na stranici i u traci na mapi (tamo manje). Izgubljen list je prazan obris, nagnut i spušten; pri gubitku kratka animacija venuća (~0,7 s), pri učitavanju odmah obris.
+  - **Pogodak iz trake na mapi:** mapa leti do države (isti let kao klik), obris pulsira ~1 s, rasprši se 9 listova (~1,3 s), a traka tek tada pokaže „Pogođeno!" i link na rezultat („Danas si naučio", „Podijeli").
+- Glavni fajlovi: `backend/app/servisi/zagonetka.py` (`NAJRANIJE_STATUS`, `NAJVISE_PO_POKAZATELJU` = 1, `NAJVISE_PO_POKAZATELJU_IZUZETAK` = 2, `ponovljeni_pokazatelji`, redosljed u `sastavi_sigurno`), `backend/testovi/test_zagonetka.py`, `frontend/src/komponente/DijeloviZagonetke.jsx` (`Listici`), `TrakaZagonetke.jsx`, `Mapa.jsx` (prop `proslava`), `StranicaMapa.jsx`, `App.css`, `backend/skripte/provjeri_boje.py`.
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - **Izuzetak „isti pokazatelj dvaput":** redosljed pokušaja je: sva pravila → izuzetak (isti godišnji pokazatelj dvaput) → tek onda prvo slovo. Izuzetak se dešava samo kod država koje imaju manje od 5 različitih godišnjih tragova za 5 mjesta:
+    - **Ukrajina** (uvijek): ima samo CO₂ po stanovniku i sitne čestice (Eurostat je nema), nema „Put do 2030" ni struju uživo, a odnos prema EU smije tek od 3. mjesta;
+    - **Gruzija** i **Ujedinjeno Kraljevstvo** (rijetko): 3 pokazatelja + odnos prema EU, odnosno 2 pokazatelja + „Put do 2030" + odnos prema EU. Izuzetak nestaje kad trag uživo zauzme to mjesto; zato zamjena tragom uživo ima prednost ako uklanja ponovljeni pokazatelj.
+    - Provjera na 12 dana × 41 država (lokalna baza, 11. 12. 2026): izuzetak kod Ukrajine 12 puta, Gruzije 2, UK 1, ostale države nijednom; odnos prema EU nijednom kao 1. ili 2. trag; prvo slovo nijednom. Kad se izuzetak desi, backend to upiše u log.
+  - **Listići bez promjene boje:** korisnik razlikuje list po obliku i ispuni (pun / prazan obris, uspravan / nagnut), jer je zeleno → crveno nečitljivo za daltoniste. Oba stanja su u boji akcenta; kontrast obrisa provjeren u `provjeri_boje.py` (na kartici, podkartici i pozadini stranice, obje teme ≥ 4,9 : 1).
+  - **Animacija samo pri gubitku:** komponenta pamti koliko je listova bilo kad se pojavila; samo listovi izgubljeni posle toga dobijaju klasu `vene` (CSS animacija se pusti jednom). Bez efekata i tajmera u Reactu.
+  - **Pogodak sa mape bez izbora države:** izbor države bi blago izblijedio ostale države (izuzetak 0,9), a pravilo kaže da se boje pri slavlju ne mijenjaju; zato se samo pali obris (isti sloj kao obris izabrane države, klasa `puls`) i crtaju listovi u sloju iznad mape.
+- Ograničenja i poznati problemi: kod Ukrajine se isti pokazatelj uvijek javlja dvaput (nema dovoljno podataka za strožije pravilo).
+- Provjera (11. 12. 2026): backend 402 testa (novi: odnos prema EU nikad 1./2., isti pokazatelj samo kad strogi plan ne postoji, tekst „blizu prosjeka"); frontend 62 testa i build; `provjeri_boje.py` prolazi; pregledač: 6 listova na početku, posle pogrešnog pokušaja posljednji dobija animaciju, posle osvježavanja je obris bez animacije, u traci 6 listova, pogodak iz trake (let do Estonije, puls, listovi, pa „Pogođeno!"), uz smanjen pokret bez animacija, konzola bez grešaka.
+- Za odbranu:
+  - Zašto Ukrajina ponekad dobije dva traga o istom pokazatelju: ima samo dva godišnja pokazatelja, nema struju uživo ni cilj za 2030, pa bez ponavljanja posle 6 tragova ne bi ostala jedna država.
+  - Kako se izgubljen list razlikuje od punog bez boje: oblikom i ispunom (prazan, nagnut obris), što radi i za ljude koji ne razlikuju crvenu i zelenu.
