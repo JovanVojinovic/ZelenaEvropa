@@ -140,3 +140,37 @@ def test_rss_se_cita_i_stavke_bez_linka_preskacu():
 def test_emodzi_se_uklanjaju():
     assert sv.ocisti_html("📢 U novom broju čitajte: ✅ Završna radionica 💚") == "U novom broju čitajte: Završna radionica"
     assert sv.ocisti_html("„Ekolog“ – broj 40, 25 °C, CO₂") == "„Ekolog“ – broj 40, 25 °C, CO₂"  # obični znaci ostaju
+
+
+# ---------- izuzeci tema i nove stavke liste preskoka (C13) ----------
+
+def test_izuzetak_teme_ne_racuna_se_kao_tema():
+    teme = sv.spoji_obrasce(["energet*", "solar*"])
+    izuzeci = sv.spoji_obrasce(["ministarstv* energetike", "ministr* energetike"])
+    # samo naziv ministarstva: nije tema
+    assert not sv.sadrzi(teme, "Uputili dopis Ministarstvu energetike, MUP-u", izuzeci)
+    # ministarstvo + prava tema: jeste
+    assert sv.sadrzi(teme, "Ministarstvo energetike: nova solarna elektrana", izuzeci)
+    assert sv.sadrzi(teme, "Energetska tranzicija u Crnoj Gori", izuzeci)
+    # bez izuzetaka: staro ponašanje
+    assert sv.sadrzi(teme, "Uputili dopis Ministarstvu energetike")
+
+
+def test_lista_tema_iz_csv_ima_izuzetke_i_nema_cedis():
+    from app.referentni_podaci import ucitaj_teme_vijesti_iz_csv
+    redovi = ucitaj_teme_vijesti_iz_csv()
+    izuzeci = {r["izraz"] for r in redovi if r["izuzetak"]}
+    assert "ministarstv* energetike" in izuzeci
+    assert "CEDIS" not in {r["izraz"] for r in redovi}
+
+
+def test_preskoci_iz_csv_izbacuju_vijesti_van_teme():
+    from app.referentni_podaci import ucitaj_preskoke_vijesti_iz_csv
+    o = sv.obrazac_preskoka([(r["izraz"], r["samo_na_pocetku"]) for r in ucitaj_preskoke_vijesti_iz_csv()])
+    for naslov in ("Uprava carina: Nismo nadležni za lokacije za markiranje goriva",
+                   "Fuel marking underway in Montenegro – energy ministry",
+                   "Boje jutra: Crna Gora pred vratima EU",
+                   "CEDIS: Dva kabla u Zagoriču izgorjela zbog velikog opterećenja"):
+        assert sv.nije_vijest(o, naslov), naslov
+    # „boje jutra" samo na početku
+    assert not sv.nije_vijest(o, "Vazduh u Pljevljima: boje jutra su sive")

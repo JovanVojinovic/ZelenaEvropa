@@ -85,8 +85,15 @@ def ucitaj_rss_izvore_iz_csv() -> list[dict]:
 
 
 def ucitaj_teme_vijesti_iz_csv() -> list[dict]:
-    """Izrazi za filter tema (vijesti iz opštih izvora)."""
-    return [dict(izraz=r["izraz"].strip()) for r in _procitaj("vijesti_teme.csv") if r["izraz"].strip()]
+    """Izrazi za filter tema (vijesti iz opštih izvora); vrsta: tema / izuzetak."""
+    redovi = []
+    for r in _procitaj("vijesti_teme.csv"):
+        vrsta = (r.get("vrsta") or "").strip() or "tema"
+        if vrsta not in ("tema", "izuzetak"):
+            raise ValueError(f"vijesti_teme.csv: nepoznata vrsta „{vrsta}\" ({r['izraz']})")
+        if r["izraz"].strip():
+            redovi.append(dict(izraz=r["izraz"].strip(), izuzetak=vrsta == "izuzetak"))
+    return redovi
 
 
 def ucitaj_preskoke_vijesti_iz_csv() -> list[dict]:

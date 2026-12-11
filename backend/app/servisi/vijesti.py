@@ -173,15 +173,21 @@ def nije_vijest(obrazac_presk: re.Pattern | None, naslov: str) -> bool:
     return bool(obrazac_presk and obrazac_presk.search(_priprema_teksta(naslov)))
 
 
-def sadrzi(obrazac_teme: re.Pattern | None, tekst: str) -> bool:
-    return bool(obrazac_teme and obrazac_teme.search(_priprema_teksta(tekst)))
+def sadrzi(obrazac_teme: re.Pattern | None, tekst: str, izuzeci: re.Pattern | None = None) -> bool:
+    """Da li tekst sadrži temu. Izuzeci (npr. „Ministarstvo energetike") se prvo brišu iz teksta,
+    pa vijest koja temu pominje samo kroz njih ne prolazi."""
+    tekst = _priprema_teksta(tekst)
+    if izuzeci:
+        tekst = izuzeci.sub(" ", tekst)
+    return bool(obrazac_teme and obrazac_teme.search(tekst))
 
 
 # ---------- Nove vijesti iz jednog feeda ----------
 
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
                  poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
-                 obrazac_presk: re.Pattern | None = None, slike: bool = True) -> list[dict]:
+                 obrazac_presk: re.Pattern | None = None, slike: bool = True,
+                 izuzeci_teme: re.Pattern | None = None) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
 
     `slika_url` je slika iz RSS-a (samo https://) ako izvor ima slike (`slike`); inače None. Vijesti bez
@@ -208,7 +214,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
         opis = ocisti_html(s.opis)
         if opis == naslov:  # neki feedovi ponavljaju naslov kao opis
             opis = ""
-        if opsti and not sadrzi(obrazac_teme, f"{naslov} {opis}"):
+        if opsti and not sadrzi(obrazac_teme, f"{naslov} {opis}", izuzeci_teme):
             continue
         kljuc = kljuc_naslova(naslov)[:500]
         if link in poznati_linkovi or kljuc in poznati_kljucevi:

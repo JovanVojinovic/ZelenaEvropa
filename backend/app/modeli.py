@@ -232,10 +232,13 @@ class RssIzvor(Baza):
 
 
 class VijestTema(Baza):
-    """Izraz za filter tema (data/vijesti_teme.csv): vijest iz opšteg izvora mora sadržati bar jedan."""
+    """Izraz za filter tema (data/vijesti_teme.csv): vijest iz opšteg izvora mora sadržati bar jedan.
+    Izuzetak (npr. „Ministarstvo energetike") se briše iz teksta prije provjere, pa se sam ne računa kao tema."""
     __tablename__ = "vijesti_teme"
 
     izraz: Mapped[str] = mapped_column(String(100), primary_key=True)
+    # Prazno samo zbog dodavanja kolone u postojeću tabelu; prazno = tema
+    izuzetak: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class VijestPreskok(Baza):

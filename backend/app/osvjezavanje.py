@@ -448,6 +448,27 @@ def ukloni_preskocene(sesija, obrazac_presk) -> int:
     return len(ids)
 
 
+def obrasci_tema(sesija):
+    """Filter tema i izuzeci iz baze (data/vijesti_teme.csv) -> (obrazac_teme, izuzeci_teme)."""
+    redovi = sesija.execute(select(VijestTema.izraz, VijestTema.izuzetak)).all()
+    return (sv.spoji_obrasce([i for i, izuzetak in redovi if not izuzetak]),
+            sv.spoji_obrasce([i for i, izuzetak in redovi if izuzetak]))
+
+
+def ukloni_van_teme(sesija, obrazac_teme, izuzeci_teme) -> int:
+    """Briše ranije preuzete vijesti iz opštih izvora koje više ne prolaze filter tema (posle izmjene
+    data/vijesti_teme.csv), da izmjena važi i za vijesti koje su već u bazi. Vraća broj obrisanih."""
+    if not obrazac_teme:
+        return 0
+    opsti = set(sesija.scalars(select(RssIzvor.naziv).where(RssIzvor.opsti.is_(True))))
+    ids = [i for i, naslov, opis, izvor in sesija.execute(select(Vijest.id, Vijest.naslov, Vijest.opis, Vijest.izvor))
+           if izvor in opsti and not sv.sadrzi(obrazac_teme, f"{naslov} {opis}", izuzeci_teme)]
+    if ids:
+        sesija.execute(delete(VijestDrzava).where(VijestDrzava.vijest_id.in_(ids)))
+        sesija.execute(delete(Vijest).where(Vijest.id.in_(ids)))
+    return len(ids)
+
+
 def dopuni_og_slike(redovi: list[dict], preuzmi=None, rok_ukupno: float = NAJDUZE_SLIKE_S,
                     odbijeni: set[str] | None = None, niti: int = NAJVISE_NITI_SLIKE) -> int:
     """Vijestima (redovi sa `link` i `izvor`) bez `slika_url` dodaje og:image sa stranice članka.
@@ -587,7 +608,7 @@ def osvjezi_vijesti() -> str:
         with SesijaLokalna() as s:
             izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
             sa_slikama = _izvori_sa_slikama(s)
-            obrazac_teme = sv.spoji_obrasce(list(s.scalars(select(VijestTema.izraz))))
+            obrazac_teme, izuzeci_teme = obrasci_tema(s)
             obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
             poznati_linkovi = set(s.scalars(select(Vijest.link)))
             poznati_kljucevi = set(s.scalars(select(Vijest.naslov_kljuc)))
@@ -609,7 +630,8 @@ def osvjezi_vijesti() -> str:
             uspjelih += 1
             redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
                                      poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada,
-                                     obrazac_presk=obrazac_presk, slike=naziv in sa_slikama)
+                                     obrazac_presk=obrazac_presk, slike=naziv in sa_slikama,
+                                     izuzeci_teme=izuzeci_teme)
             za_upis.extend(redovi)
             novih[naziv] = len(redovi)
 
@@ -623,7 +645,7 @@ def osvjezi_vijesti() -> str:
                 s.execute(insert(Vijest), za_upis)
             if uspjelih:
                 s.execute(delete(Vijest).where(Vijest.objavljeno < sada - timedelta(days=sv.CUVAJ_DANA)))
-            preskocenih = ukloni_preskocene(s, obrazac_presk)
+            preskocenih = ukloni_preskocene(s, obrazac_presk) + ukloni_van_teme(s, obrazac_teme, izuzeci_teme)
             oznaci_vijesti(s)
             s.commit()
             ukupno = s.scalar(select(func.count()).select_from(Vijest))

@@ -74,3 +74,23 @@ def test_ranije_preuzete_se_uklanjaju_iz_baze():
         s.commit()
         assert list(s.scalars(select(Vijest.naslov))) == ["Strateške karte buke"]
         assert list(s.scalars(select(VijestDrzava.vijest_id))) == [2]
+
+
+def test_ranije_preuzete_van_teme_se_uklanjaju_samo_iz_opstih_izvora():
+    from app.modeli import RssIzvor
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Baza.metadata.create_all(engine)
+    teme = sv.spoji_obrasce(["energet*", "solar*"])
+    izuzeci = sv.spoji_obrasce(["ministarstv* energetike"])
+    with sessionmaker(engine)() as s:
+        s.add(RssIzvor(naziv="Vijesti", url="u1", sajt="s1", jezik="cnr", opsti=True))
+        s.add(RssIzvor(naziv="Ozon", url="u2", sajt="s2", jezik="cnr", opsti=False))
+        for vid, naslov, izvor in [(1, "Dopis Ministarstvu energetike", "Vijesti"),
+                                   (2, "Nova solarna elektrana", "Vijesti"),
+                                   (3, "Dopis Ministarstvu energetike", "Ozon")]:  # tematski izvor: ostaje
+            s.add(Vijest(id=vid, link=f"l{vid}", naslov=naslov, naslov_kljuc=f"k{vid}", opis="", izvor=izvor,
+                         jezik="cnr", objavljeno=SADA, preuzeto=SADA))
+        s.commit()
+        assert o.ukloni_van_teme(s, teme, izuzeci) == 1
+        s.commit()
+        assert sorted(s.scalars(select(Vijest.id))) == [2, 3]
