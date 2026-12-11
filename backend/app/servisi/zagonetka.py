@@ -15,12 +15,15 @@ Glavna pravila (vidi i docs/napredak.md, korak 7):
 """
 import hashlib
 import math
+import logging
 import random
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from app.servisi.poredjenje import ocjena_prema_eu
 from app.servisi.vremenska_masina import NADJENA, NAJBOLJA, VremenskaMasina
+
+log = logging.getLogger(__name__)
 
 BROJ_TRAGOVA = 6
 # Zagonetka br. 1 je bila 11. 12. 2026. (dan se računa po vremenu u Podgorici)
@@ -63,7 +66,12 @@ SUSJED = "susjed"
 SLOVO = "slovo"
 JEDNOM = {PUT, STATUS, SUSJED, SLOVO, UZIVO_MAPA, UZIVO_IZVORI}
 NAJVISE_PO_VRSTI = 2
-NAJVISE_PO_POKAZATELJU = 2
+# Među godišnjim tragovima isti pokazatelj samo jednom (npr. ne „Sitne čestice lošija od EU" pa „Sitne čestice
+# 31.–40. mjesto"); dvaput samo kao izuzetak, kad bez toga ne ostaje jedna država posle 6 tragova (napredak.md).
+NAJVISE_PO_POKAZATELJU = 1
+NAJVISE_PO_POKAZATELJU_IZUZETAK = 2
+# Odnos prema EU (članica / kandidat …) najranije kao 3. trag: prvi tragovi šalju korisnika na sajt
+NAJRANIJE_STATUS = 3
 
 KRATKI_NAZIVI = {
     "co2_po_stanovniku": "CO₂ po stanovniku",
@@ -260,7 +268,8 @@ def _ocjena_mape(v: float, eu: float, vece_je_bolje: bool) -> str | None:
     return ocjena_prema_eu((v - eu) / abs(eu) * 100, vece_je_bolje)
 
 
-RECI_OCJENE = {"bolje": "bolja od prosjeka EU", "blizu": "blizu prosjeka EU (siva boja)",
+RECI_OCJENE = {"bolje": "bolja od prosjeka EU",
+               "blizu": "blizu prosjeka EU (±10 % – svijetla boja u sredini legende)",
                "losije": "lošija od prosjeka EU"}
 
 # Poređenje sa imenovanom državom: (veće, manje) i opis
@@ -696,8 +705,10 @@ def brojevi_kandidata(c: Cinjenice, tragovi: list[Trag], iskljuci: int = 0) -> l
     return rezultat
 
 
-def _dozvoljen(niz: list[Trag], tr: Trag, n_prije: int, pozicija: int) -> bool:
-    """Da li trag smije doći na `pozicija` (1–5) posle niza `niz`."""
+def _dozvoljen(niz: list[Trag], tr: Trag, n_prije: int, pozicija: int,
+               po_pokazatelju: int = NAJVISE_PO_POKAZATELJU_IZUZETAK) -> bool:
+    """Da li trag smije doći na `pozicija` (1–5) posle niza `niz`. `po_pokazatelju`: koliko puta smije isti
+    godišnji pokazatelj (1 kad se plan sastavlja; 2 je granica izuzetka i provjera gotovog plana)."""
     if any(x.kljuc == tr.kljuc for x in niz):
         return False
     iste = sum(1 for x in niz if x.vrsta == tr.vrsta)
@@ -706,8 +717,10 @@ def _dozvoljen(niz: list[Trag], tr: Trag, n_prije: int, pozicija: int) -> bool:
     if tr.pokazatelj and tr.vrsta not in (UZIVO_MAPA, UZIVO_IZVORI):
         if any(x.vrsta == tr.vrsta and x.pokazatelj == tr.pokazatelj for x in niz):
             return False
-        if sum(1 for x in niz if x.pokazatelj == tr.pokazatelj) >= NAJVISE_PO_POKAZATELJU:
+        if sum(1 for x in niz if x.pokazatelj == tr.pokazatelj) >= po_pokazatelju:
             return False
+    if tr.vrsta == STATUS and pozicija < NAJRANIJE_STATUS:
+        return False
     if tr.referenca and any(x.referenca == tr.referenca for x in niz):
         return False
     if tr.iz_panela and n_prije > PRAG_PANELA:
@@ -782,7 +795,7 @@ def _zavrsi(c: Cinjenice, t: str, prvih5: list[Trag]) -> list[Trag]:
 
 
 def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: list[Trag] | None = None,
-                 sirina: int = 60) -> list[Trag] | None:
+                 sirina: int = 60, po_pokazatelju: int = NAJVISE_PO_POKAZATELJU) -> list[Trag] | None:
     """Pretraga snopa (beam search): gradi niz tragova 1–5 tako da broj kandidata prati CILJ_BROJA, pa
     dodaje susjeda. Vraća najbolji plan u kojem posle 6 tragova odgovara samo t, ili None."""
     rng = random.Random(seme)
@@ -796,7 +809,7 @@ def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: lis
         for st in snop:
             n_prije = broj_jedinica(st.maska)
             for tr in pool:
-                if not _dozvoljen(st.niz, tr, n_prije, pozicija):
+                if not _dozvoljen(st.niz, tr, n_prije, pozicija, po_pokazatelju):
                     continue
                 m = st.maska & tr.maska
                 n = broj_jedinica(m)
@@ -825,13 +838,28 @@ def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: lis
 
 def sastavi_sigurno(c: Cinjenice, t: str, pool: list[Trag], seme: str,
                     prefiks: list[Trag] | None = None) -> list[Trag]:
-    """Plan bez prvog slova ako ikako može (širi snop), inače sa prvim slovom kao rezervom."""
-    for sa_slovom, sirina in ((False, 60), (False, 250), (True, 60), (True, 250)):
+    """Plan po svim pravilima ako ikako može (širi snop); zatim izuzetak (isti godišnji pokazatelj dvaput);
+    tek onda prvo slovo kao rezerva."""
+    # Izuzetak je potreban samo državama sa malo različitih godišnjih tragova: Ukrajina (2 pokazatelja + odnos
+    # prema EU), Gruzija (3 + odnos prema EU) i UK (2 + „Put do 2030" + odnos prema EU) imaju manje od 5
+    # pokazatelja za 5 mjesta; kod Gruzije i UK izuzetak nestaje kad trag uživo zauzme to mjesto.
+    for sa_slovom, po_pokazatelju, sirina in (
+            (False, NAJVISE_PO_POKAZATELJU, 60), (False, NAJVISE_PO_POKAZATELJU, 250),
+            (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 60), (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250),
+            (True, NAJVISE_PO_POKAZATELJU, 250), (True, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250)):
         p = pool + ([trag_slovo(c, t)] if sa_slovom else [])
-        plan = sastavi_plan(c, t, p, seme, prefiks, sirina)
+        plan = sastavi_plan(c, t, p, seme, prefiks, sirina, po_pokazatelju)
         if plan:
+            if po_pokazatelju > NAJVISE_PO_POKAZATELJU:
+                log.info("Zagonetka %s: isti godišnji pokazatelj dvaput (izuzetak, inače nema jedne države)", t)
             return plan
     raise ValueError(f"Nije moguće sastaviti tragove za {t}")
+
+
+def ponovljeni_pokazatelji(plan: list[Trag]) -> int:
+    """Koliko puta se godišnji pokazatelj ponavlja u planu (0 po pravilu; više samo kao izuzetak)."""
+    pokazatelji = [tr.pokazatelj for tr in plan if tr.pokazatelj and tr.vrsta not in (UZIVO_MAPA, UZIVO_IZVORI)]
+    return len(pokazatelji) - len(set(pokazatelji))
 
 
 def _najbolja_zamjena(c: Cinjenice, t: str, plan: list[Trag], tragovi: list[Trag], pozicije: tuple[int, ...],
@@ -850,7 +878,7 @@ def _najbolja_zamjena(c: Cinjenice, t: str, plan: list[Trag], tragovi: list[Trag
             cijena = cijena_plana(brojevi_kandidata(c, kandidat)[:BROJ_TRAGOVA - 1])
             if cijena > granica:
                 continue
-            cijena += 0.15 * redni
+            cijena += 0.15 * redni + 1.0 * ponovljeni_pokazatelji(kandidat)  # prednost: ukloni izuzetak
             if najbolji is None or cijena < najbolji[0]:
                 najbolji = (cijena, kandidat)
     return najbolji[1] if najbolji else None

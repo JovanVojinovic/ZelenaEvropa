@@ -254,3 +254,32 @@ def test_isti_godisnji_tragovi_za_sve_korisnike(c):
     razlike = [(x.kljuc, y.kljuc) for x, y in zip(a, sa_ref) if x.kljuc != y.kljuc]
     assert len([r for r in razlike if not r[0].startswith("susjed")]) <= 1
     assert all(r[1].startswith(("poredi:", "susjed:")) for r in razlike)
+
+
+def test_odnos_prema_eu_najranije_kao_treci_trag(planovi):
+    from app.servisi.zagonetka import STATUS
+    for t, plan in planovi.items():
+        assert all(tr.vrsta != STATUS for tr in plan[:2]), (t, [tr.kljuc for tr in plan])
+
+
+def test_isti_godisnji_pokazatelj_samo_jednom_osim_kad_drugacije_ne_ide(c, planovi):
+    """Izuzetak (pokazatelj dvaput) samo kad plan po strogom pravilu ne postoji."""
+    from app.servisi.zagonetka import (
+        NAJVISE_PO_POKAZATELJU, POZNATE, OSTALE_REFERENCE, ponovljeni_pokazatelji, sastavi_plan,
+    )
+    izuzeci = []
+    for t, plan in planovi.items():
+        if ponovljeni_pokazatelji(plan):
+            pool = tragovi_godisnji(c, t, list(POZNATE + OSTALE_REFERENCE))
+            assert sastavi_plan(c, t, pool, f"test-{t}", None, 250, NAJVISE_PO_POKAZATELJU) is None, t
+            izuzeci.append(t)
+    assert len(izuzeci) <= 5, izuzeci  # rijetko: samo države sa malo pokazatelja
+
+
+def test_trag_blizu_prosjeka_kaze_gdje_se_vidi(c):
+    for t in c.drzave:
+        for tr in tragovi_godisnji(c, t, ["DEU"]):
+            if tr.kljuc.startswith("eu:") and tr.kljuc.endswith(":blizu"):
+                assert "±10 %" in tr.tekst and "sredini legende" in tr.tekst
+                return
+    pytest.fail("nijedan trag blizu prosjeka EU u probnim podacima")
