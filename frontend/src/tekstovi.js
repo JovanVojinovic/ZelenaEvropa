@@ -56,14 +56,17 @@ export const STATUSI = {
       'do 2050. (Evropski zakon o klimi, Uredba (EU) 2021/1119) i zajednički cilj od 42,5 % ' +
       'obnovljivih izvora u potrošnji energije do 2030. (Direktiva (EU) 2023/2413).',
   },
+  // Zapadni Balkan: kandidat (Crna Gora, Srbija, Albanija, S. Makedonija, BiH) ili potencijalni kandidat (Kosovo);
+  // tačan status po državi daje statusDrzave() ispod
   zapadni_balkan: {
     naziv: 'Zapadni Balkan',
-    kratko: 'Kandidat ili potencijalni kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
+    kratko: 'Kandidat za članstvo u EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
     tekst:
-      'Kandidat ili potencijalni kandidat za članstvo u EU. Potpisnica Sofijske deklaracije o ' +
+      'Kandidat za članstvo u EU. Potpisnica Sofijske deklaracije o ' +
       'Zelenoj agendi za Zapadni Balkan (2020.) i ugovorna strana Energetske zajednice, preko koje ' +
       'preuzima pravila EU o energiji i klimi i ima sopstveni cilj obnovljivih izvora za 2030.',
   },
+  // Ukrajina, Moldavija, Gruzija (ugovorne strane Energetske zajednice) i Turska (samo posmatrač, vidi statusDrzave)
   kandidat: {
     naziv: 'Kandidat za članstvo u EU',
     kratko: 'Kandidat za EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
@@ -79,6 +82,34 @@ export const STATUSI = {
       'nacionalne klimatske ciljeve. Norveška i Island kroz Evropski ekonomski prostor primjenjuju ' +
       'dio pravila EU o životnoj sredini.',
   },
+}
+
+// Izvor statusa: Savjet EU, „EU enlargement" (9 kandidata: Crna Gora, Srbija, Albanija, S. Makedonija, BiH, Turska,
+// Ukrajina, Moldavija, Gruzija) i Evropska komisija, paket proširenja 2026 (Kosovo: potencijalni kandidat);
+// Energetska zajednica: 9 ugovornih strana, Turska je posmatrač (provjereno 11. 12. 2026).
+const IZVOR_STATUSA = 'Status prema Savjetu EU i Evropskoj komisiji (paket proširenja, novembar 2026).'
+
+// Tačan status države u panelu: polazi od grupe (STATUSI), a za Kosovo i Tursku mijenja tekst
+export function statusDrzave(iso3, grupa) {
+  const s = STATUSI[grupa]
+  if (!s) return null
+  if (iso3 === 'XKX') {
+    return {
+      ...s,
+      kratko: 'Potencijalni kandidat za članstvo u EU, sa obavezujućim ciljem obnovljivih izvora za 2030. u okviru Energetske zajednice.',
+      tekst: s.tekst.replace('Kandidat za članstvo u EU.', 'Potencijalni kandidat za članstvo u EU.') + ' ' + IZVOR_STATUSA,
+    }
+  }
+  if (iso3 === 'TUR') {
+    return {
+      ...s,
+      kratko: 'Kandidat za EU; u Energetskoj zajednici je samo posmatrač, pa tamo nema obavezujući cilj za 2030.',
+      tekst: 'Kandidat za članstvo u EU. U Energetskoj zajednici ima samo status posmatrača (nije ugovorna strana), ' +
+        'pa u tom okviru nema obavezujući cilj obnovljivih izvora za 2030.; ima sopstvene nacionalne ciljeve. ' + IZVOR_STATUSA,
+    }
+  }
+  if (grupa === 'zapadni_balkan' || grupa === 'kandidat') return { ...s, tekst: `${s.tekst} ${IZVOR_STATUSA}` }
+  return s
 }
 
 // ---------- Režim „Sada" (podaci uživo) ----------

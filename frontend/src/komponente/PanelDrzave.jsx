@@ -3,7 +3,7 @@ import { Check, Equal, Plus, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { useOdbrojavanje } from '../pokret'
 import { decimaleZa, formatirajBroj, odDrzava } from '../formati'
-import { KRATKI_NAZIVI, NAZIVI_U_PANELU, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } from '../tekstovi'
+import { KRATKI_NAZIVI, NAZIVI_U_PANELU, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI_PUTA, statusDrzave } from '../tekstovi'
 import GrafikTrenda from './GrafikTrenda'
 import { CipEu } from './OcjenaEu'
 import { ListaKartica, SadrzajKartice } from './Kartice'
@@ -198,7 +198,7 @@ export default function PanelDrzave({ iso3, pokazatelj, naIzbor, naZatvori, kart
   if (!panel) return <PanelSkeleton />
 
   const { drzava, pokazatelji } = panel
-  const status = STATUSI[drzava.status]
+  const status = statusDrzave(drzava.iso3, drzava.status)
   const izabrani = pokazatelji.find((s) => s.pokazatelj.kod === pokazatelj)
   const ponuda = sveDrzave.filter((d) => d.iso3 !== iso3 && !zaPoredjenje.includes(d.iso3))
   const nazivDrzave = (k) => sveDrzave.find((d) => d.iso3 === k)?.naziv ?? k
