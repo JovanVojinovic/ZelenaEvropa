@@ -3301,6 +3301,11 @@ select {
   max-height: 260px;
   overflow-y: auto;
 }
+/* Nema mjesta ispod polja (kartica zagonetke na mapi, dno mape blizu): lista se otvara iznad polja */
+.prijedlozi.gore {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .prijedlozi li {
   padding: 8px 10px;
   border-radius: 8px;
@@ -3660,7 +3665,7 @@ select {
    Nikad ne prelazi legendu (Mapa.jsx postavlja --vrh-legende); ako ne staje, lista tragova dobija svoj skrol. */
 .zk-kartica {
   position: absolute;
-  z-index: 800;
+  z-index: 810; /* iznad legende (800), da je lista prijedloga ne prekrije */
   top: 14px;
   left: 14px;
   width: 290px;
@@ -3812,7 +3817,12 @@ button.zk-trag:hover {
   color: var(--text-muted);
 }
 .zk-kartica .polje-red {
+  position: relative;
   gap: 6px;
+}
+/* Lista prijedloga u kartici je široka kao cijeli red (polje + dugmad), da i dugi nazivi stanu u jedan red */
+.zk-kartica .polje-omot {
+  position: static;
 }
 .zk-kartica .polje-omot input {
   min-height: 36px;
@@ -3839,7 +3849,7 @@ button.zk-trag:hover {
 /* Skupljena kartica: mala pilula na istom mjestu */
 .zk-pilula {
   position: absolute;
-  z-index: 800;
+  z-index: 810;
   top: 14px;
   left: 14px;
   height: 38px;

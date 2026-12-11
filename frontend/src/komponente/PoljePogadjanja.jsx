@@ -1,8 +1,11 @@
 // Polje za pogađanje države: pretraga sa prijedlozima (samo naših 41, bez već pogađanih).
 // Pristupačno kao combobox: strelice gore/dolje biraju prijedlog, Enter pogađa, Esc zatvara listu.
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Send } from 'lucide-react'
 import { predlozi, tacanNaziv } from '../zagonetka.js'
+
+const NAJVISA_LISTA = 260
+const RAZMAK_LISTE = 8
 
 // kompaktno: bez vidljive oznake polja (kartica i donji list na mapi); children: dugme iza „Pogodi" (npr. Pomoć)
 export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguceno = false, kompaktno = false, children }) {
@@ -12,6 +15,23 @@ export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguc
   const id = useId()
   const lista = predlozi(drzave, upit, pogadjane)
   const prikaziListu = otvoreno && lista.length > 0
+  // Lista ne smije izaći iz okvira koji je siječe (kartica mape ima overflow: hidden) ni sa ekrana:
+  // otvara se ispod polja ako ima mjesta, inače iznad; visina najviše koliko ima prostora (i 260 px)
+  const omot = useRef(null)
+  const listaRef = useRef(null)
+  const [polozaj, setPolozaj] = useState({ gore: false, visina: NAJVISA_LISTA })
+  useLayoutEffect(() => {
+    if (!prikaziListu || !omot.current) return
+    const polje = omot.current.getBoundingClientRect()
+    const okvir = omot.current.closest('.mapa-kartica')?.getBoundingClientRect()
+    const vrh = Math.max(okvir?.top ?? 0, 0)
+    const dno = Math.min(okvir?.bottom ?? window.innerHeight, window.innerHeight)
+    const potrebno = Math.min(NAJVISA_LISTA, listaRef.current?.scrollHeight ?? NAJVISA_LISTA)
+    const ispod = dno - polje.bottom - RAZMAK_LISTE
+    const iznad = polje.top - vrh - RAZMAK_LISTE
+    const gore = ispod < potrebno && iznad > ispod
+    setPolozaj({ gore, visina: Math.max(80, Math.min(NAJVISA_LISTA, gore ? iznad : ispod)) })
+  }, [prikaziListu, lista.length])
 
   const pogodi = (d) => {
     if (!d || onemoguceno) return
@@ -42,7 +62,7 @@ export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguc
       role="search" aria-label="Pogodi državu">
       <label htmlFor={`${id}-unos`} className={kompaktno ? 'vidljivo-samo-citacu' : 'polje-oznaka'}>Tvoj odgovor</label>
       <div className="polje-red">
-        <div className="polje-omot">
+        <div className="polje-omot" ref={omot}>
           <input
             id={`${id}-unos`}
             type="text"
@@ -62,7 +82,8 @@ export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguc
             onKeyDown={naTaster}
           />
           {prikaziListu && (
-            <ul id={`${id}-lista`} role="listbox" className="prijedlozi" aria-label="Prijedlozi">
+            <ul id={`${id}-lista`} role="listbox" className={`prijedlozi${polozaj.gore ? ' gore' : ''}`}
+              aria-label="Prijedlozi" ref={listaRef} style={{ maxHeight: polozaj.visina }}>
               {lista.map((d, i) => (
                 <li
                   key={d.iso3}

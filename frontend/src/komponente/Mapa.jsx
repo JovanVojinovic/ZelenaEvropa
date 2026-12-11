@@ -515,7 +515,6 @@ export default function Mapa({
           </button>
         </div>
       </div>
-      {preko}
 
       {ucitavaNovo && <span className="mapa-ucitava" role="status">Učitavam…</span>}
 
@@ -547,6 +546,9 @@ export default function Mapa({
       )}
       </div>
       {children}
+      {/* Kartica zagonetke je van sloja mape (.mapa-povrsina), u istom sloju kao legenda i iznad nje: lista
+          prijedloga pri upisu države ide preko legende, a sama kartica legendu ne prelazi (--vrh-legende) */}
+      {preko}
     </div>
   )
 }
