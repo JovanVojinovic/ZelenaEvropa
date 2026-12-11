@@ -129,3 +129,14 @@ def test_osnova_statusa_ispunila_i_premalo_podataka():
     assert osnova_kratko(ispunila) is None
     malo = izracunaj_put([(2021, 20.0), (2022, 21.0), (2023, 22.0)], cilj=30.0)
     assert malo.status == PREMALO_PODATAKA and "manje od 5 godina" in osnova_statusa(malo)
+
+
+
+def test_osnova_kaze_kad_je_posljednja_vrijednost_ispod_prave():
+    # rast 0,5 godišnje, ali posljednja godina pala za 3 ispod prave (kao Slovačka 2025)
+    tacke = prava(2014, 2022, 30.0, 0.5) + [(2023, 31.5)]
+    r = izracunaj_put(tacke, cilj=40.0)
+    tekst = osnova_statusa(r)
+    assert "Posljednja vrijednost (31,5 %, 2023.) je ispod linije trenda" in tekst
+    # na pravoj liniji nema te rečenice
+    assert "linije trenda" not in osnova_statusa(izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=40.0))

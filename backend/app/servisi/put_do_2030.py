@@ -13,6 +13,8 @@ NAJMANJE_TACAKA = 5      # manje od ovoga: tempo se ne računa (premalo podataka
 NAJKASNIJA_PROCJENA = 2100  # godina dostizanja dalje od ovoga se ne prikazuje (nema smisla)
 # „Blizu cilja": procjena za ciljnu godinu je ispod cilja najviše ovoliko procentnih poena
 GRANICA_BLIZU_PP = 3.0
+# Rečenica o osnovi statusa pominje kad posljednja vrijednost odstupa od prave trenda bar ovoliko
+ODSTUPANJE_OD_PRAVE = 1.0
 
 ISPUNILA = "ispunila"
 NA_PUTU = "na_putu"
@@ -107,8 +109,16 @@ def osnova_statusa(put: PutDo2030) -> str:
         BLIZU_CILJA: f"najviše {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa je „blizu cilja\"",
         KASNI: f"više od {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa „kasni\"",
     }[put.status]
+    # Procjena je vrijednost prave trenda (ne posljednja vrijednost + tempo): kad posljednja vrijednost odstupa od
+    # prave za bar 1 (npr. Slovačka 2025: 16,3 %, prava 18,5 %), to se kaže, da brojevi ne izgledaju nelogično
+    linija = dict(put.trend).get(put.posljednja_godina)
+    odstupanje = ""
+    if linija is not None and abs(put.posljednja_vrijednost - linija) >= ODSTUPANJE_OD_PRAVE:
+        strana = "ispod" if put.posljednja_vrijednost < linija else "iznad"
+        odstupanje = (f" Posljednja vrijednost ({_broj(put.posljednja_vrijednost)} %, {put.posljednja_godina}.) je "
+                      f"{strana} linije trenda (oko {_broj(linija)} %), a procjena se računa sa linije.")
     return (f"Od {od}. do {do}. udio raste oko {_broj(put.stvarni_tempo)} % godišnje, {potreban}. "
-            f"Ako se taj trend nastavi, {g}. bi bio oko {procjena} %: {zakljucak}.")
+            f"Ako se taj trend nastavi, {g}. bi bio oko {procjena} %: {zakljucak}.{odstupanje}")
 
 
 def osnova_kratko(put: PutDo2030) -> str | None:
