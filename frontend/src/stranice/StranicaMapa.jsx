@@ -292,7 +292,7 @@ export default function StranicaMapa() {
                     ? 'Klikni na državu ili kružić na mapi da vidiš struju u posljednjem satu, proizvodnju po izvorima, '
                       + 'vazduh u glavnom gradu i posljednjih 7 dana. Pokazatelj biraš iznad mape.'
                     : 'Klikni na državu na mapi da vidiš izabrani pokazatelj, poređenje sa prosjekom EU, trend kroz '
-                      + 'godine i Vremensku mašinu. Pokazatelj biraš iznad mape.'}
+                      + 'godine i Vremeplov. Pokazatelj biraš iznad mape.'}
                 </p>
               </div>
             </div>

@@ -1,4 +1,4 @@
-"""Rute: „Put do 2030" (po državi i za mapu) i „Vremenska mašina".
+"""Rute: „Put do 2030" (po državi i za mapu) i „Vremeplov" (u kodu: vremenska mašina).
 
 Sve se računa iz baze pri zahtjevu (čiste funkcije u app/servisi/), pa je rezultat uvijek usklađen
 sa posljednjim uvezenim godišnjim podacima.
@@ -23,7 +23,7 @@ from app.pokazatelji import EU_KOD
 from app.servisi.put_do_2030 import GRANICA_BLIZU_PP, NAJMANJE_TACAKA, PROZOR_GODINA, izracunaj_put
 from app.servisi.vremenska_masina import vremenska_masina
 
-ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremenska mašina"])
+ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremeplov"])
 
 PRETPOSTAVKA = (
     f"Procjena: pretpostavlja se da se tempo iz posljednjih do {PROZOR_GODINA} godina nastavlja "
@@ -123,7 +123,7 @@ def put_svih(sesija: Session = Depends(daj_sesiju)):
 @ruter.get(
     "/drzave/{iso3}/vremenska-masina/{pokazatelj}",
     response_model=VremenskaMasinaOdgovor,
-    summary="Vremenska mašina",
+    summary="Vremeplov",
     description="Koja je država već bila na današnjem nivou izabrane države (od 2000.), u kojoj godini, i "
                 "šta je postigla u narednih 5–10 godina. Smjer („bolje\") se uzima iz `vece_je_bolje`. "
                 "Za zbirne veličine (ukupni CO₂, stanovništvo) poređenje nema smisla (status `zbirni`).",

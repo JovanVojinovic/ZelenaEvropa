@@ -62,7 +62,7 @@ function Recenica({ vm }) {
     )
   }
   if (vm.status === 'zbirni') {
-    return <p>Vremenska mašina radi za pokazatelje po stanovniku i udjele, ne za zbirne veličine.</p>
+    return <p>Vremeplov radi za pokazatelje po stanovniku i udjele, ne za zbirne veličine.</p>
   }
   return <p>Za ovu državu nema podatka o ovom pokazatelju.</p>
 }
@@ -80,7 +80,7 @@ export default function VremenskaMasina({ iso3, pokazatelj }) {
     <section className="vremenska-masina">
       <div className="istaknuto">
         <div className="istaknuto-naslov">
-          <History size={18} strokeWidth={2} aria-hidden="true" /> Vremenska mašina
+          <History size={18} strokeWidth={2} aria-hidden="true" /> Vremeplov
         </div>
         {greska && <p>Podaci trenutno nisu dostupni.</p>}
         {!vm && !greska && <span className="skeleton skeleton-red skeleton-na-tamnom" style={{ width: '80%' }} />}
