@@ -58,7 +58,10 @@ POKAZATELJI = [
          opis="Zvanična mjera udjela obnovljivih izvora, ista u kojoj su postavljeni ciljevi za 2030."),
     dict(kod="otpad_po_stanovniku", naziv="Komunalni otpad po stanovniku", jedinica="kg", vece_je_bolje=False,
          izvor=IZVOR_EUROSTAT + " (env_wasmun)", izvorni="eurostat:env_wasmun:wst_oper=GEN,unit=KG_HAB",
-         na_mapi=True, opis="Količina komunalnog otpada nastala po stanovniku godišnje (kg)."),
+         na_mapi=True, opis="Količina komunalnog otpada nastala po stanovniku godišnje (kg). Mala prijavljena "
+                             "količina (npr. Kosovo, Rumunija, Albanija, BiH) ne mora značiti da otpada ima manje: "
+                             "može značiti i da dio otpada nije prikupljen ni izmjeren (npr. mjesta bez organizovanog "
+                             "odvoza, divlja odlagališta)."),
     dict(kod="stopa_reciklaze_komunalnog_otpada", naziv="Stopa reciklaže komunalnog otpada", jedinica="%",
          vece_je_bolje=True, izvor=IZVOR_EUROSTAT + " (cei_wm011)",
          izvorni="eurostat:cei_wm011:wst_oper=RCY,unit=PC",

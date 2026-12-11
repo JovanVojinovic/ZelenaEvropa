@@ -27,3 +27,9 @@ def test_vrijednosti_iz_csv_staju_u_kolone(model, ucitaj):
             if duzina and vrijednost is not None and len(str(vrijednost)) > duzina:
                 predugo.append(f"{kolona.name}: {len(str(vrijednost))} > {duzina} ({str(vrijednost)[:40]}…)")
     assert not predugo, predugo
+
+
+def test_opis_otpada_upozorava_na_neprikupljen_otpad():
+    from app.pokazatelji import POKAZATELJI
+    opis = next(p["opis"] for p in POKAZATELJI if p["kod"] == "otpad_po_stanovniku")
+    assert "nije prikupljen" in opis and len(opis) <= 512

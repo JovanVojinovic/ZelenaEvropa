@@ -89,6 +89,7 @@ export function IzvoriMape({ podaci }) {
   return (
     <>
       <p>Za svaku državu posljednja dostupna godina ({rasponGodina(podaci)}).</p>
+      {pokazatelj.opis && <p>{pokazatelj.opis}</p>}
       <p>
         Boje: odstupanje od prosjeka EU (EU27) · {pokazatelj.vece_je_bolje ? 'veće je bolje' : 'manje je bolje'};
         blizu prosjeka ± 10 %, bolje/lošije 10–30 %, mnogo bolje/lošije više od 30 %.
