@@ -11,7 +11,7 @@ export default function LegendaPuta({ podaci }) {
   const g = formatirajBroj(podaci.granica_blizu_pp)
   // prag: koliko je procjena udjela za 2030. ispod cilja (npr. cilj 25 %, procjena 23 %: 2 ispod)
   // „premalo podataka" i „nema podatka" izgledaju isto na mapi (šrafura), pa riječ kaže razliku
-  const dodatak = { premalo_podataka: ' (manje od 5 godina)', nema_podatka: ' (izvor nema udio OIE)' }
+  const dodatak = { premalo_podataka: ' – manje od 5 godina', nema_podatka: ' – izvor nema udio OIE' }
   const prag = {
     blizu_cilja: ` Procjena za 2030. najviše ${g} % ispod cilja (npr. cilj 25 %, procjena bar ${formatirajBroj(25 - podaci.granica_blizu_pp)} %).`,
     kasni: ` Procjena za 2030. više od ${g} % ispod cilja.`,
@@ -57,9 +57,10 @@ export function IzvoriPuta({ podaci }) {
         {formatirajBroj(25 - podaci.granica_blizu_pp)} %); kasni: više od {g} % ispod cilja.
       </p>
       <p>
-        Status se određuje iz prave trenda za posljednjih do 10 godina, produžene do 2030., a ne iz današnje razlike
-        do cilja. Zato država daleko od cilja, ali sa brzim rastom, može biti „blizu cilja". „% godišnje" je koliko se
-        sam udio mijenja za godinu.
+        Procjena za 2030. = posljednja vrijednost + dosadašnji tempo × broj godina do 2030. Tempo je prosječna
+        godišnja promjena udjela u posljednjih do 10 godina (nagib linearnog trenda). Zato se status vidi iz dva broja u
+        tabeli: koliko udio raste i koliko treba da raste. „% godišnje" je koliko se sam udio mijenja za godinu
+        (npr. sa 20 % na 21 %); tempo između −0,05 i 0,05 se piše „ne raste".
       </p>
       <p>
         Premalo podataka: izvor ima udio OIE, ali za manje od 5 od posljednjih 10 godina, pa se tempo ne računa.

@@ -2,6 +2,8 @@
 
 Pretpostavka (prikazuje se uz rezultat): tempo ostaje kao u posljednjih do 10 godina.
 Stvarni tempo = nagib prave (linearna regresija, metod najmanjih kvadrata) kroz te godine.
+Procjena za ciljnu godinu = posljednja vrijednost + stvarni tempo × broj godina od posljednje do ciljne godine,
+pa se status uvijek može objasniti iz dva broja (tempo i potreban tempo).
 """
 import math
 from dataclasses import dataclass, field
@@ -13,8 +15,8 @@ NAJMANJE_TACAKA = 5      # manje od ovoga: tempo se ne računa (premalo podataka
 NAJKASNIJA_PROCJENA = 2100  # godina dostizanja dalje od ovoga se ne prikazuje (nema smisla)
 # „Blizu cilja": procjena za ciljnu godinu je ispod cilja najviše ovoliko procentnih poena
 GRANICA_BLIZU_PP = 3.0
-# Rečenica o osnovi statusa pominje kad posljednja vrijednost odstupa od prave trenda bar ovoliko
-ODSTUPANJE_OD_PRAVE = 1.0
+# Tempo između −0,05 i 0,05 (u %/god.) se piše „ne raste" i ne računa se kao nazadovanje
+PRAG_BEZ_PROMJENE = 0.05
 
 ISPUNILA = "ispunila"
 NA_PUTU = "na_putu"
@@ -37,7 +39,8 @@ class PutDo2030:
     procjena_cilj_godina: float | None    # vrijednost prave u ciljnoj godini
     godina_dostizanja: int | None         # prva godina kad prava pređe cilj
     godine_tempa: tuple[int, int] | None  # od-do godine iz kojih je računat tempo
-    trend: list[tuple[int, float]] = field(default_factory=list)  # prava od početka prozora do ciljne godine
+    # procjena: od posljednje godine (posljednja vrijednost) do ciljne godine, dosadašnjim tempom
+    trend: list[tuple[int, float]] = field(default_factory=list)
 
 
 def linearni_trend(tacke: list[tuple[int, float]]) -> tuple[float, float]:
@@ -68,17 +71,16 @@ def izracunaj_put(tacke: list[tuple[int, float]], cilj: float, ciljna_godina: in
         rezultat.potreban_tempo = round(potreban, 2)
 
     if len(prozor) >= NAJMANJE_TACAKA:
-        nagib, odsjecak = linearni_trend(prozor)
-        procjena = nagib * ciljna_godina + odsjecak
+        nagib, _ = linearni_trend(prozor)
+        procjena = posljednja + nagib * preostalo_godina
         rezultat.stvarni_tempo = round(nagib, 2)
         rezultat.procjena_cilj_godina = round(procjena, 1)
         rezultat.godine_tempa = (prozor[0][0], posljednja_godina)
-        rezultat.trend = [(g, round(nagib * g + odsjecak, 2)) for g in range(prozor[0][0], ciljna_godina + 1)]
+        rezultat.trend = [(g, round(posljednja + nagib * (g - posljednja_godina), 2))
+                          for g in range(posljednja_godina, ciljna_godina + 1)]
         if razlika > 0 and nagib > 0:
-            # zaokruživanje prije ceil: 2030,0000000001 (greška decimalnog računa) treba da bude 2030
-            godina = math.ceil(round((cilj - odsjecak) / nagib, 6))
-            # prava može preći cilj i prije posljednje godine (ako je posljednja vrijednost ispod prave)
-            godina = max(godina, posljednja_godina + 1)
+            # zaokruživanje prije ceil: 5,0000000001 godina (greška decimalnog računa) treba da bude 5
+            godina = posljednja_godina + max(1, math.ceil(round(razlika / nagib, 6)))
             rezultat.godina_dostizanja = godina if godina <= NAJKASNIJA_PROCJENA else None
 
     rezultat.status = odredi_status(posljednja, cilj, rezultat.stvarni_tempo, rezultat.procjena_cilj_godina)
@@ -90,54 +92,48 @@ def _broj(x: float) -> str:
     return f"{x:.1f}".replace(".", ",").replace("-", "−")
 
 
+def _tempo(tempo: float) -> str:
+    """„raste oko 0,7 % godišnje" / „opada oko 0,4 % godišnje" / „ne raste" (|tempo| < 0,05)."""
+    if abs(tempo) < PRAG_BEZ_PROMJENE:
+        return "ne raste"
+    return f"{'raste' if tempo > 0 else 'opada'} oko {_broj(abs(tempo))} % godišnje"
+
+
 def osnova_statusa(put: PutDo2030) -> str:
-    """Jedna rečenica sa osnovom statusa, za panel: tempo, potreban tempo i procjena za ciljnu godinu.
-    Promjena udjela se piše kao „% godišnje" (koliko se sam udio mijenja, npr. sa 20 % na 21 %), bez „p.p."."""
-    c, g = _broj(put.cilj), put.ciljna_godina
+    """Kratka osnova statusa za panel, npr. „Od 2016. raste oko 0,7 % godišnje, a do cilja treba 1,7 % godišnje.
+    Tim tempom bi 2030. bio oko 19,8 % – kasni." Promjena udjela je „% godišnje" (20 % → 21 % = 1 % godišnje)."""
     if put.status == ISPUNILA:
-        return f"Udio ({_broj(put.posljednja_vrijednost)} %, {put.posljednja_godina}.) je već na cilju ({c} %) ili iznad."
+        return (f"Udio ({_broj(put.posljednja_vrijednost)} %, {put.posljednja_godina}.) je već na cilju "
+                f"({_broj(put.cilj)} %) ili iznad.")
     if put.status == PREMALO_PODATAKA or put.stvarni_tempo is None:
         return (f"U posljednjih {PROZOR_GODINA} godina ima manje od {NAJMANJE_TACAKA} godina podataka, pa se tempo "
                 f"ne računa i status se ne može odrediti.")
-    od, do = put.godine_tempa
-    potreban = f"a do cilja treba rasti oko {_broj(put.potreban_tempo)} % godišnje" if put.potreban_tempo else ""
-    if put.status == NAZADUJE:
-        return f"Od {od}. do {do}. udio opada oko {_broj(-put.stvarni_tempo)} % godišnje, {potreban}."
-    procjena = _broj(put.procjena_cilj_godina)
-    zakljucak = {
-        NA_PUTU: "na cilju ili iznad, pa je „na putu\"",
-        BLIZU_CILJA: f"najviše {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa je „blizu cilja\"",
-        KASNI: f"više od {_broj(GRANICA_BLIZU_PP)} % ispod cilja ({c} %), pa „kasni\"",
-    }[put.status]
-    # Procjena je vrijednost prave trenda (ne posljednja vrijednost + tempo): kad posljednja vrijednost odstupa od
-    # prave za bar 1 (npr. Slovačka 2025: 16,3 %, prava 18,5 %), to se kaže, da brojevi ne izgledaju nelogično
-    linija = dict(put.trend).get(put.posljednja_godina)
-    odstupanje = ""
-    if linija is not None and abs(put.posljednja_vrijednost - linija) >= ODSTUPANJE_OD_PRAVE:
-        strana = "ispod" if put.posljednja_vrijednost < linija else "iznad"
-        odstupanje = (f" Posljednja vrijednost ({_broj(put.posljednja_vrijednost)} %, {put.posljednja_godina}.) je "
-                      f"{strana} linije trenda (oko {_broj(linija)} %), a procjena se računa sa linije.")
-    return (f"Od {od}. do {do}. udio raste oko {_broj(put.stvarni_tempo)} % godišnje, {potreban}. "
-            f"Ako se taj trend nastavi, {g}. bi bio oko {procjena} %: {zakljucak}.{odstupanje}")
+    treba = f", a do cilja treba {_broj(put.potreban_tempo)} % godišnje" if put.potreban_tempo else ""
+    naziv = {NA_PUTU: "na putu", BLIZU_CILJA: "blizu cilja", KASNI: "kasni", NAZADUJE: "nazaduje"}[put.status]
+    return (f"Od {put.godine_tempa[0]}. {_tempo(put.stvarni_tempo)}{treba}. "
+            f"Tim tempom bi {put.ciljna_godina}. bio oko {_broj(put.procjena_cilj_godina)} % – {naziv}.")
 
 
 def osnova_kratko(put: PutDo2030) -> str | None:
-    """Kratko za kolonu tabele: „raste 0,9 %, treba 1,2 % godišnje"."""
+    """Kratko za kolonu tabele: „raste 0,9 %, treba 1,2 % godišnje" / „ne raste, treba 1,5 % godišnje"."""
     if put.status == ISPUNILA or put.stvarni_tempo is None:
         return None
-    smjer = "raste" if put.stvarni_tempo >= 0 else "opada"
-    treba = f", treba {_broj(put.potreban_tempo)} %" if put.potreban_tempo else ""
-    return f"{smjer} {_broj(abs(put.stvarni_tempo))} %{treba} godišnje"
+    t = put.stvarni_tempo
+    smjer = "ne raste" if abs(t) < PRAG_BEZ_PROMJENE else f"{'raste' if t > 0 else 'opada'} {_broj(abs(t))} %"
+    if not put.potreban_tempo:
+        return f"{smjer}{'' if smjer == 'ne raste' else ' godišnje'}"
+    return f"{smjer}, treba {_broj(put.potreban_tempo)} % godišnje"
 
 
 def odredi_status(posljednja: float, cilj: float, nagib: float | None, procjena: float | None) -> str:
-    """Ispunila (već na cilju) > premalo podataka > nazaduje (nagib < 0) > na putu (procjena ≥ cilj)
-    > blizu cilja (procjena najviše GRANICA_BLIZU_PP ispod cilja) > kasni (više od toga ispod cilja)."""
+    """Ispunila (već na cilju) > premalo podataka > nazaduje (nagib ≤ −0,05) > na putu (procjena ≥ cilj)
+    > blizu cilja (procjena najviše GRANICA_BLIZU_PP ispod cilja) > kasni (više od toga ispod cilja).
+    Procjena = posljednja vrijednost + tempo × godine do cilja; tempo oko nule („ne raste") nije nazadovanje."""
     if posljednja >= cilj:
         return ISPUNILA
     if nagib is None:
         return PREMALO_PODATAKA
-    if nagib < 0:
+    if nagib <= -PRAG_BEZ_PROMJENE:
         return NAZADUJE
     if procjena is not None and procjena >= cilj:
         return NA_PUTU

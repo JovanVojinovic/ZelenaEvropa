@@ -28,8 +28,9 @@ from app.servisi.vremenska_masina import vremenska_masina
 ruter = APIRouter(prefix="/api", tags=["Put do 2030 i Vremeplov"])
 
 PRETPOSTAVKA = (
-    f"Procjena: pretpostavlja se da se tempo iz posljednjih do {PROZOR_GODINA} godina nastavlja "
-    f"(linearni trend; računa se ako postoji bar {NAJMANJE_TACAKA} godina podataka)."
+    f"Procjena: posljednja vrijednost + dosadašnji tempo × broj godina do ciljne godine; tempo je nagib "
+    f"linearnog trenda za posljednjih do {PROZOR_GODINA} godina (računa se ako postoji bar {NAJMANJE_TACAKA} "
+    f"godina podataka). Pretpostavlja se da se tempo nastavlja."
 )
 
 

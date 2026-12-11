@@ -27,7 +27,8 @@ def test_na_putu_i_godina_dostizanja():
     assert r.procjena_cilj_godina == pytest.approx(38.0)
     assert r.godina_dostizanja == 2030
     assert r.godine_tempa == (2014, 2023)
-    assert r.trend[0] == (2014, pytest.approx(30.0)) and r.trend[-1][0] == 2030
+    # linija procjene ide od posljednje vrijednosti (2023: 34,5) do 2030 (38,0)
+    assert r.trend[0] == (2023, pytest.approx(34.5)) and r.trend[-1] == (2030, pytest.approx(38.0))
 
 
 def test_kasni():
@@ -104,23 +105,36 @@ def test_neporedane_tacke():
 
 # ---------- osnova statusa (rečenica u panelu, kolona u tabeli) ----------
 
-def test_osnova_statusa_objasnjava_blizu_cilja_bez_pp():
-    # 30 → 34,5 (2014–2023), +0,5 godišnje; cilj 41: procjena 38,0, 3,0 ispod -> „blizu cilja"
+def test_osnova_statusa_blizu_cilja_kratko_bez_pp():
+    # 30 → 34,5 (2014–2023), +0,5 godišnje; cilj 41: procjena 34,5 + 0,5·7 = 38,0, 3,0 ispod -> „blizu cilja"
     r = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=41.0)
-    tekst = osnova_statusa(r)
     assert r.status == BLIZU_CILJA
-    assert "raste oko 0,5 % godišnje" in tekst and "treba rasti oko 0,9 % godišnje" in tekst
-    assert "2030. bi bio oko 38,0 %" in tekst and "blizu cilja" in tekst
-    assert "p.p." not in tekst
+    assert osnova_statusa(r) == ("Od 2014. raste oko 0,5 % godišnje, a do cilja treba 0,9 % godišnje. "
+                                 "Tim tempom bi 2030. bio oko 38,0 % – blizu cilja.")
     assert osnova_kratko(r) == "raste 0,5 %, treba 0,9 % godišnje"
 
 
-def test_osnova_statusa_kasni_i_nazaduje():
+def test_procjena_od_posljednje_vrijednosti_kao_slovacka():
+    """Posljednja vrijednost ispod dosadašnje prave (Slovačka 2025: 16,3 %): procjena kreće od nje, pa je status
+    objašnjiv iz kolone (raste 0,7, treba 1,7 -> kasni), a ne „blizu cilja" kao sa linije trenda."""
+    tacke = prava(2016, 2024, 12.0, 0.7) + [(2025, 16.3)]
+    r = izracunaj_put(tacke, cilj=25.0)
+    assert r.procjena_cilj_godina == pytest.approx(16.3 + r.stvarni_tempo * 5, abs=0.06)  # tempo je zaokružen
+    assert r.status == KASNI
+    assert "– kasni." in osnova_statusa(r) and "linij" not in osnova_statusa(r)
+
+
+def test_osnova_statusa_kasni_nazaduje_i_ne_raste():
     kasni = izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=45.0)
-    assert kasni.status == KASNI and "„kasni\"" in osnova_statusa(kasni)
+    assert kasni.status == KASNI and osnova_statusa(kasni).endswith("– kasni.")
     pada = izracunaj_put(prava(2014, 2023, 30.0, -0.4), cilj=40.0)
-    assert pada.status == NAZADUJE and "opada oko 0,4 % godišnje" in osnova_statusa(pada)
+    assert pada.status == NAZADUJE and "Od 2014. opada oko 0,4 % godišnje" in osnova_statusa(pada)
     assert osnova_kratko(pada).startswith("opada 0,4 %")
+    # tempo oko nule (kao Hrvatska): „ne raste", ne „opada 0,0 %", i nije „nazaduje"
+    ravno = izracunaj_put(prava(2014, 2023, 30.0, -0.02), cilj=40.0)
+    assert "Od 2014. ne raste, a do cilja treba" in osnova_statusa(ravno)
+    assert osnova_kratko(ravno).startswith("ne raste, treba")
+    assert ravno.status == KASNI
 
 
 def test_osnova_statusa_ispunila_i_premalo_podataka():
@@ -129,14 +143,3 @@ def test_osnova_statusa_ispunila_i_premalo_podataka():
     assert osnova_kratko(ispunila) is None
     malo = izracunaj_put([(2021, 20.0), (2022, 21.0), (2023, 22.0)], cilj=30.0)
     assert malo.status == PREMALO_PODATAKA and "manje od 5 godina" in osnova_statusa(malo)
-
-
-
-def test_osnova_kaze_kad_je_posljednja_vrijednost_ispod_prave():
-    # rast 0,5 godišnje, ali posljednja godina pala za 3 ispod prave (kao Slovačka 2025)
-    tacke = prava(2014, 2022, 30.0, 0.5) + [(2023, 31.5)]
-    r = izracunaj_put(tacke, cilj=40.0)
-    tekst = osnova_statusa(r)
-    assert "Posljednja vrijednost (31,5 %, 2023.) je ispod linije trenda" in tekst
-    # na pravoj liniji nema te rečenice
-    assert "linije trenda" not in osnova_statusa(izracunaj_put(prava(2014, 2023, 30.0, 0.5), cilj=40.0))

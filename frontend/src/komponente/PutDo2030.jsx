@@ -39,7 +39,7 @@ function GrafikPuta({ put }) {
     linija(`Cilj ${put.cilj.godina}.`, godine.map(() => put.cilj.vrijednost), cssBoja('--serija-2')),
   ]
   if (put.trend.length) {
-    skupovi.splice(1, 0, linija('Trend (procjena)', godine.map((g) => trend[g] ?? null), plava,
+    skupovi.splice(1, 0, linija('Procjena (dosadašnji tempo)', godine.map((g) => trend[g] ?? null), plava,
       { borderWidth: 1.5, borderDash: [6, 4] }))
   }
   return (

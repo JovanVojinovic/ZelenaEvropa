@@ -127,7 +127,8 @@ class PutDo2030Odgovor(BaseModel):
     godina_dostizanja: int | None = Field(description="Procijenjena godina kad trend pređe cilj")
     godine_tempa: list[int] | None = Field(description="Prva i posljednja godina iz kojih je računat tempo")
     tacke: list[TackaTrenda] = Field(description="Stvarne vrijednosti")
-    trend: list[TackaTrenda] = Field(description="Prava trenda, produžena do ciljne godine (procjena)")
+    trend: list[TackaTrenda] = Field(description="Procjena od posljednje godine do ciljne: posljednja vrijednost "
+                                                "+ tempo × godine (prava linija)")
     pretpostavka: str
     osnova: str | None = Field(None, description="Rečenica sa osnovom statusa (tempo, potreban tempo, procjena)")
     eu: PoredjenjeEuOdgovor | None = Field(description="Prosjek EU27 naspram zajedničkog cilja EU od 42,5 %")
