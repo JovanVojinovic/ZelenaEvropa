@@ -52,7 +52,7 @@ function Recenica({ vm }) {
             Država <b>{u.naziv}</b> je taj nivo prešla <b>{u.godina_nivoa}.</b> godine: sa{' '}
             {formatirajBroj(u.vrijednost_prije, j)} ({u.godina_prije}.) na {formatirajBroj(u.vrijednost_nivoa, j)}.
           </>
-        )}
+        )}{' '}
         Za {u.godina_kasnije - u.godina_nivoa} godina, do {u.godina_kasnije}., stigla je do{' '}
         <b>{formatirajBroj(u.vrijednost_kasnije, j)}</b>.
       </p>
