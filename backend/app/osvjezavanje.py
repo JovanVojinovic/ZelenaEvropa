@@ -699,6 +699,7 @@ def osvjezi_vijesti() -> str:
         _zabiljezi(VIJESTI, pocetak=sada)
         with SesijaLokalna() as s:
             izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
+            bez_cirilice = set(s.scalars(select(RssIzvor.naziv).where(RssIzvor.preskoci_cirilicu.is_(True))))
             sa_slikama = _izvori_sa_slikama(s)
             obrazac_teme, izuzeci_teme = obrasci_tema(s)
             obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
@@ -723,7 +724,7 @@ def osvjezi_vijesti() -> str:
             redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
                                      poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada,
                                      obrazac_presk=obrazac_presk, slike=naziv in sa_slikama,
-                                     izuzeci_teme=izuzeci_teme)
+                                     izuzeci_teme=izuzeci_teme, preskoci_cirilicu=naziv in bez_cirilice)
             za_upis.extend(redovi)
             novih[naziv] = len(redovi)
 

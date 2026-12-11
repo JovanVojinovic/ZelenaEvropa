@@ -233,6 +233,9 @@ class RssIzvor(Baza):
     # Naziv izvora čiji su ovo prevodi (npr. srpsko izdanje engleskog portala): kad članak postoji u oba,
     # prikazuje se samo verzija iz ovog izvora (naš jezik). Prazno = nije prevod.
     prevod_od: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Samo za ovaj izvor: naslovi na ćirilici se preskaču (BGEN srpski feed sadrži i makedonske verzije
+    # vijesti koje postoje i latinicom). Prazno = ne.
+    preskoci_cirilicu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
 
 

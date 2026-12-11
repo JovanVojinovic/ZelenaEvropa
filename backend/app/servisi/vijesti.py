@@ -62,8 +62,8 @@ def skrati(tekst: str, duzina: int = DUZINA_OPISA) -> str:
 
 
 def je_cirilica(naslov: str) -> bool:
-    """Da li je naslov pretežno na ćirilici (npr. makedonska verzija članka u srpskom feedu).
-    Aplikacija prikazuje latinicu, a ista vijest postoji i u latiničnoj verziji."""
+    """Da li je naslov pretežno na ćirilici. Koristi se samo za izvore sa `preskoci_cirilicu` (BGEN srpski
+    feed: makedonske verzije vijesti koje postoje i latinicom); u ostalim izvorima ćirilica ostaje."""
     slova = [z for z in naslov if z.isalpha()]
     return bool(slova) and sum("\u0400" <= z <= "\u04ff" for z in slova) > len(slova) / 2
 
@@ -211,7 +211,7 @@ def sadrzi(obrazac_teme: re.Pattern | None, tekst: str, izuzeci: re.Pattern | No
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
                  poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
                  obrazac_presk: re.Pattern | None = None, slike: bool = True,
-                 izuzeci_teme: re.Pattern | None = None) -> list[dict]:
+                 izuzeci_teme: re.Pattern | None = None, preskoci_cirilicu: bool = False) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
 
     `slika_url` je slika iz RSS-a (samo https://) ako izvor ima slike (`slike`); inače None. Vijesti bez
@@ -227,7 +227,9 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
     redovi = []
     for s in stavke:
         naslov = ocisti_html(s.naslov)
-        if not naslov or naslov_je_datum(naslov) or je_cirilica(naslov) or nije_vijest(obrazac_presk, naslov):
+        if not naslov or naslov_je_datum(naslov) or nije_vijest(obrazac_presk, naslov):
+            continue
+        if preskoci_cirilicu and je_cirilica(naslov):  # samo izvori označeni u rss_izvori.csv
             continue
         link = ocisti_link(s.link)
         if len(link) > 1000:

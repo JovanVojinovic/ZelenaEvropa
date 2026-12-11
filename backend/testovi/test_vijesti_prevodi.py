@@ -107,3 +107,25 @@ def test_par_i_kad_samo_engleska_stranica_pokazuje_na_srpsku(baza):
     # link engleske je zapamćen uz srpsku, pa se u sljedećem osvježavanju preskače kao poznat
     with baza() as s:
         assert o.poznati_originali(s) == {f"{EN}/commission-confirms"}
+
+
+def test_cirilica_se_preskace_samo_u_oznacenom_izvoru():
+    """BGEN srpski feed: makedonska (ćirilica) verzija ispada; vijest na ćirilici iz drugog izvora ostaje."""
+    from types import SimpleNamespace
+    stavke = [SimpleNamespace(naslov="Забрзување на енергетската транзиција", link="https://p.mk/1", opis="",
+                              objavljeno=SADA, slika=None),
+              SimpleNamespace(naslov="Ubrzavanje energetske tranzicije", link="https://p.mk/2", opis="",
+                              objavljeno=SADA, slika=None)]
+
+    def nove(preskoci):
+        return [r["naslov"] for r in sv.nove_vijesti(stavke, izvor="X", jezik="sr", opsti=False, obrazac_teme=None,
+                                                    poznati_linkovi=set(), poznati_kljucevi=set(), sada=SADA,
+                                                    preskoci_cirilicu=preskoci)]
+    assert nove(True) == ["Ubrzavanje energetske tranzicije"]
+    assert len(nove(False)) == 2
+
+
+def test_samo_bgen_srpski_preskace_cirilicu_u_csv():
+    from app.referentni_podaci import ucitaj_rss_izvore_iz_csv
+    oznaceni = [r["naziv"] for r in ucitaj_rss_izvore_iz_csv() if r["preskoci_cirilicu"]]
+    assert oznaceni == ["Balkan Green Energy News (srpski)"]
