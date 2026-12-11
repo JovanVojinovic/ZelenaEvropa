@@ -459,7 +459,7 @@ class OsvjeziOdgovor(BaseModel):
 # ---------- Vijesti ----------
 
 class IzvorVijestiOdgovor(BaseModel):
-    naziv: str
+    naziv: str = Field(description="Naziv za prikaz, bez oznake jezika feeda")
     sajt: str = Field(description="Adresa sajta izvora")
     jezik: str = Field(description="en = engleski, sr = srpski, cnr = crnogorski")
     drzava_izvora: str | None = Field(description="ISO3 države izvora (npr. MNE); prazno za regionalne i evropske izvore")

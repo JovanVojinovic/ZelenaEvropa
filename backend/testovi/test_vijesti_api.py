@@ -15,6 +15,9 @@ from app.referentni_podaci import sinhronizuj_referentne_tabele
 from app.vrijeme import sada_utc
 
 
+BGEN_SR = "Balkan Green Energy News (srpski)"
+
+
 @pytest.fixture
 def klijent(monkeypatch):
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -28,7 +31,7 @@ def klijent(monkeypatch):
         for vid, dana, drzave in probne:
             t = sada - timedelta(days=dana)
             s.add(Vijest(id=vid, link=f"https://primjer.org/{vid}", naslov=f"Vijest {vid}", naslov_kljuc=f"vijest {vid}",
-                         opis="", izvor="Probni", jezik="en", objavljeno=t, preuzeto=t))
+                         opis="", izvor=BGEN_SR if vid == 2 else "Probni", jezik="en", objavljeno=t, preuzeto=t))
             s.add_all(VijestDrzava(vijest_id=vid, iso3=k) for k in drzave)
         s.commit()
 
@@ -63,3 +66,13 @@ def test_drzava_bez_vijesti_i_nepoznata_drzava(klijent):
     d = klijent.get("/api/vijesti?drzava=ISL").json()
     assert d["vijesti"] == [] and d["ukupno"] == 0
     assert klijent.get("/api/vijesti?drzava=XYZ").status_code == 404
+
+
+def test_naziv_izvora_bez_oznake_jezika(klijent):
+    # „(srpski)" razlikuje dva BGEN feeda samo u bazi; na sajtu (uz vijest, „Foto: …", spisak izvora) se ne vidi
+    v = {x["id"]: x for x in klijent.get("/api/vijesti").json()["vijesti"]}
+    assert v[2]["izvor"] == "Balkan Green Energy News" and v[1]["izvor"] == "Probni"
+    nazivi = [iz["naziv"] for iz in klijent.get("/api/vijesti/izvori").json()]
+    assert nazivi.count("Balkan Green Energy News") == 1
+    assert not any("(srpski)" in n or "(engleski)" in n for n in nazivi)
+

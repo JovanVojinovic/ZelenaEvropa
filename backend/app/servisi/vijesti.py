@@ -61,6 +61,19 @@ def skrati(tekst: str, duzina: int = DUZINA_OPISA) -> str:
     return rez.rstrip(" ,;:.-–—") + "…"
 
 
+# Oznake jezika u nazivu izvora (npr. „Balkan Green Energy News (srpski)"): služe samo da se u bazi razlikuju
+# dva feeda istog sajta; jezik vijesti se ne prikazuje, pa se oznaka skida iz naziva za prikaz.
+OZNAKE_JEZIKA = (" (srpski)", " (engleski)", " (crnogorski)")
+
+
+def naziv_za_prikaz(naziv: str) -> str:
+    """Naziv izvora bez oznake jezika: „Balkan Green Energy News (srpski)" -> „Balkan Green Energy News"."""
+    for oznaka in OZNAKE_JEZIKA:
+        if naziv.endswith(oznaka):
+            return naziv[: -len(oznaka)]
+    return naziv
+
+
 def je_cirilica(naslov: str) -> bool:
     """Da li je naslov pretežno na ćirilici. Koristi se samo za izvore sa `preskoci_cirilicu` (BGEN srpski
     feed: makedonske verzije vijesti koje postoje i latinicom); u ostalim izvorima ćirilica ostaje."""

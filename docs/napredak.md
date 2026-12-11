@@ -1490,6 +1490,7 @@
   - Vremeplov: razmak između rečenica („…na 3,82 t. Za 10 godina…").
   - Panel države uz Obnovljive izvore: „Put do 2030" se prikazuje samo jednom (ispod brojke); ćelija u „Ostali pokazatelji" se tada ne ponavlja.
   - Zagonetka na telefonu: kad se dođe sa izabranom državom (npr. `?drzava=ITA&zagonetka=vjezba`), mapa se pri otvaranju pomjeri (bez zuma) da država bude u vidljivom dijelu iznad donjeg lista. Čip u listu je kratak („9 od 41"; riječ „Odgovara" ostaje za čitač ekrana) i ne lomi se.
+  - Vijesti: naziv izvora bez oznake jezika („Balkan Green Energy News", ne „… (srpski)") uz vijest, u „Foto: …" i u spisku izvora (`naziv_za_prikaz`); oznaka ostaje samo u bazi, da se razlikuju dva BGEN feeda.
   - Moj dan, struja: udio OIE (iz posljednjeg izmjerenog sata) se poredi sa prosjekom EU iz istog sata (novo polje `prosjek_eu_izmjereni`); ako za taj sat nema prosjeka, uz „EU" piše sat. Npr. Crna Gora juče 23 h: 59,1 % naspram EU 42,8 % iz istog sata (ranije 48,6 % iz tekućeg sata).
 - Glavni fajlovi: `backend/app/servisi/put_do_2030.py`, `backend/app/api/put_i_masina.py`, `backend/app/api/moj_dan.py`, `backend/app/api/sheme.py`, `frontend/src/komponente/LegendaPuta.jsx`, `PutDo2030.jsx`, `VremenskaMasina.jsx`, `PanelDrzave.jsx`, `Mapa.jsx`, `DijeloviZagonetke.jsx`, `ZagonetkaNaMapi.jsx`, `MojDanStruja.jsx`.
 - Endpointi: `GET /api/moj-dan` ima novo polje `struja.prosjek_eu_izmjereni`; ostali bez izmjena u obliku.

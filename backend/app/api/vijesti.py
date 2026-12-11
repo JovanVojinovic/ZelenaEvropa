@@ -38,7 +38,7 @@ class SkriveneSlike:
 
 def vijest_odgovor(v: Vijest, drzave: list[str], zapadni_balkan: set[str], skrivene: SkriveneSlike) -> VijestOdgovor:
     return VijestOdgovor(id=v.id, naslov=v.naslov, opis=skrati(v.opis), link=v.link, slika_url=skrivene.slika(v),
-                         izvor=v.izvor, jezik=v.jezik, objavljeno=utc(v.objavljeno), drzave=drzave,
+                         izvor=sv.naziv_za_prikaz(v.izvor), jezik=v.jezik, objavljeno=utc(v.objavljeno), drzave=drzave,
                          grupa=sv.grupa_vijesti(drzave, zapadni_balkan))
 
 
@@ -109,4 +109,13 @@ def lista_vijesti(drzava: str | None = Query(None, description="ISO3 kod države
     description="RSS izvori iz data/rss_izvori.csv: naziv, sajt, jezik, država izvora i da li je opšti portal.",
 )
 def izvori_vijesti(sesija: Session = Depends(daj_sesiju)):
-    return sesija.scalars(select(RssIzvor).order_by(RssIzvor.redosljed)).all()
+    # Naziv bez oznake jezika; dva feeda istog sajta (BGEN engleski i srpski) se prikazuju kao jedan izvor
+    izvori, vidjeni = [], set()
+    for iz in sesija.scalars(select(RssIzvor).order_by(RssIzvor.redosljed)):
+        naziv = sv.naziv_za_prikaz(iz.naziv)
+        if naziv in vidjeni:
+            continue
+        vidjeni.add(naziv)
+        izvori.append(IzvorVijestiOdgovor(naziv=naziv, sajt=iz.sajt, jezik=iz.jezik, drzava_izvora=iz.drzava_izvora,
+                                          opsti=bool(iz.opsti)))
+    return izvori
