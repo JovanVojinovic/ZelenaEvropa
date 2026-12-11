@@ -67,7 +67,7 @@ export default function Legenda({ podaci }) {
 export function OpisMape({ podaci }) {
   const { pokazatelj, prosjek_eu: eu } = podaci
   if (!eu) return <>Za svaku državu posljednja dostupna godina ({rasponGodina(podaci)}).</>
-  return <>Prosjek EU (EU27): <strong>{formatirajBroj(eu.vrijednost, pokazatelj.jedinica)}</strong> ({eu.godina})</>
+  return <>Prosjek EU (EU27): <strong>{formatirajBroj(eu.vrijednost, pokazatelj.jedinica)}</strong> ({eu.godina}.)</>
 }
 
 function rasponGodina({ vrijednosti }) {

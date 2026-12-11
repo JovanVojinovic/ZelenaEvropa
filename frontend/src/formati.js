@@ -8,6 +8,19 @@ export function decimaleZa(vrijednost) {
   return aps >= 100 ? 0 : aps >= 10 ? 1 : 2
 }
 
+// Isti broj decimala za cijelu kolonu tabele (3,10 i 3,18, ne 3,1 i 3,18): prema medijani kolone, po istom
+// pravilu kao decimaleZa (medijana ≥ 100: bez decimala, ≥ 10: jedna, inače dvije)
+export function decimaleZaKolonu(vrijednosti) {
+  const brojevi = vrijednosti.filter((v) => v !== null && v !== undefined).map(Math.abs).sort((a, b) => a - b)
+  if (!brojevi.length) return 0
+  const m = brojevi.length % 2 ? brojevi[(brojevi.length - 1) / 2]
+    : (brojevi[brojevi.length / 2 - 1] + brojevi[brojevi.length / 2]) / 2
+  return decimaleZa(m)
+}
+
+// Godina uvijek sa tačkom (redni broj): „2025."
+export const godinaTxt = (g) => `${g}.`
+
 // `decimale` se zadaje kad broj treba prikazati sa fiksnim brojem decimala (npr. tokom odbrojavanja)
 // „od 41 države", „od 21 države", ali „od 11 država", „od 40 država" (broj na 1, osim 11, traži jedninu)
 export function odDrzava(n) {

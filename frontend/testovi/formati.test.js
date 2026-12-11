@@ -1,7 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
+import { PRAG_BLIZU_EU, decimaleZaKolonu, formatirajBroj, godinaTxt, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
   assert.equal(PRAG_BLIZU_EU, 10)
@@ -50,4 +50,14 @@ test('„od N države/država": broj na 1 (osim 11) traži jedninu', () => {
   assert.equal(odDrzava(11), 'od 11 država')
   assert.equal(odDrzava(40), 'od 40 država')
   assert.equal(odDrzava(37), 'od 37 država')
+})
+
+test('kolona tabele ima isti broj decimala za sve redove', () => {
+  const d = decimaleZaKolonu([3.1, 3.18, 15.2, 4.4, null])
+  assert.equal(d, 2)  // medijana 4,4
+  assert.equal(formatirajBroj(3.1, '', d), '3,10')
+  assert.equal(decimaleZaKolonu([20.5, 45.1, 80.2]), 1)
+  assert.equal(decimaleZaKolonu([450, 600, 380]), 0)
+  assert.equal(decimaleZaKolonu([]), 0)
+  assert.equal(godinaTxt(2025), '2025.')
 })

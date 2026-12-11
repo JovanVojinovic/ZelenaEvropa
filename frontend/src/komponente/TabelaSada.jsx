@@ -1,4 +1,4 @@
-import { formatirajBroj, kadaJe } from '../formati'
+import { decimaleZaKolonu, formatirajBroj, kadaJe } from '../formati'
 
 // Tabela kao zamjena za boje na mapi u režimu „Sada" (struja: rang po vrijednosti; vazduh: po indeksu)
 export default function TabelaSada({ podaci, naKlik }) {
@@ -24,6 +24,7 @@ export default function TabelaSada({ podaci, naKlik }) {
       </table>
     )
   }
+  const decimale = decimaleZaKolonu(vrijednosti.map((v) => v.vrijednost))
   const redovi = [...vrijednosti].sort((a, b) => (pokazatelj.vece_je_bolje ? b.vrijednost - a.vrijednost : a.vrijednost - b.vrijednost))
   return (
     <table className="tabela">
@@ -35,7 +36,7 @@ export default function TabelaSada({ podaci, naKlik }) {
           <tr key={v.iso3} onClick={() => naKlik(v.iso3)} className="klikabilno">
             <td>{i + 1}</td>
             <td>{v.naziv}</td>
-            <td className="broj">{formatirajBroj(v.vrijednost)}</td>
+            <td className="broj">{formatirajBroj(v.vrijednost, '', decimale)}</td>
             <td>{kadaJe(v.vrijeme, v.vremenska_zona)}{v.stariji_podatak ? ' (stariji podatak)' : ''}</td>
           </tr>
         ))}
