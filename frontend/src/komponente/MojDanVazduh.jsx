@@ -133,6 +133,12 @@ export function PanelVazduh({ podaci }) {
             </p>
           )}
           <p><b>{st ? 'Model (grafik i najbolji vazduh):' : 'Zašto procjena?'}</b> {vazduh.napomena}</p>
+          {vazduh.ritam && (
+            <p>
+              <b>Uobičajeni ritam:</b> medijana PM2.5 po satu u danu (lokalno vrijeme), iz mjerenja stanice.{' '}
+              {vazduh.ritam.napomena} Izvor: {vazduh.ritam.izvor}.
+            </p>
+          )}
           <p>
             <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu. Indeks je najveći od
             podindeksa pet zagađivača (PM2.5, PM10, NO₂, ozon, SO₂), pa ga ponekad određuje gas, a ne čestice; „najbolji vazduh do kraja dana" je najduži niz
@@ -179,12 +185,7 @@ export function PanelVazduh({ podaci }) {
         {ritam && (
           <div className="savjet-red savjet-kutija">
             <Clock size={16} strokeWidth={2} aria-hidden="true" />
-            <div>
-              <b>{ritam.naslov} (mjerenja stanice):</b> {ritam.tekst}
-              <div className="sporedno mali-tekst">
-                Medijana PM2.5 po satu u danu, po lokalnom vremenu. {vazduh.ritam.napomena} Izvor: {vazduh.ritam.izvor}.
-              </div>
-            </div>
+            <div><b>{ritam.naslov} (mjerenja stanice):</b> {ritam.tekst}</div>
           </div>
         )}
         {savjet && (
