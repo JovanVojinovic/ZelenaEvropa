@@ -1119,25 +1119,6 @@
   background: var(--boja);
   vertical-align: 0;
 }
-/* Grafik vazduha sa stanicom: linija (uobičajen dan) i krug (današnje mjerenje) – razlika u obliku, ne samo u boji */
-.legenda-linija {
-  display: inline-block;
-  width: 18px;
-  height: 3px;
-  margin-right: 6px;
-  border-radius: 2px;
-  background: var(--boja);
-  vertical-align: 3px;
-}
-.legenda-krug {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--boja);
-  vertical-align: 0;
-}
 .istaknuto .tacka-legende {
   box-shadow: 0 0 0 1.5px var(--istaknuto-tekst);
 }

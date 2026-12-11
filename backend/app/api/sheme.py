@@ -448,6 +448,9 @@ class SatRitmaOdgovor(BaseModel):
     sat: int = Field(description="Lokalni sat u danu (0–23, početak sata)")
     medijana_pm2_5: float = Field(description="Medijana PM2.5 u tom satu (µg/m³)")
     european_aqi: float = Field(description="Evropski indeks iz medijane (iste granice kao model)")
+    kategorija: int | None = Field(None, description="EEA kategorija indeksa (1–6), za boju stubića")
+    naziv_kategorije: str | None = None
+    vrijeme: datetime | None = Field(None, description="Početak tog lokalnog sata danas (UTC), za grafik dana")
 
 
 class RitamOdgovor(BaseModel):

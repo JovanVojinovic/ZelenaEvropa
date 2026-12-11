@@ -9,7 +9,7 @@ ChartJS.register(BarElement)
 // Prošlost se ne označava bojom stubića (svi su u punoj boji, jer su izblijeđene nijanse za daltoniste
 // najteže razlikovati), nego blagom sjenkom iza prošlih sati i okomitom linijom „sada" između prošlog i tekućeg sata.
 // Podešavanja (granica, boje) idu kroz options.plugins.sadaLinija, pa se mijenjaju sa podacima i temom.
-export const SADA_LINIJA = {
+const SADA_LINIJA = {
   id: 'sadaLinija',
   beforeDatasetsDraw(chart, _args, o) {
     const n = chart.data.labels.length

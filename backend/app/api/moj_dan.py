@@ -82,8 +82,10 @@ def sat_odgovor(p: ProcjenaSata, zeleni: set, prljavi: set, sada, izmjereno: dic
         zeleni=p.vrijeme in zeleni, prljavi=p.vrijeme in prljavi, proslo=p.vrijeme + SAT <= sada)
 
 
-def ritam_odgovor(redovi) -> RitamOdgovor | None:
-    """Ritam iz baze (24 reda jedne sezone) -> odgovor sa najboljim i najgorim prozorom od 3 sata (svi sati 0–23)."""
+def ritam_odgovor(redovi, kategorije=(), sati_danas: dict | None = None) -> RitamOdgovor | None:
+    """Ritam iz baze (24 reda jedne sezone) -> odgovor sa najboljim i najgorim prozorom od 3 sata (svi sati 0–23).
+    Uz svaki sat: EEA kategorija (boja stubića) i početak tog lokalnog sata danas (UTC), da se ritam crta istim
+    grafikom dana kao model."""
     if len(redovi) != 24:
         return None
     medijane = {r.sat: r.medijana_pm2_5 for r in redovi}
@@ -93,10 +95,16 @@ def ritam_odgovor(redovi) -> RitamOdgovor | None:
         sezona=r0.sezona, najbolji_od=najbolji[0] if najbolji else None, najbolji_do=najbolji[1] if najbolji else None,
         najgori_od=najgori[0] if najgori else None, najgori_do=najgori[1] if najgori else None,
         mala_razlika=mala_razlika_ritma(medijane),
-        sati=[SatRitmaOdgovor(sat=r.sat, medijana_pm2_5=r.medijana_pm2_5, european_aqi=pm25_u_indeks(r.medijana_pm2_5))
-              for r in redovi],
+        sati=[_sat_ritma(r, kategorije, (sati_danas or {}).get(r.sat)) for r in redovi],
         opis_perioda=r0.opis_perioda, stanica=r0.stanica, izvor=r0.izvor,
         napomena=NAPOMENA_RITMA.get(r0.sezona, "Neprovjereni podaci ({period}).").format(period=r0.opis_perioda))
+
+
+def _sat_ritma(r, kategorije, vrijeme) -> SatRitmaOdgovor:
+    indeks = pm25_u_indeks(r.medijana_pm2_5)
+    k = kategorija_za(indeks, kategorije)
+    return SatRitmaOdgovor(sat=r.sat, medijana_pm2_5=r.medijana_pm2_5, european_aqi=indeks,
+                           kategorija=k.broj if k else None, naziv_kategorije=k.naziv if k else None, vrijeme=vrijeme)
 
 
 @ruter.get(
@@ -263,7 +271,12 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     najbolji = najbolji_vazduh([(s.vrijeme, s.european_aqi) for s in sati
                                 if pocetak_sata(sada) <= s.vrijeme < kraj_danas])
     # Uobičajeni dnevni ritam sa stanice (tekuća sezona po mjesecu): za te gradove zamjenjuje prozor iz modela
-    ritam = ritam_odgovor(ritam_grada(sesija, d.iso3, izabrani.naziv, sezona_za_mjesec(danas.month) or ""))
+    # lokalni sat -> početak tog sata danas (UTC); kod promjene vremena ponovljeni sat uzima prvi
+    sati_danas: dict[int, object] = {}
+    for t in sati_dana(od, kraj_danas):
+        sati_danas.setdefault(t.astimezone(tz).hour, t)
+    ritam = ritam_odgovor(ritam_grada(sesija, d.iso3, izabrani.naziv, sezona_za_mjesec(danas.month) or ""),
+                          kategorije, sati_danas)
     vazduh = VazduhMogDanaOdgovor(
         ritam=ritam,
         ima_podatke=st is not None or any(s.european_aqi is not None for s in sati),

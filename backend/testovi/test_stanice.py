@@ -423,6 +423,11 @@ def test_moj_dan_prikazuje_ritam_tekuce_sezone(klijent):
     r = vazduh(klijent, "Pljevlja")["ritam"]
     assert (r["najbolji_od"], r["najbolji_do"], r["najgori_od"], r["najgori_do"]) == (12, 15, 20, 23)
     assert not r["mala_razlika"] and len(r["sati"]) == 24
+    # svaki sat ima kategoriju (boja stubića) i vrijeme danas, kao sati modela na grafiku
+    s22 = r["sati"][22]
+    assert s22["kategorija"] == 4 and s22["naziv_kategorije"] == "Loš"  # 62 µg/m³ -> indeks 64,8
+    vrijeme = datetime.fromisoformat(s22["vrijeme"].replace("Z", "+00:00")).astimezone(TZ)
+    assert vrijeme.hour == 22 and vrijeme.date() == lokalni_dan(sada_utc(), TZ)
     assert "Neprovjereni podaci" in r["napomena"] and "jan–feb i nov 2026" in r["napomena"]
     assert vazduh(klijent, "Herceg Novi")["ritam"] is None
     # uz ritam se prozor iz modela ne prikazuje, pa ni napomena o njemu

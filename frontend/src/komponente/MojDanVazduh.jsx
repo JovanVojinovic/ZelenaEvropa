@@ -2,14 +2,13 @@
 // Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh do kraja dana; desno grafik po satu.
 // Gradovi sa uparenom stanicom (Crna Gora): ako je mjerenje svježe (najviše 4 h), lijevo se prikazuje mjerenje stanice
 // (jedan broj za „sada"; procjena modela je u „Kako računamo?"). Zeleni okvir i kartica prikazuju uobičajeni ritam iz
-// mjerenja (tekuća sezona), a grafik desno uobičajen dan (linija) i današnja mjerenja (tačke). Ostali gradovi i
-// prelazni mjeseci bez ritma: najbolji vazduh i grafik iz prognoze modela.
+// mjerenja (tekuća sezona), a grafik desno – isti stubičasti grafik kao za model – stubiće uobičajenog dana (današnje
+// mjerenje za sat je u oblačiću). Ostali gradovi i prelazni mjeseci bez ritma: najbolji vazduh i grafik iz modela.
 import { Clock, Sun, Users } from 'lucide-react'
-import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana, satUDanu } from '../formati'
+import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana } from '../formati'
 import { prozorRitma, tekstStarosti } from '../mojDanKartice'
 import { BOJE_AQI, tekstGlavnogZagadjivaca } from '../tekstovi'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
-import GrafikRitma, { LegendaRitma } from './GrafikRitma'
 import KakoRacunamo from './KakoRacunamo'
 import { VelikaBrojka } from './Uzivo'
 
@@ -63,12 +62,27 @@ export function PanelVazduh({ podaci }) {
   // Uobičajeni dnevni ritam sa stanice (EEA, tekuća sezona); samo gradovi sa stanicom. Kad postoji, zamjenjuje
   // prozor iz modela u zelenom okviru (i kad kaže „nema velike razlike")
   const ritam = prozorRitma(vazduh.ritam)
-  const mjerenjaDanas = vazduh.mjerenja_danas ?? []
-  // Grafik stanice (ritam + današnja mjerenja) umjesto grafika modela
-  const grafikStanice = vazduh.ima_stanicu && (ritam !== null || mjerenjaDanas.length > 0)
-  const sezona = ritam?.kada ?? (vazduh.ritam?.sezona === 'ljeto' ? 'ljeti' : 'zimi')
-  // Tekući lokalni sat (po vremenu servera iz modela; bez modela po satu uređaja)
-  const sadaSat = satUDanu(sada?.vrijeme ?? new Date().toISOString(), zona)
+  // Grad sa ritmom: isti grafik dana, ali stubići su uobičajen dan (medijana po satu, tekuća sezona); današnje
+  // mjerenje stanice za taj sat je u oblačiću. Prošli i tekući sat po vremenu iz podataka (bez modela: sat uređaja).
+  const izmjerenoUSatu = new Map((vazduh.mjerenja_danas ?? []).map((m) => [Date.parse(m.vrijeme) - (Date.parse(m.vrijeme) % 3600000), m]))
+  const sadaMs = Date.parse(sada?.vrijeme ?? new Date().toISOString())
+  const tekuciMs = sadaMs - (sadaMs % 3600000)
+  const satiRitma = (vazduh.ritam?.sati ?? []).filter((s) => s.vrijeme).map((s) => {
+    const t = Date.parse(s.vrijeme)
+    const m = izmjerenoUSatu.get(t)
+    return {
+      vrijeme: s.vrijeme,
+      vrijednost: Math.round(s.european_aqi),
+      boja: BOJE_AQI[s.kategorija],
+      proslo: t < tekuciMs,
+      tekuci: t === tekuciMs,
+      dodatno: [s.naziv_kategorije, `PM2.5 obično: ${formatirajBroj(s.medijana_pm2_5, JEDINICA_PM)}`,
+        m ? `danas izmjereno: ${Math.round(m.european_aqi)} (PM2.5 ${formatirajBroj(m.pm2_5, JEDINICA_PM)})` : null,
+      ].filter(Boolean).join(' · '),
+    }
+  })
+  const grafikRitma = ritam !== null && satiRitma.length > 0
+  const satiGrafika = grafikRitma ? satiRitma : sati
   // Link ka EEA tabeli preporuka, iz teksta izvora u bazi (data/aqi_savjeti.csv)
   const linkEea = savjet?.izvor.match(/https?:\/\/[^\s)]+/)?.[0]
 
@@ -142,14 +156,14 @@ export function PanelVazduh({ podaci }) {
           {st && imaModel ? (
             <p>
               <b>Procjena modela za ovaj sat:</b> {Math.round(sada.european_aqi)} ({sada.naziv_kategorije}).{' '}
-              {vazduh.napomena}{grafikStanice ? ' Prognoza modela po satu se za ovaj grad ne prikazuje na grafiku.' : ''}
+              {vazduh.napomena}{grafikRitma ? ' Prognoza modela po satu se za ovaj grad ne prikazuje na grafiku.' : ''}
             </p>
           ) : (
             <p><b>{st ? 'Model (grafik i najbolji vazduh):' : 'Zašto procjena?'}</b> {vazduh.napomena}</p>
           )}
           {vazduh.ritam && (
             <p>
-              <b>Uobičajeni ritam (zeleni okvir i linija na grafiku):</b> medijana PM2.5 po satu u danu (lokalno vrijeme),
+              <b>Uobičajeni ritam (zeleni okvir i stubići na grafiku):</b> medijana PM2.5 po satu u danu (lokalno vrijeme),
               iz mjerenja stanice, preračunata u evropski indeks. Najbolji i najgori sati su 3 uzastopna sata sa
               najnižom i najvišom medijanom (traže se u svih 24 sata, i noću); „nema velike razlike" znači da se najbolji
               i najgori sat razlikuju za manje od 10 bodova indeksa. To je uobičajen dan, ne prognoza za danas.{' '}
@@ -215,19 +229,15 @@ export function PanelVazduh({ podaci }) {
         )}
       </div>
 
-      {grafikStanice ? (
+      {satiGrafika.length > 0 && (
         <section className="md-kolona grafik-blok md-grafik">
           <h3>
-            {ritam ? `Danas i uobičajen dan ${sezona}` : 'Danas, mjerenja stanice'} · evropski indeks iz PM2.5 (lokalno vrijeme)
+            {grafikRitma ? `Uobičajen dan ${ritam.kada} (mjerenja stanice)`
+              : st ? 'Indeks po satu po modelu (procjena), danas' : 'Indeks po satu, danas'} (lokalno vrijeme)
           </h3>
-          <GrafikRitma key={grad.naziv} ritam={vazduh.ritam} mjerenja={mjerenjaDanas} sadaSat={sadaSat} kada={sezona} zona={zona} />
-          <LegendaRitma imaRitam={Boolean(vazduh.ritam)} kada={sezona} />
-          {mjerenjaDanas.length === 0 && <p className="sporedno mali-tekst">Danas još nema mjerenja stanice.</p>}
-        </section>
-      ) : sati.length > 0 && (
-        <section className="md-kolona grafik-blok md-grafik">
-          <h3>{st ? 'Indeks po satu po modelu (procjena), danas' : 'Indeks po satu, danas'} (lokalno vrijeme)</h3>
-          <GrafikDana sati={sati} zona={zona} jedinica="EAQI" naziv="Indeks" osaY={{ beginAtZero: true, title: { display: false } }} />
+          <GrafikDana key={grafikRitma ? `ritam-${grad.naziv}` : `model-${grad.naziv}`} sati={satiGrafika} zona={zona}
+            jedinica="EAQI" naziv={grafikRitma ? `Uobičajeno ${ritam.kada}` : 'Indeks'}
+            osaY={{ beginAtZero: true, title: { display: false } }} />
           <div className="legenda-grafika">
             {podaci.kategorije.map((k) => (
               <span key={k.kategorija}>
