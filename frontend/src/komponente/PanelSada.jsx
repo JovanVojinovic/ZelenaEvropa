@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Clock, Radio, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
-import { BOJE_AQI, POKAZATELJI_SADA } from '../tekstovi'
+import { BOJE_AQI, POKAZATELJI_SADA, tekstGlavnogZagadjivaca } from '../tekstovi'
 import GrafikSata from './GrafikSata'
 import Izvori from './Izvori'
 import { PoredjenjeSaEu, StarijiPodatak, VelikaBrojka } from './Uzivo'
@@ -172,6 +172,9 @@ function Vazduh({ podaci }) {
           </span>
         </div>
         <p className="izvor"><span className="oznaka-procjena">procjena</span>{vazduh.napomena}</p>
+        {tekstGlavnogZagadjivaca(sada.glavni_zagadjivac) && (
+          <p className="sporedno mali-tekst">{tekstGlavnogZagadjivaca(sada.glavni_zagadjivac)}</p>
+        )}
         <div className="podkartice">
           <div className="podkartica">
             <small>PM2.5</small>

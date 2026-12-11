@@ -191,6 +191,8 @@ class VazduhPoSatu(Baza):
     european_aqi: Mapped[float | None] = mapped_column(Float, nullable=True)
     pm2_5: Mapped[float | None] = mapped_column(Float, nullable=True)
     pm10: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Zagađivač koji određuje indeks (najveći podindeks): pm2_5 / pm10 / no2 / o3 / so2
+    glavni_zagadjivac: Mapped[str | None] = mapped_column(String(8), nullable=True)
 
 
 class StrujaPreuzimanje(Baza):

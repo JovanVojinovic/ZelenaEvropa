@@ -59,3 +59,33 @@ def test_jedan_sat_i_prazan_dan():
     assert (rezultat.od, rezultat.do) == (T0, T0 + timedelta(hours=1))
     assert najbolji_vazduh([]) is None
     assert najbolji_vazduh(sati(None, None)) is None
+
+
+# ---------- Koji zagađivač određuje indeks (E20) ----------
+
+def test_glavni_zagadjivac_je_najveci_podindeks():
+    from app.servisi.vazduh import glavni_zagadjivac
+    # Pariz 11. 12. 2026. u 12 h (CAMS): indeks 51 određuje NO₂, ne PM2.5
+    assert glavni_zagadjivac({"pm2_5": 24, "pm10": 15, "no2": 51, "o3": 5, "so2": 3}) == "no2"
+    assert glavni_zagadjivac({"pm2_5": 40, "pm10": 22, "no2": 10, "o3": None, "so2": 1}) == "pm2_5"
+    # jednaki podindeksi: prednost po redu (PM2.5 prije NO₂)
+    assert glavni_zagadjivac({"pm2_5": 30, "no2": 30}) == "pm2_5"
+    assert glavni_zagadjivac({"pm2_5": None, "no2": None}) is None
+
+
+def test_open_meteo_odgovor_sa_podindeksima():
+    from app.preuzimanje.openmeteo import parsiraj_odgovor
+    podaci = {"hourly": {
+        "time": ["2026-12-11T12:00", "2026-12-11T13:00"],
+        "european_aqi": [51, None], "pm2_5": [6.9, None], "pm10": [9.0, None],
+        "european_aqi_pm2_5": [24, None], "european_aqi_pm10": [15, None],
+        "european_aqi_nitrogen_dioxide": [51, None], "european_aqi_ozone": [5, None],
+        "european_aqi_sulphur_dioxide": [3, None],
+    }}
+    sati = parsiraj_odgovor(podaci)
+    assert sati[0].glavni_zagadjivac == "no2"
+    assert sati[1].glavni_zagadjivac is None  # bez indeksa nema ni glavnog zagađivača
+    # odgovor bez podindeksa (stari format): radi, glavni zagađivač nepoznat
+    bez = parsiraj_odgovor({"hourly": {"time": ["2026-12-11T12:00"], "european_aqi": [30], "pm2_5": [10.0],
+                                       "pm10": [12.0]}})
+    assert bez[0].european_aqi == 30 and bez[0].glavni_zagadjivac is None

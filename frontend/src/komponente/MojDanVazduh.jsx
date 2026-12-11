@@ -2,7 +2,7 @@
 // Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh do kraja dana; desno grafik po satu.
 import { Sun, Users } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana } from '../formati'
-import { BOJE_AQI } from '../tekstovi'
+import { BOJE_AQI, tekstGlavnogZagadjivaca } from '../tekstovi'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
 import { VelikaBrojka } from './Uzivo'
@@ -63,6 +63,9 @@ export function PanelVazduh({ podaci }) {
           </div>
         </div>
         <p className="izvor"><span className="oznaka-procjena">procjena</span>modela (CAMS, ~11 km), ne mjerenje stanice</p>
+        {tekstGlavnogZagadjivaca(sada.glavni_zagadjivac) && (
+          <p className="sporedno mali-tekst">{tekstGlavnogZagadjivaca(sada.glavni_zagadjivac)}</p>
+        )}
         <div className="podkartice">
           <div className="podkartica">
             <small>Sitne čestice PM2.5</small>
@@ -78,7 +81,8 @@ export function PanelVazduh({ podaci }) {
         <KakoRacunamo>
           <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
           <p>
-            <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh do kraja dana" je najduži niz
+            <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu. Indeks je najveći od
+            podindeksa pet zagađivača (PM2.5, PM10, NO₂, ozon, SO₂), pa ga ponekad određuje gas, a ne čestice; „najbolji vazduh do kraja dana" je najduži niz
             uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
           </p>
           <p>

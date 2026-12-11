@@ -232,6 +232,8 @@ class VazduhSataOdgovor(BaseModel):
     pm10: float | None = Field(description="µg/m³")
     kategorija: int | None
     naziv_kategorije: str | None
+    glavni_zagadjivac: str | None = Field(None, description="Zagađivač koji određuje indeks (najveći podindeks): "
+                                                            "pm2_5 / pm10 / no2 / o3 / so2; prazno za stare podatke")
 
 
 # ---------- Režim „Sada" na mapi ----------

@@ -73,11 +73,13 @@ class SatVazduha:
     european_aqi: float | None
     pm2_5: float | None
     pm10: float | None
+    glavni_zagadjivac: str | None = None
 
 
 def vazduh_grada(sesija: Session, iso3: str, grad: str, od: datetime, do: datetime) -> list[SatVazduha]:
-    return [SatVazduha(utc(t), aqi, pm25, pm10) for t, aqi, pm25, pm10 in sesija.execute(
-        select(VazduhPoSatu.vrijeme, VazduhPoSatu.european_aqi, VazduhPoSatu.pm2_5, VazduhPoSatu.pm10)
+    return [SatVazduha(utc(t), aqi, pm25, pm10, glavni) for t, aqi, pm25, pm10, glavni in sesija.execute(
+        select(VazduhPoSatu.vrijeme, VazduhPoSatu.european_aqi, VazduhPoSatu.pm2_5, VazduhPoSatu.pm10,
+               VazduhPoSatu.glavni_zagadjivac)
         .where(VazduhPoSatu.iso3 == iso3, VazduhPoSatu.grad == grad,
                VazduhPoSatu.vrijeme >= od, VazduhPoSatu.vrijeme < do)
         .order_by(VazduhPoSatu.vrijeme)
@@ -86,9 +88,11 @@ def vazduh_grada(sesija: Session, iso3: str, grad: str, od: datetime, do: dateti
 
 def vazduh_u_satu(sesija: Session, sat: datetime) -> dict[tuple[str, str], SatVazduha]:
     """Vazduh svih gradova za jedan sat: (iso3, grad) -> vrijednosti."""
-    return {(i, g): SatVazduha(utc(t), aqi, pm25, pm10) for i, g, t, aqi, pm25, pm10 in sesija.execute(
+    return {(i, g): SatVazduha(utc(t), aqi, pm25, pm10, glavni)
+            for i, g, t, aqi, pm25, pm10, glavni in sesija.execute(
         select(VazduhPoSatu.iso3, VazduhPoSatu.grad, VazduhPoSatu.vrijeme, VazduhPoSatu.european_aqi,
-               VazduhPoSatu.pm2_5, VazduhPoSatu.pm10).where(VazduhPoSatu.vrijeme == sat)
+               VazduhPoSatu.pm2_5, VazduhPoSatu.pm10, VazduhPoSatu.glavni_zagadjivac)
+        .where(VazduhPoSatu.vrijeme == sat)
     )}
 
 

@@ -26,6 +26,17 @@ class NajboljiVazduh:
     najnizi_aqi: float
 
 
+# Evropski indeks (EEA) je najveći od podindeksa pojedinih zagađivača; taj zagađivač „određuje" indeks.
+# Redosljed je i prednost kad su dva podindeksa jednaka.
+ZAGADJIVACI = ("pm2_5", "pm10", "no2", "o3", "so2")
+
+
+def glavni_zagadjivac(podindeksi: dict[str, float | None]) -> str | None:
+    """Zagađivač sa najvećim podindeksom (npr. Pariz: PM2.5 24, NO₂ 51 -> „no2"), ili None bez podataka."""
+    poznati = [(v, -i, z) for i, z in enumerate(ZAGADJIVACI) if (v := podindeksi.get(z)) is not None]
+    return max(poznati)[2] if poznati else None
+
+
 def kategorija_za(aqi: float | None, kategorije: list[Kategorija]) -> Kategorija | None:
     """Kategorija u koju indeks spada: od ≤ aqi < do (granica pripada višoj kategoriji, npr. 20 = prihvatljiv)."""
     if aqi is None:

@@ -3,7 +3,7 @@
 import {
   formatirajBroj, formatirajProcenat, godinaTxt, jeUdio, tekstPremaEuUdio, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu, odDrzava,
 } from './formati.js'
-import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
+import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA, tekstGlavnogZagadjivaca } from './tekstovi.js'
 
 // Države bez podatka: boja null (šrafura i isprekidana ivica), tooltip sa našim nazivom i kartica za telefon
 function bezPodatka(nazivi) {
@@ -132,8 +132,10 @@ export function bojenjeVazduha(podaci, nazivi = {}) {
   const tacke = podaci.tacke.map((t) => {
     const v = t.vazduh
     const ima = v && v.european_aqi !== null
+    const glavni = ima ? tekstGlavnogZagadjivaca(v.glavni_zagadjivac) : null
     const opis = ima
       ? `${v.naziv_kategorije} (indeks ${formatirajBroj(Math.round(v.european_aqi))})<br>PM2.5: ${formatirajBroj(v.pm2_5, 'µg/m³')}`
+        + (glavni ? `<br>${glavni}` : '')
       : 'nema podatka'
     const tooltip = `<strong>${t.drzava}</strong> · ${t.grad}<br>${opis}`
     drzave[t.iso3] = {

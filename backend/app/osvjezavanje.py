@@ -401,7 +401,7 @@ def osvjezi_vazduh() -> str:
                     (VazduhPoSatu.iso3 == g.iso3, VazduhPoSatu.grad == g.naziv,
                      VazduhPoSatu.vrijeme >= sati[0].vrijeme, VazduhPoSatu.vrijeme <= sati[-1].vrijeme),
                     [dict(iso3=g.iso3, grad=g.naziv, vrijeme=h.vrijeme, european_aqi=h.european_aqi,
-                          pm2_5=h.pm2_5, pm10=h.pm10) for h in sati],
+                          pm2_5=h.pm2_5, pm10=h.pm10, glavni_zagadjivac=h.glavni_zagadjivac) for h in sati],
                 )
             _obrisi_stare(s, VazduhPoSatu)
             s.commit()

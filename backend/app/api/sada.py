@@ -138,7 +138,8 @@ def vazduh_odgovor(s: SatVazduha | None, kategorije) -> VazduhSataOdgovor | None
         return None
     k = kategorija_za(s.european_aqi, kategorije)
     return VazduhSataOdgovor(vrijeme=s.vrijeme, european_aqi=s.european_aqi, pm2_5=s.pm2_5, pm10=s.pm10,
-                             kategorija=k.broj if k else None, naziv_kategorije=k.naziv if k else None)
+                             kategorija=k.broj if k else None, naziv_kategorije=k.naziv if k else None,
+                             glavni_zagadjivac=s.glavni_zagadjivac)
 
 
 def mjera_odgovor(sat, m: Mjera) -> MjeraStrujeOdgovor:

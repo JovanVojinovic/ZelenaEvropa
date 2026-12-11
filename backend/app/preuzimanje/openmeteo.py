@@ -15,10 +15,17 @@ from datetime import datetime, timezone
 
 import requests
 
+from app.servisi.vazduh import glavni_zagadjivac
+
 log = logging.getLogger(__name__)
 
 API_ADRESA = "https://air-quality-api.open-meteo.com/v1/air-quality"
-PROMJENLJIVE = ("european_aqi", "pm2_5", "pm10")
+# Podindeksi evropskog indeksa po zagađivaču (ukupni indeks = najveći od njih): koji zagađivač određuje indeks
+PODINDEKSI = {
+    "pm2_5": "european_aqi_pm2_5", "pm10": "european_aqi_pm10", "no2": "european_aqi_nitrogen_dioxide",
+    "o3": "european_aqi_ozone", "so2": "european_aqi_sulphur_dioxide",
+}
+PROMJENLJIVE = ("european_aqi", "pm2_5", "pm10", *PODINDEKSI.values())
 NAJVISE_GRADOVA_PO_POZIVU = 50  # kraća adresa (URL) i manji odgovor; svi gradovi staju u 2 poziva
 BROJ_POKUSAJA = 3
 
@@ -33,6 +40,7 @@ class SatVazduha:
     european_aqi: float | None
     pm2_5: float | None
     pm10: float | None
+    glavni_zagadjivac: str | None = None  # pm2_5 / pm10 / no2 / o3 / so2 (najveći podindeks)
 
 
 def _vrijeme(tekst: str) -> datetime:
@@ -45,11 +53,15 @@ def parsiraj_odgovor(podaci: dict) -> list[SatVazduha]:
     satno = podaci["hourly"]
     sati = []
     for i, t in enumerate(satno["time"]):
+        aqi = satno["european_aqi"][i]
+        # stariji odgovor (ili test) bez podindeksa: glavni zagađivač ostaje nepoznat
+        podindeksi = {z: (satno.get(kljuc) or [None] * (i + 1))[i] for z, kljuc in PODINDEKSI.items()}
         sati.append(SatVazduha(
             vrijeme=_vrijeme(t),
-            european_aqi=satno["european_aqi"][i],
+            european_aqi=aqi,
             pm2_5=satno["pm2_5"][i],
             pm10=satno["pm10"][i],
+            glavni_zagadjivac=glavni_zagadjivac(podindeksi) if aqi is not None else None,
         ))
     return sati
 

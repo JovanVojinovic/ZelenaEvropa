@@ -127,3 +127,18 @@ export const POKAZATELJI_SADA = [
 export const BOJE_AQI = {
   1: '--aqi-1', 2: '--aqi-2', 3: '--aqi-3', 4: '--aqi-4', 5: '--aqi-5', 6: '--aqi-6',
 }
+
+// Zagađivač koji određuje evropski indeks vazduha (najveći podindeks, backend `glavni_zagadjivac`)
+export const NAZIVI_ZAGADJIVACA = {
+  pm2_5: 'sitne čestice PM2.5',
+  pm10: 'čestice PM10',
+  no2: 'azot-dioksid (NO₂)',
+  o3: 'ozon (O₃)',
+  so2: 'sumpor-dioksid (SO₂)',
+}
+
+// Rečenica samo kad indeks NE određuje PM2.5 (npr. Pariz: indeks 51, PM2.5 nizak, a NO₂ visok); inače null
+export function tekstGlavnogZagadjivaca(kod) {
+  if (!kod || kod === 'pm2_5' || !NAZIVI_ZAGADJIVACA[kod]) return null
+  return `Indeks sada određuje ${NAZIVI_ZAGADJIVACA[kod]}, ne PM2.5.`
+}
