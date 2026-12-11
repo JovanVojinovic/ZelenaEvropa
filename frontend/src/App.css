@@ -1768,6 +1768,10 @@
 .panel .grafik.grafik-mali {
   height: 150px;
 }
+/* Trend (kartica „Trend" u panelu): viši grafik, da se vide i linije država za poređenje i legenda */
+.panel .grafik.grafik-trenda {
+  height: 270px;
+}
 .panel .istaknuto {
   padding: 12px 14px;
   border-radius: 12px;

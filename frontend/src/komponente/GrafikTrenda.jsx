@@ -24,7 +24,7 @@ export default function GrafikTrenda({ pokazatelj, serije, prosjekEu }) {
 
   if (godine.length === 0) return <p className="sporedno">Nema podataka za ovaj pokazatelj.</p>
   return (
-    <div className="grafik" data-tema={tema}>
+    <div className="grafik grafik-trenda" data-tema={tema}>
       <Line data={{ labels: godine, datasets: skupovi }} options={opcijeGrafika({ jedinica: pokazatelj.jedinica })} />
     </div>
   )
