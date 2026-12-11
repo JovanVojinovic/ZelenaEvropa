@@ -1,4 +1,4 @@
-// Prikaz vijesti: naslov, izvor, datum, kratak opis iz RSS-a, jezik, link ka originalu i slika za pregled
+// Prikaz vijesti: naslov, izvor, datum, kratak opis iz RSS-a, link ka originalu i slika za pregled
 // linka koju objavljuje izvor (učitava se direktno sa sajta izvora, ne kopira se; uz nju „Foto: izvor").
 // Bez punog teksta: cijela vijest je na sajtu izvora.
 import { useEffect, useState } from 'react'
@@ -7,24 +7,10 @@ import { ArrowRight, ExternalLink, Newspaper } from 'lucide-react'
 import { preuzmi } from '../api'
 import { brojNovihVijesti, datumVijesti, LOKAL } from '../lib/vijesti'
 
-const JEZICI = {
-  en: { kratko: 'EN', naziv: 'na engleskom' },
-  sr: { kratko: 'SR', naziv: 'na srpskom' },
-  cnr: { kratko: 'CG', naziv: 'na crnogorskom' },
-}
+// Jezik vijesti se ne prikazuje; u bazi služi samo u pozadini (npr. izbor srpske verzije iste BGEN vijesti).
 
 function punoVrijeme(iso) {
   return new Date(iso).toLocaleString(LOKAL, { dateStyle: 'long', timeStyle: 'short' })
-}
-
-export function OznakaJezika({ jezik }) {
-  const j = JEZICI[jezik] ?? { kratko: jezik.toUpperCase(), naziv: jezik }
-  return (
-    <span className="oznaka oznaka-jezik" title={`Vijest je ${j.naziv}`}>
-      <span aria-hidden="true">{j.kratko}</span>
-      <span className="vidljivo-samo-citacu">Jezik: {j.naziv}</span>
-    </span>
-  )
 }
 
 function LinkVijesti({ vijest, children, className }) {
@@ -72,7 +58,6 @@ export function KarticaVijesti({ vijest, nazivi }) {
       </h3>
       {vijest.opis && <p className="vijest-opis">{vijest.opis}</p>}
       <div className="vijest-dno">
-        <OznakaJezika jezik={vijest.jezik} />
         <LinkVijesti vijest={vijest} className="vijest-link">
           Pročitaj na sajtu izvora <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
           <span className="vidljivo-samo-citacu"> (otvara se u novoj kartici)</span>
@@ -82,14 +67,13 @@ export function KarticaVijesti({ vijest, nazivi }) {
   )
 }
 
-// Kratak red (panel države): naslov sa linkom, izvor, datum i jezik
+// Kratak red (panel države): naslov sa linkom, izvor i datum
 export function RedVijesti({ vijest }) {
   return (
     <li className="red-vijesti-panel">
       <LinkVijesti vijest={vijest}>{vijest.naslov}</LinkVijesti>
       <span className="red-vijesti-meta">
         {vijest.izvor} · <time dateTime={vijest.objavljeno} title={punoVrijeme(vijest.objavljeno)}>{datumVijesti(vijest.objavljeno)}</time>
-        {' · '}<OznakaJezika jezik={vijest.jezik} />
       </span>
     </li>
   )

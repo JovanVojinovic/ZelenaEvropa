@@ -2726,7 +2726,7 @@ select {
   margin-top: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   padding-top: 4px;
 }
@@ -2741,11 +2741,6 @@ select {
 }
 .vijest-link:hover {
   text-decoration: underline;
-}
-.oznaka-jezik {
-  padding: 2px 8px;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
 }
 .vijesti-prazno {
   display: flex;
