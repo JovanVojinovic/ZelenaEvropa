@@ -3,7 +3,7 @@
 import {
   formatirajBroj, formatirajProcenat, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu,
 } from './formati.js'
-import { BOJE_AQI, NAPOMENA_KASNJENJA_KRATKO, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
+import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
 
 // Države bez podatka: boja null (šrafura i isprekidana ivica), tooltip sa našim nazivom i kartica za telefon
 function bezPodatka(nazivi) {
@@ -105,7 +105,7 @@ export function bojenjeSada(podaci, nazivi = {}) {
       : ''
     const kada = v.stariji_podatak
       ? `<br>stariji podatak, posljednji potpuni sat: ${kadaJe(v.vrijeme, v.vremenska_zona)}`
-        + `<br><span class="tooltip-sporedno">${NAPOMENA_KASNJENJA_KRATKO}</span>`
+        + (v.napomena_starijeg_podatka ? `<br><span class="tooltip-sporedno">${v.napomena_starijeg_podatka}</span>` : '')
       : `<br>${nazivDana(v.vrijeme, v.vremenska_zona)} ${intervalSata(v.vrijeme, v.vremenska_zona)} (lokalno)`
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',

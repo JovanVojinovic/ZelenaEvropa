@@ -10,14 +10,14 @@ from sqlalchemy.orm import Session
 from app.api.drzave import nadji_drzavu
 from app.api.sada import (
     IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, mjere_za_poredjenje,
-    napomena_struje, preuzeto_drzave, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
+    napomena_starijeg, napomena_struje, preuzeto_drzave, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
     DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MojDanOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
     SavjetOdgovor, StrujaMogDanaOdgovor, UredjajOdgovor, VazduhMogDanaOdgovor,
 )
 from app.citanje_zivih import (
-    NAPOMENA_STARIJEG_PODATKA, STARIJI_PODATAK_POSLE_SATI, prognoza_drzave, stariji_podatak, sati_proizvodnje, u_kategorije,
+    STARIJI_PODATAK_POSLE_SATI, prognoza_drzave, stariji_podatak, sati_proizvodnje, u_kategorije,
     ucitaj_faktore, ucitaj_kategorije, vazduh_grada,
 )
 from app.db import daj_sesiju
@@ -193,7 +193,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         ima_podatke=bool(serija), ima_prognozu=ima_vs_prognozu, ima_prognozu_za_sjutra=ima_sjutra,
         napomena_sjutra=NAPOMENA_SJUTRA if serija and not ima_sjutra else None,
         sada=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
-        stariji_podatak=d_stariji, napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA if d_stariji else None,
+        stariji_podatak=d_stariji, napomena_starijeg_podatka=napomena_starijeg(d) if d_stariji else None,
         preuzeto=preuzeto_drzave(sesija, d.iso3),
         intenzitet_sada=zaokruzi(intenzitet_sada), intenzitet_sada_je_procjena=je_procjena,
         prosjek_eu=eu,

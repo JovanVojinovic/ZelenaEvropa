@@ -96,4 +96,3 @@ export const POKAZATELJI_SADA = [
 export const BOJE_AQI = {
   1: '--aqi-1', 2: '--aqi-2', 3: '--aqi-3', 4: '--aqi-4', 5: '--aqi-5', 6: '--aqi-6',
 }
-export const NAPOMENA_KASNJENJA_KRATKO = 'ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem.'

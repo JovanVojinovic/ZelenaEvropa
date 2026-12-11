@@ -22,7 +22,8 @@ CLANICE = ['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'EST', 'FIN', 'GRC', 'HUN',
            'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN']
 SAT = pocetak_sata(sada_utc())
 PREUZETO_FRA = SAT - timedelta(minutes=10)
-POSLJEDNJI = {**{iso3: 3 for iso3 in CLANICE}, "DEU": 2, "FRA": 5, "MNE": 26}  # prije koliko sati
+POSLJEDNJI = {**{iso3: 3 for iso3 in CLANICE}, "DEU": 2, "FRA": 5, "MNE": 26,
+              "GBR": 8, "DNK": 8}  # prije koliko sati (GBR: NESO, DNK: Energinet)
 
 
 def redovi(iso3, prije):
@@ -122,3 +123,16 @@ def test_moj_dan_stariji_podatak_i_prosjek_eu(klijent):
     assert not s["stariji_podatak"]
     # „sada" je izmjereni sat (prije 3 h), pa je i prosjek EU iz tog sata
     assert s["sada"]["vrijeme"] == iso(3) and s["prosjek_eu"]["vrijeme"] == iso(3) and s["prosjek_eu"]["isti_sat"]
+
+
+
+def test_napomena_starijeg_podatka_navodi_stvarni_izvor(klijent):
+    v = {x["iso3"]: x for x in klijent.get("/api/sada/mapa?pokazatelj=oie").json()["vrijednosti"]}
+    assert "ENTSO-E" in v["MNE"]["napomena_starijeg_podatka"]
+    assert "NESO" in v["GBR"]["napomena_starijeg_podatka"] and "ENTSO-E" not in v["GBR"]["napomena_starijeg_podatka"]
+    assert "Energinet" in v["DNK"]["napomena_starijeg_podatka"] and "ENTSO-E" not in v["DNK"]["napomena_starijeg_podatka"]
+    assert v["AUT"]["napomena_starijeg_podatka"] is None  # nije stariji podatak
+    gbr = klijent.get("/api/sada/drzava/GBR").json()["struja"]
+    assert "NESO" in gbr["napomena_starijeg_podatka"] and "ENTSO-E" not in gbr["napomena_starijeg_podatka"]
+    dnk = klijent.get("/api/moj-dan?drzava=DNK").json()["struja"]
+    assert "Energinet" in dnk["napomena_starijeg_podatka"]

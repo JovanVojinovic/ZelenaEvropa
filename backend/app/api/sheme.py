@@ -242,6 +242,8 @@ class VrijednostSadaOdgovor(BaseModel):
     stariji_podatak: bool = Field(description="Posljednji potpuni sat se završio prije više od 3 sata: izvor za državu "
                                               "objavljuje sa zakašnjenjem")
     napomena: str | None = Field(None, description="Npr. „Velika Britanija, bez Sjeverne Irske.\" (izvor NESO)")
+    napomena_starijeg_podatka: str | None = Field(None, description="Kad je podatak stariji: napomena sa stvarnim "
+                                                                    "izvorom države (ENTSO-E, NESO ili Energinet)")
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(None, description="Prosjek EU iz istog sata kao vrijednost države "
                                                                      "(ili najbližeg raspoloživog), za poređenje")
 
@@ -266,7 +268,6 @@ class SadaMapaOdgovor(BaseModel):
     tacke: list[TackaVazduhaOdgovor] = Field(description="Vazduh: tačka na glavnom gradu svake države")
     kategorije: list[KategorijaVazduhaOdgovor]
     granica_starijeg_podatka_h: int = Field(description="Posle koliko sati (od kraja posljednjeg sata) je podatak stariji")
-    napomena_starijeg_podatka: str
     napomena: str
     azurirano: AzuriranoOdgovor
 

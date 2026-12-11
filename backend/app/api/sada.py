@@ -18,8 +18,8 @@ from app.api.sheme import (
     StrujaDrzaveOdgovor, TackaVazduhaOdgovor, VazduhDrzaveOdgovor, VazduhSataOdgovor, VrijednostSadaOdgovor,
 )
 from app.citanje_zivih import (
-    NAPOMENA_STARIJEG_PODATKA, STARIJI_PODATAK_POSLE_SATI, SatVazduha, mjere_svih, stariji_od_dana, stariji_podatak, nazivi_izvora, sati_proizvodnje,
-    u_kategorije, ucitaj_faktore, ucitaj_kategorije, vazduh_grada, vazduh_u_satu,
+    NAPOMENA_STARIJEG_PODATKA, STARIJI_PODATAK_POSLE_SATI, SatVazduha, mjere_svih, nazivi_izvora, sati_proizvodnje,
+    stariji_od_dana, stariji_podatak, u_kategorije, ucitaj_faktore, ucitaj_kategorije, vazduh_grada, vazduh_u_satu,
 )
 from app.db import daj_sesiju
 from app.modeli import Drzava, Grad, StrujaPreuzimanje
@@ -60,6 +60,19 @@ NEMA_TRENUTNO_PO_IZVORU = {
 IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
 NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
                     "može biti potcijenjeno.")
+
+
+# Napomena uz stariji podatak, po izvoru (ENTSO-E za Balkan objavljuje kasnije; NESO i Energinet obično objavljuju
+# odmah, pa stariji podatak kod njih znači privremeni prekid ili da novije još nismo preuzeli)
+NAPOMENA_STARIJEG_PO_IZVORU = {
+    NESO: "Novije podatke za Veliku Britaniju NESO još nije objavio ili ih još nismo preuzeli.",
+    ENERGINET: "Novije podatke za Dansku Energinet još nije objavio ili ih još nismo preuzeli.",
+}
+
+
+def napomena_starijeg(d: Drzava) -> str:
+    """Napomena za stariji podatak sa stvarnim izvorom države (ENTSO-E, NESO ili Energinet)."""
+    return NAPOMENA_STARIJEG_PO_IZVORU.get(d.izvor_struje, NAPOMENA_STARIJEG_PODATKA)
 
 
 def izvor_struje(d: Drzava) -> str:
@@ -200,8 +213,10 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
                 continue
             sat = max(serija)
             m = serija[sat]
+            stariji = stariji_podatak(sat)
             vrijednosti.append(VrijednostSadaOdgovor(
-                iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], stariji_podatak=stariji_podatak(sat),
+                iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], stariji_podatak=stariji,
+                napomena_starijeg_podatka=napomena_starijeg(po_iso3[iso3]) if stariji else None,
                 napomena=neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None,
                 prosjek_eu=prosjek_eu_odgovor(po_satu, sat),
                 vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
@@ -210,7 +225,7 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
     return SadaMapaOdgovor(
         pokazatelj=POKAZATELJI_SADA[pokazatelj], vrijednosti=vrijednosti, prosjek_eu=prosjek,
         bez_podatka=sorted(bez_podatka), razlozi_bez_podatka=sorted(razlozi, key=lambda r: r.naziv), tacke=tacke, kategorije=kategorije_odgovor(savjeti),
-        granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI, napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA,
+        granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI,
         napomena=NAPOMENA_VAZDUHA if pokazatelj == PokazateljSada.vazduh else NAPOMENA_STRUJE,
         azurirano=azurirano(sesija),
     )
@@ -255,7 +270,7 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         posljednji_sat=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
         stariji_podatak=stariji_podatak(posljednji) and bool(serija),
         stariji_od_dana=stariji_od_dana(posljednji),
-        napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA if serija and stariji_podatak(posljednji) else None,
+        napomena_starijeg_podatka=napomena_starijeg(drzava) if serija and stariji_podatak(posljednji) else None,
         po_izvorima=po_izvorima,
         serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
         prosjek_eu=prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, posljednji)), posljednji)

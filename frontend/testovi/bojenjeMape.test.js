@@ -96,3 +96,17 @@ test('režim „Sada": stariji podatak se tako i zove, bez riječi „kasni"', (
   assert.match(drzave.MNE.tooltip, /stariji podatak, posljednji potpuni sat: 9\. 12\. u 23:00/)
   assert.doesNotMatch(drzave.MNE.tooltip, /kasni/)
 })
+
+test('režim „Sada": napomena o starijem podatku dolazi sa backenda, sa stvarnim izvorom (npr. NESO)', () => {
+  const sada = {
+    pokazatelj: { kod: 'oie', naziv: 'OIE', jedinica: '%', vece_je_bolje: true },
+    prosjek_eu: null,
+    vrijednosti: [{ iso3: 'GBR', naziv: 'Ujedinjeno Kraljevstvo', vrijednost: 40, vrijeme: '2026-12-11T02:00:00Z',
+      vremenska_zona: 'Europe/London', stariji_podatak: true, prosjek_eu: null,
+      napomena_starijeg_podatka: 'Novije podatke za Veliku Britaniju NESO još nije objavio ili ih još nismo preuzeli.' }],
+    razlozi_bez_podatka: [],
+  }
+  const { drzave } = bojenjeSada(sada, { GBR: 'Ujedinjeno Kraljevstvo' })
+  assert.match(drzave.GBR.tooltip, /NESO/)
+  assert.doesNotMatch(drzave.GBR.tooltip, /ENTSO-E/)
+})
