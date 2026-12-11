@@ -1,4 +1,4 @@
-"""Izračuni za vazduh: kategorija evropskog indeksa i „najbolji vazduh danas".
+"""Izračuni za vazduh: kategorija evropskog indeksa i „najbolji vazduh do kraja dana" (od tekućeg sata).
 
 Vrijednosti su procjena modela CAMS Europe (~11 km) preko Open-Meteo, ne mjerenje stanice.
 """

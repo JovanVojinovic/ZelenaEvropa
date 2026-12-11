@@ -66,7 +66,7 @@ export function sazetakKadUkljuciti(struja, zona) {
   return { vrijednost: '–', tekst: 'za naredne sate još nema procjene', ton: null }
 }
 
-// „Vazduh · grad": indeks, EEA kategorija i najbolji vazduh danas
+// „Vazduh · grad": indeks, EEA kategorija i najbolji vazduh do kraja dana (od tekućeg sata; raniji sati se ne gledaju)
 export function sazetakVazduha(vazduh, zona) {
   const s = vazduh?.sada
   if (!vazduh?.ima_podatke || !s || s.european_aqi === null) {
@@ -78,6 +78,6 @@ export function sazetakVazduha(vazduh, zona) {
     kategorija: s.kategorija,
     naziv: s.naziv_kategorije,
     tekst: !n ? 'za ostatak dana nema prognoze'
-      : TEKST_OBUHVATA[obuhvatNajboljeg(n, s.vrijeme, zona)] ?? `najbolji vazduh danas ${intervalSati(n.od, n.do, zona)}`,
+      : TEKST_OBUHVATA[obuhvatNajboljeg(n, s.vrijeme, zona)] ?? `najbolji vazduh do kraja dana ${intervalSati(n.od, n.do, zona)}`,
   }
 }

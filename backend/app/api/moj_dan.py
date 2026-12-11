@@ -1,4 +1,4 @@
-"""Ruta „Moj dan": struja (sada, zeleni sati, Tvoja utičnica) i vazduh (indeks, savjet, najbolji vazduh danas)
+"""Ruta „Moj dan": struja (sada, zeleni sati, Tvoja utičnica) i vazduh (indeks, savjet, najbolji vazduh do kraja dana)
 za izabranu državu i grad. Država i grad dolaze iz pregledača (nema naloga); sve se čita iz baze.
 """
 from datetime import timedelta
@@ -89,7 +89,7 @@ def sat_odgovor(p: ProcjenaSata, zeleni: set, prljavi: set, sada, izmjereno: dic
         "sastav istog sata u danu iz posljednjih 7 dana; udio vjetra i sunca je iz prognoze ENTSO-E. Procjene se množe "
         "faktorom usklađivanja: prosjek (izmjereno ÷ procijenjeno) za posljednjih do 6 potpunih izmjerenih sati, "
         "ograničen na 0,7–1,3; bez usklađivanja ako je posljednji potpuni sat stariji od 12 h. Vazduh (izabrani grad): evropski indeks i PM2.5 za tekući sat, savjet EEA za "
-        "opštu populaciju i osjetljive grupe, prognoza po satu i „najbolji vazduh danas\" (uzastopni sati sa indeksom "
+        "opštu populaciju i osjetljive grupe, prognoza po satu i „najbolji vazduh do kraja dana\" (uzastopni sati sa indeksom "
         f"najviše {TOLERANCIJA_AQI} iznad najnižeg u ostatku dana). Bez `grad` uzima se glavni grad."
     ),
 )

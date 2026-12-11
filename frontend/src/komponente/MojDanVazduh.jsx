@@ -1,5 +1,5 @@
 // „Moj dan": sadržaj kartice „Vazduh" za izabrani grad (G1: tri kolone preko cijele širine).
-// Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh danas; desno grafik po satu.
+// Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh do kraja dana; desno grafik po satu.
 import { Sun, Users } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
@@ -46,7 +46,7 @@ export function PanelVazduh({ podaci }) {
       proslo: s.vrijeme < sada.vrijeme,
       tekuci: s.vrijeme === sada.vrijeme,
       dodatno: [s.naziv_kategorije, `PM2.5: ${formatirajBroj(s.pm2_5, JEDINICA_PM)}`,
-        uNajboljem(s.vrijeme) ? 'najbolji vazduh danas' : null].filter(Boolean).join(' · '),
+        uNajboljem(s.vrijeme) ? 'najbolji vazduh do kraja dana' : null].filter(Boolean).join(' · '),
     }))
   const savjet = vazduh.savjet
   // Link ka EEA tabeli preporuka, iz teksta izvora u bazi (data/aqi_savjeti.csv)
@@ -78,7 +78,7 @@ export function PanelVazduh({ podaci }) {
         <KakoRacunamo>
           <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
           <p>
-            <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh danas" je najduži niz
+            <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu; „najbolji vazduh do kraja dana" je najduži niz
             uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
           </p>
           <p>
@@ -110,7 +110,7 @@ export function PanelVazduh({ podaci }) {
             {najbolji && obuhvat
               ? <>Vazduh je {obuhvat === 'cijeli_dan' ? 'danas ' : ''}<b className="tekst-bolje">{obuhvat === 'cijeli_dan' ? 'sličan cijeli dan' : 'sličan do kraja dana'}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
               : najbolji
-              ? <>Najbolji vazduh danas: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
+              ? <>Najbolji vazduh do kraja dana: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
               : 'Za ostatak dana nema prognoze.'}
           </span>
         </div>

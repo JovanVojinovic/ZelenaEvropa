@@ -101,13 +101,13 @@ test('„Kad uključiti": period koji dolazi, period u toku i prošli period', (
   assert.equal(sazetakKadUkljuciti({ ima_podatke: false }, ZONA).vrijednost, null)
 })
 
-test('„Vazduh": indeks, kategorija i najbolji vazduh danas', () => {
+test('„Vazduh": indeks, kategorija i najbolji vazduh do kraja dana', () => {
   const v = sazetakVazduha({
     ima_podatke: true,
     sada: { european_aqi: 55.6, kategorija: 3, naziv_kategorije: 'Umjeren' },
     najbolji_danas: { od: sat(10, 11), do: sat(10, 16) },
   }, ZONA)
-  assert.deepEqual(v, { vrijednost: 56, kategorija: 3, naziv: 'Umjeren', tekst: 'najbolji vazduh danas 11–16 h' })
+  assert.deepEqual(v, { vrijednost: 56, kategorija: 3, naziv: 'Umjeren', tekst: 'najbolji vazduh do kraja dana 11–16 h' })
   assert.equal(sazetakVazduha({ ima_podatke: false }, ZONA).tekst, 'nema podatka')
 })
 
@@ -123,7 +123,7 @@ test('„Vazduh": najbolji period preko cijelog (ostatka) dana → „sličan ci
   // od tekućeg sata (15 h) do ponoći: sličan do kraja dana
   assert.equal(v(sat(10, 15), sat(10, 15), sat(11, 0)), 'sličan do kraja dana')
   // pravi periodi u toku dana ostaju sa satima
-  assert.equal(v(sat(10, 9), sat(10, 15), sat(11, 0)), 'najbolji vazduh danas 15–24 h')
-  assert.equal(v(sat(10, 0), sat(10, 0), sat(10, 9)), 'najbolji vazduh danas 00–09 h')
+  assert.equal(v(sat(10, 9), sat(10, 15), sat(11, 0)), 'najbolji vazduh do kraja dana 15–24 h')
+  assert.equal(v(sat(10, 0), sat(10, 0), sat(10, 9)), 'najbolji vazduh do kraja dana 00–09 h')
   assert.equal(obuhvatNajboljeg(null, sat(10, 0), ZONA), null)
 })
