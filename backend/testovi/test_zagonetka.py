@@ -5,9 +5,10 @@ import pytest
 
 from app.servisi.poredjenje import ocjena_prema_eu
 from app.servisi.zagonetka import (
-    BROJ_TRAGOVA, EU, POCETAK, POREDI, PRAG_PANELA, RANG, SUSJED, UZIVO_IZVORI, UZIVO_MAPA, _uslovi_uzivo,
+    BROJ_TRAGOVA, EU, KRATKO_GRUPA, KRATKO_PRAGA, KRATKO_TREND, NAJVISE_KRATKO, NAZIVI_STATUSA_PUTA, POCETAK, POREDI,
+    PRAG_PANELA, PUT, RANG, SLOVO, STATUS, SUSJED, TREND, UZIVO_IZVORI, UZIVO_MAPA, UZOR, VREMEPLOV, _uslovi_uzivo,
     brojevi_kandidata, broj_zagonetke, dan_zagonetke, drzava_dana, drzava_vjezbe, ispravan_plan, naziv_smjera,
-    plan_igre, smjer_stepeni, trag_susjed, tragovi_godisnji, tragovi_uzivo, udaljenost_km,
+    plan_igre, smjer_stepeni, trag_slovo, trag_susjed, tragovi_godisnji, tragovi_uzivo, udaljenost_km,
 )
 from testovi.zagonetka_probni_podaci import napravi_cinjenice
 
@@ -351,3 +352,27 @@ def test_trag_o_odsustvu_samo_kad_nijedan_o_prisustvu_ne_ide(c):
             assert izabran[0].startswith("izvori:bez:")
         provjereno += 1
     assert provjereno
+
+
+def test_svaki_trag_ima_kratku_verziju_do_32_znaka(c):
+    """Kartica na mapi prikazuje svaki trag u jednom redu: `kratko` postoji za svaku vrstu i nije duže od 32
+    znaka, i kad je imenovana država bilo koja država sa mape (najduži nazivi se skraćuju: UK, BiH …)."""
+    vrste = set()
+    sve = list(c.drzave)
+    for t in c.drzave:
+        sa_mape, iz_izvora = tragovi_uzivo(c, t, sve)
+        tragovi = tragovi_godisnji(c, t, sve) + sa_mape + iz_izvora + [trag_susjed(c, t, c.sve), trag_slovo(c, t)]
+        for tr in tragovi:
+            vrste.add(tr.vrsta)
+            assert tr.kratko and tr.kratko == tr.kratko.strip(), tr.kljuc
+            assert len(tr.kratko) <= NAJVISE_KRATKO, (tr.kljuc, tr.kratko, len(tr.kratko))
+    assert vrste == {EU, RANG, POREDI, VREMEPLOV, PUT, STATUS, TREND, UZOR, UZIVO_MAPA, UZIVO_IZVORI, SUSJED, SLOVO}
+    # najduže moguće varijante (svi pragovi, grupe izvora i statusi Puta) i kad ih probni podaci ne daju
+    for g in KRATKO_GRUPA:
+        assert len(f"Najviše struje iz {KRATKO_GRUPA[g]}") <= NAJVISE_KRATKO
+        for k in KRATKO_PRAGA.values():
+            assert len(f"Iz {KRATKO_GRUPA[g]} > {k} struje") <= NAJVISE_KRATKO
+    for s in NAZIVI_STATUSA_PUTA.values():
+        assert len(f"Put do 2030: {s}") <= NAJVISE_KRATKO
+    for kod, (naziv, rast, _) in KRATKO_TREND.items():
+        assert len(f"Trend: {naziv} {rast} > 33 %") <= NAJVISE_KRATKO

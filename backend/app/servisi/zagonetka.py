@@ -92,6 +92,25 @@ NAZIVI_STATUSA_PUTA = {
     "nazaduje": "nazaduje", "nema_cilja": "nema cilja",
 }
 
+# Kratka verzija traga (kartica na mapi, jedan red): oko 30 znakova, NAJVISE_KRATKO je čvrsta granica (test)
+NAJVISE_KRATKO = 32
+KRATKO_POKAZATELJ = {
+    "co2_po_stanovniku": "CO₂", "udio_oie_u_bruto_potrosnji": "OIE", "otpad_po_stanovniku": "Otpad",
+    "izlozenost_pm25": "Sitne čestice",
+}
+# Poređenje: „Više OIE nego Italija" (nominativ iza „nego", pa ne trebaju padeži naziva)
+KRATKO_POREDJENJE = {
+    "co2_po_stanovniku": ("Veći CO₂", "Manji CO₂"), "udio_oie_u_bruto_potrosnji": ("Više OIE", "Manje OIE"),
+    "otpad_po_stanovniku": ("Više otpada", "Manje otpada"), "izlozenost_pm25": ("Više PM2.5", "Manje PM2.5"),
+}
+KRATKO_TREND = {  # naziv i glagol (porastao/pao) u pravom rodu
+    "co2_po_stanovniku": ("CO₂", "porastao", "pao"), "udio_oie_u_bruto_potrosnji": ("OIE", "porastao", "pao"),
+    "otpad_po_stanovniku": ("otpad", "porastao", "pao"), "izlozenost_pm25": ("čestice", "porasle", "pale"),
+}
+KRATKO_OCJENE = {"bolje": "bolja od EU", "blizu": "blizu prosjeka EU", "losije": "lošija od EU"}
+# Dugi nazivi država u kratkim tragovima
+KRATKI_NAZIVI_DRZAVA = {"GBR": "UK", "BIH": "BiH", "MKD": "S. Makedonija"}
+
 # Grupe izvora struje (ENTSO-E šifre) za tragove iz proizvodnje po izvorima
 GRUPE_IZVORA = {
     "nuklearna": ("B14",), "vjetar": ("B18", "B19"), "hidro": ("B11", "B12"),
@@ -102,6 +121,11 @@ PRAGOVI_IZVORA = (("75", 75.0, "tri četvrtine"), ("67", 200 / 3, "dvije trećin
                   ("33", 100 / 3, "trećine"), ("25", 25.0, "četvrtine"), ("20", 20.0, "petine"),
                   ("10", 10.0, "desetine"))
 REZERVA_PRAGA = 2.0
+KRATKO_GRUPA = {  # genitiv, kratko: „Iz uglja > ½ struje"
+    "nuklearna": "nuklearnih el.", "vjetar": "vjetra", "hidro": "hidroelektrana", "ugalj": "uglja",
+    "gas": "gasa", "sunce": "sunca", "biomasa": "biomase",
+}
+KRATKO_PRAGA = {"75": "¾", "67": "⅔", "50": "½", "33": "⅓", "25": "¼", "20": "⅕", "10": "⅒"}
 NAZIVI_GRUPA = {  # u genitivu: „udio vjetra", „najviše struje iz uglja"
     "nuklearna": "nuklearnih elektrana", "vjetar": "vjetra (na kopnu i na moru)",
     "hidro": "hidroelektrana (protočnih i akumulacionih)", "ugalj": "uglja i sličnih goriva (u panelu: lignit, kameni ugalj, gas iz uglja, uljni škriljac, treset)",
@@ -267,6 +291,7 @@ class Trag:
     sirina_ranga: int | None = None
     poznata: bool = True           # referenca je poznata država (prednost pri izboru)
     link: dict = field(default_factory=dict)  # „Traži na sajtu →": rezim, pokazatelj, drzava, kartica, tabela
+    kratko: str = ""               # kratka verzija za karticu na mapi (najviše NAJVISE_KRATKO znakova)
 
 
 def formatiraj_broj(v: float, jedinica: str = "") -> str:
@@ -315,6 +340,10 @@ def _naziv(c: Cinjenice, iso3: str) -> str:
     return c.nazivi.get(iso3, iso3)
 
 
+def _kratak_naziv(c: Cinjenice, iso3: str) -> str:
+    return KRATKI_NAZIVI_DRZAVA.get(iso3, _naziv(c, iso3))
+
+
 def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: list[str]) -> list[Trag]:
     tragovi = []
     if t not in p.vrijednosti:
@@ -333,6 +362,7 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             tragovi.append(Trag(
                 kljuc=f"eu:{p.kod}:{o}", vrsta=EU, pokazatelj=p.kod, maska=maska, link=link_mape,
                 tekst=f"Na mapi „{p.kratko}\" ova država je {RECI_OCJENE[o]}.",
+                kratko=f"{KRATKO_POKAZATELJ[p.kod]}: {KRATKO_OCJENE[o]}",
                 detalj=f"{vrijednost}; prosjek EU {formatiraj_broj(eu, j)} ({p.eu[0]}.)."))
 
     # b) rang u opsegu (tabela): širi opseg (10 mjesta) za ranije tragove, uži (5) za kasnije
@@ -345,10 +375,12 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             continue
         maska = c.maska(d for d, rr in p.rangovi.items() if od <= rr <= do)
         opseg = f"među prvih {do} mjesta" if od == 1 else f"između {od}. i {do}. mjesta"
+        kratak_opseg = f"prvih {do} mjesta" if od == 1 else f"{od}.–{do}. mjesto"
         tragovi.append(Trag(
             kljuc=f"rang:{p.kod}:{od}-{do}", vrsta=RANG, pokazatelj=p.kod, maska=maska, sirina_ranga=sirina,
             link={**link_mape, "tabela": True},
             tekst=f"U tabeli „{p.kratko}\" (ispod mape: „Prikaži kao tabelu\") ova država je {opseg} (od {n}).",
+            kratko=f"{KRATKO_POKAZATELJ[p.kod]}: {kratak_opseg}",
             detalj=f"{vrijednost}; {r}. od {n} u tabeli."))
 
     # c) poređenje sa imenovanom državom
@@ -367,6 +399,7 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             referenca=ref, poznata=ref in POZNATE, maska=maska,
             link={"rezim": "godisnje", "pokazatelj": p.kod, "drzava": ref, "kartica": "pregled"},
             tekst=f"Ova država ima {vise if veca else manje} {opis} nego {_naziv(c, ref)}.",
+            kratko=f"{KRATKO_POREDJENJE[p.kod][0 if veca else 1]} nego {_kratak_naziv(c, ref)}",
             detalj=f"{vrijednost}; {_naziv(c, ref)}: {formatiraj_broj(vr, j)} ({p.vrijednosti[ref][0]}.)."))
 
     # d) Vremeplov imenovane države: tražena država je uzor ili među „ostalima"
@@ -384,6 +417,7 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             link={"rezim": "godisnje", "pokazatelj": p.kod, "drzava": ref, "kartica": "vremeplov"},
             tekst=f"Klikni na državu {_naziv(c, ref)} i otvori karticu Vremeplov (pokazatelj „{p.kratko}\"): "
                   f"ova država je jedna od navedenih.",
+            kratko=f"U Vremeplovu: {_kratak_naziv(c, ref)}",
             detalj=f"Bila je na današnjem nivou države {_naziv(c, ref)} ({formatiraj_broj(vm.vrijednost, j)}) "
                    f"{moja.godina_nivoa}. godine ({formatiraj_broj(moja.vrijednost_nivoa, j)})."))
 
@@ -399,6 +433,7 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             kljuc=f"uzor:{p.kod}:{x}", vrsta=UZOR, pokazatelj=p.kod, iz_panela=True, maska=maska,
             link={"rezim": "godisnje", "pokazatelj": p.kod, "kartica": "vremeplov"},
             tekst=f"U njenom Vremeplovu (pokazatelj „{p.kratko}\") uzor je država {_naziv(c, x)}.",
+            kratko=f"Uzor u Vremeplovu: {_kratak_naziv(c, x)}",
             detalj=f"{vrijednost}; na tom nivou je {_naziv(c, x)} bila {vm.uzor.godina_nivoa}. godine."))
     elif vm and vm.status == NAJBOLJA:
         maska = c.maska(d for d, w in p.vremeplov.items() if w.status == NAJBOLJA)
@@ -406,6 +441,7 @@ def _tragovi_pokazatelja(c: Cinjenice, t: str, p: PodaciPokazatelja, reference: 
             kljuc=f"uzor:{p.kod}:najbolja", vrsta=UZOR, pokazatelj=p.kod, iz_panela=True, maska=maska,
             link={"rezim": "godisnje", "pokazatelj": p.kod, "kartica": "vremeplov"},
             tekst=f"U njenom Vremeplovu (pokazatelj „{p.kratko}\") piše da je ispred svih ostalih država.",
+            kratko="Vremeplov: ispred svih država",
             detalj=f"{vrijednost}; najbolja od svih država po ovom pokazatelju."))
     return tragovi
 
@@ -434,6 +470,7 @@ def _trend(c: Cinjenice, t: str, p: PodaciPokazatelja) -> list[Trag]:
     naziv, rast, pad = FRAZE_TRENDA[p.kod]
     pp = p.jedinica == "%"
     pragovi = [(x, f"{x} procentnih poena") for x in PP_TRENDA] if pp else list(UDJELI_TRENDA)
+    k_naziv, k_rast, k_pad = KRATKO_TREND[p.kod]
     rezerva = REZERVA_TRENDA_PP if pp else REZERVA_TRENDA_UDIO
     for prag, opis in pragovi:
         if abs(promjena) >= prag + rezerva:
@@ -452,6 +489,8 @@ def _trend(c: Cinjenice, t: str, p: PodaciPokazatelja) -> list[Trag]:
                 link={"rezim": "godisnje", "pokazatelj": p.kod, "kartica": "trend"},
                 tekst=f"Na grafiku Trend u njenom panelu (pokazatelj „{p.kratko}\"): od {GODINA_TRENDA}. do "
                       f"posljednje godine {naziv} je {rast if raste else pad} za više od {opis}.",
+                kratko=f"Trend: {k_naziv} {k_rast if raste else k_pad} > "
+                       + (f"{prag} p.p." if pp else f"{prag * 100:.0f} %"),
                 detalj=f"{p.kratko}: {formatiraj_broj(pocetak, p.jedinica)} ({GODINA_TRENDA}.) → "
                        f"{formatiraj_broj(kraj, p.jedinica)} ({godina}.), {promjena_tekst}.")]
     return []
@@ -472,7 +511,8 @@ def tragovi_godisnji(c: Cinjenice, t: str, reference: list[str]) -> list[Trag]:
         tragovi.append(Trag(
             kljuc=f"put:{s}", vrsta=PUT, pokazatelj=PUT_DO_2030, maska=c.maska(d for d, x in c.put.items() if x == s),
             link={"rezim": "godisnje", "pokazatelj": PUT_DO_2030},
-            tekst=f"Na mapi „Put do 2030\" ova država ima status: {NAZIVI_STATUSA_PUTA[s]}.", detalj=detalj))
+            tekst=f"Na mapi „Put do 2030\" ova država ima status: {NAZIVI_STATUSA_PUTA[s]}.", detalj=detalj,
+            kratko=f"Put do 2030: {NAZIVI_STATUSA_PUTA[s]}"))
 
     # g) odnos prema EU (polje status; region i broj stanovnika se ne koriste)
     st = c.statusi.get(t)
@@ -480,21 +520,24 @@ def tragovi_godisnji(c: Cinjenice, t: str, reference: list[str]) -> list[Trag]:
     if st == "clanica_eu":
         tragovi.append(Trag(kljuc="status:clanica", vrsta=STATUS, maska=c.maska(
             d for d, x in c.statusi.items() if x == "clanica_eu"), tekst="Članica je Evropske unije.",
-            detalj="Članica EU.", link={"rezim": "godisnje"}))
+            detalj="Članica EU.", link={"rezim": "godisnje"}, kratko="Članica EU"))
     elif st:
         tragovi.append(Trag(kljuc="status:nije_clanica", vrsta=STATUS, maska=nije_clanica,
-                            tekst="Nije članica Evropske unije.", detalj="Nije članica EU.", link={"rezim": "godisnje"}))
+                            tekst="Nije članica Evropske unije.", detalj="Nije članica EU.", link={"rezim": "godisnje"},
+                            kratko="Nije članica EU"))
         if st in ("zapadni_balkan", "kandidat"):
             tragovi.append(Trag(
                 kljuc="status:kandidat", vrsta=STATUS, link={"rezim": "godisnje"},
                 maska=c.maska(d for d, x in c.statusi.items() if x in ("zapadni_balkan", "kandidat")),
                 tekst="Nije članica EU, ali je kandidat ili potencijalni kandidat za članstvo.",
-                detalj="Kandidat ili potencijalni kandidat za članstvo u EU."))
+                detalj="Kandidat ili potencijalni kandidat za članstvo u EU.",
+                kratko="Kandidat za članstvo u EU"))
         else:
             tragovi.append(Trag(
                 kljuc="status:van_eu", vrsta=STATUS, link={"rezim": "godisnje"},
                 maska=c.maska(d for d, x in c.statusi.items() if x == "van_eu"),
-                tekst="Nije članica EU niti kandidat za članstvo.", detalj="Nije članica EU niti kandidat."))
+                tekst="Nije članica EU niti kandidat za članstvo.", detalj="Nije članica EU niti kandidat.",
+                kratko="Nije u EU niti kandidat"))
     return tragovi
 
 
@@ -520,10 +563,16 @@ def _mapa(s: StrujaDrzave, mjera: str) -> float:
 
 MJERE_UZIVO = {
     "intenzitet": dict(naziv="Intenzitet struje", jedinica="g CO₂/kWh", bolje="čistiju struju",
-                       losije="prljaviju struju", najbolji="najčistijom strujom", najgori="najprljavijom strujom"),
+                       losije="prljaviju struju", najbolji="najčistijom strujom", najgori="najprljavijom strujom",
+                       k_bolje="Čistija struja", k_losije="Prljavija struja", k_top="Uživo: među 10 najčistijih",
+                       k_ref_bolje="Čistija", k_ref_losije="Prljavija",
+                       k_dno="Uživo: među 10 najprljavijih"),
     "oie": dict(naziv="OIE u struji", jedinica="%", bolje="veći udio obnovljivih izvora u struji",
                 losije="manji udio obnovljivih izvora u struji", najbolji="najvećim udjelom obnovljivih izvora u struji",
-                najgori="najmanjim udjelom obnovljivih izvora u struji"),
+                najgori="najmanjim udjelom obnovljivih izvora u struji",
+                k_bolje="Više OIE u struji", k_losije="Manje OIE u struji", k_top="Uživo: OIE među 10 najvećih",
+                k_ref_bolje="Više OIE", k_ref_losije="Manje OIE",
+                k_dno="Uživo: OIE među 10 najmanjih"),
 }
 UVOD_UZIVO = "Uživo: u svakom od posljednja 24 sata ova država je"
 
@@ -627,6 +676,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                     kljuc=f"uzivo:{mjera}:{kljuc}", vrsta=UZIVO_MAPA, uzivo=True, pokazatelj=f"sada_{mjera}",
                     maska=maska(kljuc), link={**link, "tabela": True},
                     tekst=f"{UVOD_UZIVO} bila među {NAJBOLJIH} država sa {opis} (mapa „Sada\", {m['naziv']}).",
+                    kratko=m[f"k_{kljuc}"],
                     detalj=f"{vrijednost}."))
         for o in ("bolje", "losije"):
             if moji.get(f"eu:{o}"):
@@ -635,6 +685,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                     kljuc=f"uzivo:{mjera}:eu:{o}", vrsta=UZIVO_MAPA, uzivo=True, pokazatelj=f"sada_{mjera}",
                     maska=maska(f"eu:{o}"), link=link,
                     tekst=f"{UVOD_UZIVO} imala {m[o]} od prosjeka EU (mapa „Sada\", {m['naziv']}).",
+                    kratko=f"{m[f'k_{o}']} nego EU",
                     detalj=f"{vrijednost}; prosjek EU {formatiraj_broj(eu, m['jedinica'])}."))
         for ref in reference:
             for o in ("bolje", "losije"):
@@ -644,6 +695,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                         poznata=ref in POZNATE, pokazatelj=f"sada_{mjera}", maska=maska(f"ref:{ref}:{o}"),
                         link={**link, "drzava": ref},
                         tekst=f"{UVOD_UZIVO} imala {m[o]} nego {_naziv(c, ref)} (mapa „Sada\", {m['naziv']}).",
+                        kratko=f"{m[f'k_ref_{o}']} nego {_kratak_naziv(c, ref)}",  # munja kaže da je uživo
                         detalj=f"{vrijednost}; {_naziv(c, ref)}: "
                                f"{formatiraj_broj(_mapa(u.drzave[ref], mjera), m['jedinica'])}."))
 
@@ -660,6 +712,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
         iz_izvora.append(Trag(
             kljuc=f"izvori:{kljuc}", vrsta=UZIVO_IZVORI, uzivo=True, iz_panela=True, maska=maska_izvora(kljuc),
             link=link, tekst=f"{uvod} ova država je najviše struje dobijala iz {NAZIVI_GRUPA[g]}.",
+            kratko=f"Najviše struje iz {KRATKO_GRUPA[g]}",
             detalj=f"Najveći izvor u svakom satu: {NAZIVI_GRUPA[g]}."))
     for g in GRUPE_IZVORA:
         najmanji = moji.get(f"najmanji:{g}")
@@ -673,6 +726,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                     maska=maska_izvora(kljuc), link=link,
                     tekst=f"{uvod} iz {NAZIVI_GRUPA[g]} dolazilo je više od {razlomak} proizvedene struje "
                           f"(više od {prag:.0f} %).",
+                    kratko=f"Iz {KRATKO_GRUPA[g]} > {KRATKO_PRAGA[kljuc_praga]} struje",
                     detalj=f"Najmanji udio {NAZIVI_GRUPA[g]} u posljednja 24 sata: {formatiraj_broj(najmanji, '%')}."))
                 break
         if g in ("ugalj", "nuklearna") and moji.get(f"bez:{g}"):
@@ -680,6 +734,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                 kljuc=f"izvori:bez:{g}", vrsta=UZIVO_IZVORI, uzivo=True, iz_panela=True,
                 maska=maska_izvora(f"bez:{g}"), link=link,
                 tekst=f"{uvod} u proizvodnji struje nije bilo {NAZIVI_GRUPA[g]}.",
+                kratko=f"Bez {KRATKO_GRUPA[g]} u struji",
                 detalj=f"Bez {NAZIVI_GRUPA[g]} u posljednja 24 sata."))
     return sa_mape, iz_izvora
 
@@ -693,7 +748,7 @@ def trag_susjed(c: Cinjenice, t: str, maska_prije: int) -> Trag:
     if not susjedi:
         maska = c.maska(d for d in c.drzave if not c.susjedi.get(d))
         return Trag(kljuc="susjed:nema", vrsta=SUSJED, maska=maska, link={"rezim": "godisnje"},
-                    tekst="Nema kopnenu granicu ni sa jednom državom sa mape.",
+                    tekst="Nema kopnenu granicu ni sa jednom državom sa mape.", kratko="Bez kopnene granice",
                     detalj="Nema kopnenih susjeda među državama sa mape.")
     najbolji = None
     for s in susjedi:
@@ -703,14 +758,16 @@ def trag_susjed(c: Cinjenice, t: str, maska_prije: int) -> Trag:
             najbolji = (broj, s, maska)
     _, s, maska = najbolji
     return Trag(kljuc=f"susjed:{s}", vrsta=SUSJED, referenca=None, maska=maska, link={"rezim": "godisnje"},
-                tekst=f"Graniči se sa državom {_naziv(c, s)}.", detalj=f"Susjedi sa mape: {imena}.")
+                tekst=f"Graniči se sa državom {_naziv(c, s)}.", detalj=f"Susjedi sa mape: {imena}.",
+                kratko=f"Susjedna država: {_kratak_naziv(c, s)}")
 
 
 def trag_slovo(c: Cinjenice, t: str) -> Trag:
     slovo = _naziv(c, t)[0].upper()
     return Trag(kljuc=f"slovo:{slovo}", vrsta=SLOVO, link={"rezim": "godisnje"},
                 maska=c.maska(d for d in c.drzave if _naziv(c, d)[0].upper() == slovo),
-                tekst=f"Naziv države počinje slovom „{slovo}\".", detalj=f"Naziv: {_naziv(c, t)}.")
+                tekst=f"Naziv države počinje slovom „{slovo}\".", detalj=f"Naziv: {_naziv(c, t)}.",
+                kratko=f"Naziv počinje slovom „{slovo}\"")
 
 
 # ---------- Redosljed tragova ----------

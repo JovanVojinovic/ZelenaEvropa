@@ -472,6 +472,7 @@ class TragOdgovor(BaseModel):
     vrsta: str = Field(description="eu / rang / poredi / vremeplov / put / status / trend / uzor / uzivo_mapa / "
                                    "uzivo_izvori / susjed / slovo")
     tekst: str
+    kratko: str = Field(description="Kratka verzija traga za jedan red (kartica na mapi), najviše 32 znaka")
     uzivo: bool = Field(description="Trag iz podataka uživo (važi u svakom od posljednja 24 sata)")
     iz_panela: bool = Field(description="Provjerava se u panelu kandidata (dozvoljeno tek kad odgovara ≤ 7 država)")
     odgovara: int = Field(description="Koliko država odgovara svim tragovima do ovog (bez pogađanja)")

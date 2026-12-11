@@ -103,7 +103,7 @@ def _stanje(sesija: Session, z: StanjeZagonetkeZahtjev) -> tuple[StanjeZagonetke
     kraj = pogodjeno or listici <= 0
 
     tragovi = [
-        TragOdgovor(redni=i + 1, kljuc=tr.kljuc, vrsta=tr.vrsta, tekst=tr.tekst, uzivo=tr.uzivo,
+        TragOdgovor(redni=i + 1, kljuc=tr.kljuc, vrsta=tr.vrsta, tekst=tr.tekst, kratko=tr.kratko, uzivo=tr.uzivo,
                     iz_panela=tr.iz_panela, odgovara=brojevi[i], link=_link(tr), zamjenjuje=zamijenjeni.get(i))
         for i, tr in enumerate(plan[:otkriveno])
     ]
