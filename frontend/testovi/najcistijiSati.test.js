@@ -22,7 +22,7 @@ test('u 14 h: najčistiji period danas tek dolazi', () => {
   assert.equal(r.vrsta, 'period')
   assert.equal(r.glavno, 'danas 15–21 h')
   assert.equal(r.uToku, false)
-  assert.equal(r.recenica, 'U najprljavijim satima ranije danas (00–06 h) bilo je oko 2,3 puta više CO₂ po kWh.')
+  assert.equal(r.recenica, 'Procjena: u najprljavijim satima ranije danas (00–06 h) bilo je oko 2,3 puta više CO₂ po kWh.')
 })
 
 test('u 17 h: period je u toku → „sada, do 21 h"', () => {
@@ -34,7 +34,7 @@ test('u 17 h: period je u toku → „sada, do 21 h"', () => {
 test('u 22 h: današnji period je prošao → sljedeći je sjutra, i rečenica je za sjutra', () => {
   const r = najcistijiPeriod({ sati: dvaDana, sada: sat(9, 22), zona: ZONA })
   assert.equal(r.glavno, 'sjutra 13–17 h')
-  assert.equal(r.recenica, 'U najprljavijim satima (sjutra 06–09 h) nastaje oko 2,3 puta više CO₂ po kWh.')
+  assert.equal(r.recenica, 'Procjena: u najprljavijim satima (sjutra 06–09 h) nastaje oko 2,3 puta više CO₂ po kWh.')
 })
 
 test('u 22 h bez podataka za sjutra: piše da su najčistiji sati prošli', () => {
@@ -45,7 +45,7 @@ test('u 22 h bez podataka za sjutra: piše da su najčistiji sati prošli', () =
 test('u 3 h: najprljaviji sati su u toku → „sada, do 06 h"', () => {
   const r = najcistijiPeriod({ sati: dvaDana, sada: sat(9, 3), zona: ZONA })
   assert.equal(r.glavno, 'danas 15–21 h')
-  assert.equal(r.recenica, 'U najprljavijim satima (sada, do 06 h) nastaje oko 2,3 puta više CO₂ po kWh.')
+  assert.equal(r.recenica, 'Procjena: u najprljavijim satima (sada, do 06 h) nastaje oko 2,3 puta više CO₂ po kWh.')
 })
 
 test('kartica „Sjutra": cijeli sjutrašnji dan, bez obzira na sadašnji sat', () => {

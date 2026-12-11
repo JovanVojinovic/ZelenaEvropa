@@ -76,6 +76,7 @@ export function najcistijiPeriod({ sati, sada, od = sada, zona }) {
 
 // Najprljaviji sati istog dana kao najčistiji period: oni koji tek dolaze (ili traju), a ako su svi prošli, ti prošli.
 // Odnos = prosjek intenziteta u najprljavijim satima tog dana / prosjek u najčistijim satima tog dana.
+// Sati su procjena (i prošli: usklađena procjena, ne mjerenje), pa rečenica počinje sa „Procjena:".
 function recenicaPrljavih({ sati, dan, naziv, sada, od, zona }) {
   const satiDana = sati.filter((s) => danZa(s.vrijeme, zona) === dan)
   const prljaviSati = satiDana.filter((s) => s.prljavi)
@@ -87,7 +88,7 @@ function recenicaPrljavih({ sati, dan, naziv, sada, od, zona }) {
   const naredni = intervali.filter((i) => i.do > od)
   if (naredni.length) {
     const prefiks = naziv === 'danas' ? '' : `${naziv} `
-    return `U najprljavijim satima (${prefiks}${naredni.map((i) => opisIntervala(i, sada, zona)).join(', ')}) nastaje ${opis} CO₂ po kWh.`
+    return `Procjena: u najprljavijim satima (${prefiks}${naredni.map((i) => opisIntervala(i, sada, zona)).join(', ')}) nastaje ${opis} CO₂ po kWh.`
   }
-  return `U najprljavijim satima ranije ${naziv} (${intervali.map((i) => odDo(i, zona)).join(', ')}) bilo je ${opis} CO₂ po kWh.`
+  return `Procjena: u najprljavijim satima ranije ${naziv} (${intervali.map((i) => odDo(i, zona)).join(', ')}) bilo je ${opis} CO₂ po kWh.`
 }

@@ -46,7 +46,9 @@ export function sazetakStruje(struja) {
   const eu = struja.prosjek_eu
   const razlika = eu && v !== null ? ((v - eu.intenzitet) / Math.abs(eu.intenzitet)) * 100 : null
   const ocjena = eu && v !== null ? ocjenaPremaEu(v, eu.intenzitet, false) : null
-  return { vrijednost: v, tekst: tekstPremaEu(razlika, ocjena), ocjena }
+  // kad je „sada" procjena za tekući sat (stariji izmjereni podatak), kartica to kaže, da ne zvuči kao mjerenje
+  const procjena = Boolean(struja.stariji_podatak && struja.intenzitet_sada_je_procjena)
+  return { vrijednost: v, tekst: `${procjena ? 'procjena · ' : ''}${tekstPremaEu(razlika, ocjena)}`, ocjena, procjena }
 }
 
 // „Kad uključiti": sljedeći najčistiji period od tekućeg sata (isti izračun kao kartica „Najčistija struja").

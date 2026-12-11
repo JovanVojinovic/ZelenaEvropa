@@ -71,13 +71,14 @@ test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa �
 
 test('„Struja sada": kad je podatak stariji, uzima se procjena za tekući sat; tekst kao čip', () => {
   const struja = {
-    ima_podatke: true, stariji_podatak: true, intenzitet_sada: 454.5, sada: { intenzitet: 400 },
+    ima_podatke: true, stariji_podatak: true, intenzitet_sada: 454.5, intenzitet_sada_je_procjena: true, sada: { intenzitet: 400 },
     prosjek_eu: { intenzitet: 257.6 }, prognoza: [],
   }
   const s = sazetakStruje(struja)
   assert.equal(s.vrijednost, 454.5)
   assert.equal(s.ocjena, 'losije')
-  assert.equal(s.tekst, '76,4 % iznad EU · lošije')
+  assert.equal(s.tekst, 'procjena · 76,4 % iznad EU · lošije')
+  assert.ok(s.procjena)
   assert.equal(sazetakStruje({ ima_podatke: false }).tekst, 'nema podatka')
 })
 
