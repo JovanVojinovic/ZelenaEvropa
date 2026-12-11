@@ -61,6 +61,30 @@ def skrati(tekst: str, duzina: int = DUZINA_OPISA) -> str:
     return rez.rstrip(" ,;:.-–—") + "…"
 
 
+def je_cirilica(naslov: str) -> bool:
+    """Da li je naslov pretežno na ćirilici (npr. makedonska verzija članka u srpskom feedu).
+    Aplikacija prikazuje latinicu, a ista vijest postoji i u latiničnoj verziji."""
+    slova = [z for z in naslov if z.isalpha()]
+    return bool(slova) and sum("\u0400" <= z <= "\u04ff" for z in slova) > len(slova) / 2
+
+
+def link_drugog_jezika_iz_html(sadrzaj: str, sajt: str, osim: str | None = None) -> str:
+    """Iz prekidača jezika na stranici članka (linkovi sa klasom „language-item") vraća link istog članka na
+    sajtu `sajt` (npr. engleska verzija), a ne na sajtu `osim` (npr. srpsko izdanje u podfolderu /rs) i ne
+    naslovnu stranu. "" = stranica nema taj link (članak nije preveden ili sajt ga nije povezao)."""
+    trazeni = ocisti_link(sajt).rstrip("/")
+    izbjegni = ocisti_link(osim).rstrip("/") if osim else None
+    for href, klasa in re.findall(r'<a\s[^>]*?href="([^"]+)"[^>]*?class="([^"]*)"', sadrzaj):
+        if "language-item" not in klasa.split():
+            continue
+        link = ocisti_link(html.unescape(href)).rstrip("/")
+        if izbjegni and (link == izbjegni or link.startswith(izbjegni + "/")):
+            continue
+        if link.startswith(trazeni + "/"):
+            return link
+    return ""
+
+
 def naslov_je_datum(naslov: str) -> bool:
     return bool(_SAMO_DATUM.match(naslov))
 
@@ -203,7 +227,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
     redovi = []
     for s in stavke:
         naslov = ocisti_html(s.naslov)
-        if not naslov or naslov_je_datum(naslov) or nije_vijest(obrazac_presk, naslov):
+        if not naslov or naslov_je_datum(naslov) or je_cirilica(naslov) or nije_vijest(obrazac_presk, naslov):
             continue
         link = ocisti_link(s.link)
         if len(link) > 1000:

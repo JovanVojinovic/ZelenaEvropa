@@ -30,7 +30,7 @@ from app.modeli import (
     VijestDrzava,
     VijestKljucnaRijec, VijestPreskok, VijestTema,
 )
-from app.preuzimanje import energinet, entsoe, neso, openmeteo, rss, slike
+from app.preuzimanje import energinet, entsoe, neso, openmeteo, prevodi, rss, slike
 from app.servisi import vijesti as sv
 from app.servisi.struja import PREFIKS_MIKSA, POTROSNJA, VRSTE_PROGNOZE, u_satne_prosjeke
 from app.vrijeme import pocetak_sata, sada_utc, utc
@@ -469,6 +469,98 @@ def ukloni_van_teme(sesija, obrazac_teme, izuzeci_teme) -> int:
     return len(ids)
 
 
+PREVODI_NAJVISE = 40      # ranijih vijesti bez provjerenog para na drugom jeziku, po osvježavanju
+NAJDUZE_PREVODI_S = 60    # ukupni rok za čitanje stranica
+
+
+def povezi_prevode(za_upis: list[dict], preuzmi=None, rok_ukupno: float = NAJDUZE_PREVODI_S) -> set[str]:
+    """Ista vijest na dva jezika (rss_izvori.csv: izvor sa `prevod_od` je prevod tog izvora, npr. srpsko i
+    englesko izdanje BGEN-a): vraća linkove vijesti iz izvora-originala koje se NE prikazuju, jer postoji
+    verzija na našem jeziku.
+
+    Za nove vijesti oba izvora (`za_upis`) i za ranije neprovjerene (najviše PREVODI_NAJVISE) čita se stranica
+    članka i iz prekidača jezika upisuje `link_drugog_jezika`. Sajt ponekad poveže samo jedan smjer, pa je
+    par prepoznat ako srpska vijest pokazuje na englesku ILI engleska na srpsku koja je kod nas.
+    Stranica koja ne odgovori ostaje neprovjerena (None) i pokušava se sljedeći put.
+    """
+    preuzmi = preuzmi or prevodi.link_drugog_jezika
+    for r in za_upis:
+        r.setdefault("link_drugog_jezika", None)
+    with SesijaLokalna() as s:
+        sajtovi = dict(s.execute(select(RssIzvor.naziv, RssIzvor.sajt)).all())
+        par = {prevod: original for prevod, original in s.execute(select(RssIzvor.naziv, RssIzvor.prevod_od))
+               if original and original in sajtovi}
+        if not par:
+            return set()
+        # za svaki izvor: (sajt na kom se traži druga verzija, sajt koji se preskače)
+        trazi = {prevod: (sajtovi[original], sajtovi[prevod]) for prevod, original in par.items()}
+        trazi.update({original: (sajtovi[prevod], None) for prevod, original in par.items()})
+        raniji = [dict(id=vid, link=link, izvor=izvor, link_drugog_jezika=None) for vid, link, izvor in s.execute(
+            select(Vijest.id, Vijest.link, Vijest.izvor)
+            .where(Vijest.izvor.in_(trazi), Vijest.link_drugog_jezika.is_(None))
+            .order_by(Vijest.objavljeno.desc(), Vijest.id.desc()).limit(PREVODI_NAJVISE))]
+    kandidati = [r for r in za_upis if r["izvor"] in trazi] + raniji
+    kraj = time.monotonic() + rok_ukupno
+
+    def jedna(r: dict) -> str | None:
+        if time.monotonic() > kraj:
+            return None
+        try:
+            return preuzmi(r["link"], *trazi[r["izvor"]])
+        except Exception:
+            log.debug("par na drugom jeziku %s nije uspio", r["link"], exc_info=True)
+            return None
+
+    if kandidati:
+        with ThreadPoolExecutor(max_workers=NAJVISE_NITI_SLIKE) as izvrsilac:
+            for r, link in zip(kandidati, izvrsilac.map(jedna, kandidati)):
+                r["link_drugog_jezika"] = link
+    with SesijaLokalna() as s:
+        for r in raniji:
+            if r["link_drugog_jezika"] is not None:
+                s.execute(update(Vijest).where(Vijest.id == r["id"])
+                          .values(link_drugog_jezika=r["link_drugog_jezika"]))
+        s.commit()
+        sve = list(s.execute(select(Vijest.link, Vijest.izvor, Vijest.link_drugog_jezika)
+                             .where(Vijest.izvor.in_(trazi))))
+    sve += [(r["link"], r["izvor"], r["link_drugog_jezika"]) for r in za_upis if r["izvor"] in trazi]
+    prevodi_linkovi = {link for link, izvor, _ in sve if izvor in par}
+    originali_prevoda = {drugi for _, izvor, drugi in sve if izvor in par and drugi}
+    # par pronađen samo sa engleske stranice: link engleske se upisuje i uz srpsku vijest, da se engleska
+    # u sljedećim osvježavanjima odmah preskoči (poznati linkovi), bez ponovnog čitanja stranice
+    obrnuti = {drugi: link for link, izvor, drugi in sve
+               if izvor not in par and drugi in prevodi_linkovi and link not in originali_prevoda}
+    if obrnuti:
+        for r in za_upis:
+            if r["link"] in obrnuti:
+                r["link_drugog_jezika"] = obrnuti[r["link"]]
+        with SesijaLokalna() as s:
+            for prevod, original in obrnuti.items():
+                s.execute(update(Vijest).where(Vijest.link == prevod, Vijest.izvor.in_(par))
+                          .values(link_drugog_jezika=original))
+            s.commit()
+    return originali_prevoda | set(obrnuti.values())
+
+
+def poznati_originali(sesija) -> set[str]:
+    """Linkovi vijesti na drugom jeziku za koje kod nas već postoji verzija na našem jeziku: u novom
+    osvježavanju se preskaču kao poznate (bez preuzimanja stranice i slike)."""
+    prevodi_izvori = select(RssIzvor.naziv).where(RssIzvor.prevod_od.is_not(None))
+    return {link for link in sesija.scalars(select(Vijest.link_drugog_jezika)
+                                           .where(Vijest.izvor.in_(prevodi_izvori))) if link}
+
+
+def ukloni_originale(sesija, originali: set[str]) -> int:
+    """Briše vijesti sa datim linkovima (ista vijest postoji i na našem jeziku). Vraća broj obrisanih."""
+    if not originali:
+        return 0
+    ids = list(sesija.scalars(select(Vijest.id).where(Vijest.link.in_(originali))))
+    if ids:
+        sesija.execute(delete(VijestDrzava).where(VijestDrzava.vijest_id.in_(ids)))
+        sesija.execute(delete(Vijest).where(Vijest.id.in_(ids)))
+    return len(ids)
+
+
 def dopuni_og_slike(redovi: list[dict], preuzmi=None, rok_ukupno: float = NAJDUZE_SLIKE_S,
                     odbijeni: set[str] | None = None, niti: int = NAJVISE_NITI_SLIKE) -> int:
     """Vijestima (redovi sa `link` i `izvor`) bez `slika_url` dodaje og:image sa stranice članka.
@@ -610,7 +702,7 @@ def osvjezi_vijesti() -> str:
             sa_slikama = _izvori_sa_slikama(s)
             obrazac_teme, izuzeci_teme = obrasci_tema(s)
             obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
-            poznati_linkovi = set(s.scalars(select(Vijest.link)))
+            poznati_linkovi = set(s.scalars(select(Vijest.link))) | poznati_originali(s)
             poznati_kljucevi = set(s.scalars(select(Vijest.naslov_kljuc)))
 
         with ThreadPoolExecutor(max_workers=NAJVISE_NITI_RSS) as izvrsilac:
@@ -635,12 +727,24 @@ def osvjezi_vijesti() -> str:
             za_upis.extend(redovi)
             novih[naziv] = len(redovi)
 
+        # Ista vijest na dva jezika (npr. BGEN engleski i srpski): ostaje verzija na našem jeziku
+        try:
+            originali = povezi_prevode(za_upis)
+        except Exception:
+            log.exception("Povezivanje prevoda nije uspjelo")
+            originali = set()
+        for r in za_upis:
+            if r["link"] in originali:
+                novih[r["izvor"]] -= 1
+        za_upis = [r for r in za_upis if r["link"] not in originali]
+
         # Slika: iz RSS-a (već u redovima), a za ostale vijesti izvora sa slikama og:image sa stranice članka
         sa_rss = sum(1 for r in za_upis if r["slika_url"])
         odbijeni: set[str] = set()  # izvori koji su odbili zahtjev (403/429): do kraja ovog osvježavanja bez og:image
         sa_og = dopuni_og_slike([r for r in za_upis if r["izvor"] in sa_slikama], odbijeni=odbijeni)
 
         with SesijaLokalna() as s:
+            dvojezicnih = ukloni_originale(s, originali)
             if za_upis:
                 s.execute(insert(Vijest), za_upis)
             if uspjelih:
@@ -660,7 +764,8 @@ def osvjezi_vijesti() -> str:
         odbili = f" (odbili zahtjeve: {', '.join(sorted(odbijeni))})" if odbijeni else ""
         izvjestaj = (f"vijesti: {uspjelih}/{len(izvori)} izvora, novih {sum(novih.values())} "
                      f"({', '.join(f'{k} {v}' for k, v in novih.items() if v) or '-'}), ukupno {ukupno}"
-                     f"{f', uklonjeno ranijih koje nisu vijesti {preskocenih}' if preskocenih else ''}; "
+                     f"{f', uklonjeno ranijih koje nisu vijesti {preskocenih}' if preskocenih else ''}"
+                     f"{f', uklonjeno ranijih na drugom jeziku {dvojezicnih}' if dvojezicnih else ''}; "
                      f"slike: iz RSS-a {sa_rss}, sa stranice članka {sa_og}, ponovni pokušaj {ponovljeno}{odbili}; "
                      f"greške ({len(greske)}): {'; '.join(greske) or '-'}; "
                      f"trajanje {(sada_utc() - sada).total_seconds():.0f} s")

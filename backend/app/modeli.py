@@ -228,6 +228,9 @@ class RssIzvor(Baza):
     # Da li se uz vijesti ovog izvora prikazuje slika (ne za izvore čija je slika uvijek logo).
     # Može biti prazno samo zbog dodavanja kolone u postojeću tabelu; prazno = da.
     slike: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Naziv izvora čiji su ovo prevodi (npr. srpsko izdanje engleskog portala): kad članak postoji u oba,
+    # prikazuje se samo verzija iz ovog izvora (naš jezik). Prazno = nije prevod.
+    prevod_od: Mapped[str | None] = mapped_column(String(100), nullable=True)
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -264,6 +267,9 @@ class Vijest(Baza):
     opis: Mapped[str] = mapped_column(String(1000))  # očišćen od HTML-a; prikazuje se skraćen na ~200 znakova
     # Adresa slike (iz RSS-a ili og:image sa stranice članka), samo https://; prazno = bez slike
     slika_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # Samo za izvore koji imaju par (rss_izvori.csv, prevod_od): link istog članka na drugom jeziku, iz
+    # prekidača jezika na stranici članka. None = još nije provjereno, "" = provjereno, nema ga.
+    link_drugog_jezika: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     izvor: Mapped[str] = mapped_column(String(100))  # RssIzvor.naziv
     jezik: Mapped[str] = mapped_column(String(8))
     objavljeno: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
