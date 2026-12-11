@@ -49,12 +49,18 @@ Korisnik izabere svoju državu i **jedan grad** (čuva se u pregledaču, `localS
 - Kod vijesti se prikazuju naslov, kratak opis, slika za pregled linka koju objavljuje izvor (učitava se direktno sa sajta izvora, ne kopira se, uz oznaku „Foto: izvor“) i link ka originalnom članku. *(Izmijenjeno 10. 12. 2026; ranije: samo naslov, kratak opis iz RSS-a i link.)* Cijeli tekst članka se nikad ne preuzima ni prikazuje (autorska prava).
 - Filter po oblasti Zelene agende samo ako ostane vremena.
 
-### 1.5 Dnevna zagonetka „Pogodi državu"
-- Svaki dan nova država, ista za sve korisnike (bira se determinisano iz datuma).
-- Nagovještaji iz godišnjih podataka o Zelenoj agendi (udio OIE, CO₂ po stanovniku, udio uglja u struji, region) otkrivaju se jedan po jedan, **od najtežeg ka najlakšem**.
-- Dugme **„Pomoć"**: opšti podatak o državi koji nije iz Zelene agende (broj stanovnika, status u odnosu na EU, na kraju prvo slovo naziva; glavni grad se ne daje). Korišćena pomoć se vidi u rezultatu.
-- Na kraju se država prikaže na mapi, uz rezultat i **niz uzastopnih dana (streak)**, koji se čuva u pregledaču (`localStorage`).
-- Proširenje (ako ostane vremena): prvi nagovještaj iz živih podataka prethodnog dana.
+### 1.5 Dnevna zagonetka „Pogodi državu" (korak 7, izmijenjeno 11. 12. 2026)
+- Svaki dan nova država (jedna od 41), ista za sve; bira se determinisano iz datuma po vremenu u Podgorici i ne ponavlja se dok ne prođu sve. Broj 1 je 11. 12. 2026. Nova zagonetka počinje u ponoć (odbrojavanje na stranici).
+- **Uvijek 6 tragova, od najšireg ka najužem.** Tragovi 1–5 su iz podataka sa sajta (do dva uživo) i opšti (odnos prema EU); 6. je uvijek „Graniči se sa {država}" (samo kopnene granice, samo među našim državama; Malta, Island i Kipar: „Nema kopnenu granicu ni sa jednom državom sa mape"). Posle 6. traga ostaje samo tražena država, posle 4. poželjno najviše 3.
+- Svaki trag se može provjeriti na sajtu (dugme „Traži na sajtu →" otvara tačno mjesto): boja na mapi prema prosjeku EU, mjesto u tabeli, poređenje sa imenovanom državom, Vremeplov imenovane države, status „Put do 2030", mapa „Sada". Tek kad odgovara najviše 7 država, trag smije doći iz panela kandidata (Trend, Vremeplov, proizvodnja po izvorima u „Sada"). Koriste se isti brojevi, godine, rangovi i prosjeci EU kao na mapi.
+- **Tragovi uživo:** samo za države sa strujom uživo; uslov mora važiti u svakom od posljednja 24 potpuna sata te države (i na mapi „Sada"). Ako takvog uslova nema, koristi se godišnji trag.
+- „Odgovara X od 41": broj država koje odgovaraju svim otkrivenim tragovima, bez već pogrešno pogađanih (server šalje samo broj).
+- **Listići:** početak sa 6 listića i prvim tragom. Pogrešan pokušaj (−1 listić) daje udaljenost i smjer od pogođene ka traženoj državi (glavni gradovi) i sljedeći trag; „Pomoć" (−1 listić) daje sljedeći trag bez pokušaja. 0 listića je kraj. Rezultat = preostali listići.
+- **Kraj:** mala mapa bez imena sa „letom" do rješenja, link na panel, „Danas si naučio" (svaki trag sa stvarnom vrijednošću tražene države), „Podijeli" (tekst bez imena države: broj, listići, strelica i km po pokušaju, 🎯).
+- **Statistika** (samo u pregledaču, `ze_v1`): odigrano, % pogođenih, niz i najduži niz, raspodjela po listićima, kolekcija pogođenih država na maloj mapi. „Obriši moje podatke" briše sve.
+- **„Vježbaj":** nasumična država, ista pravila, neograničeno; ne utiče na niz, statistiku ni kolekciju.
+- Dok je igra u toku, na `/mapa` je traka sa trenutnim tragom, listićima, brojem i pogađanjem.
+- *Izmjena u odnosu na prvobitni plan:* tragovi nisu „od najtežeg ka najlakšem" sa opštim podacima (broj stanovnika, region) u pomoći, nego od najšireg ka najužem iz podataka sa sajta, uz susjeda kao 6. trag; „Pomoć" otkriva sljedeći trag. Razlog: zagonetka treba da vodi korisnika kroz mapu i panel (zamjenjuje kviz i lekcije), a podaci koji nisu na sajtu se ne mogu provjeriti. Prvo slovo naziva je samo rezerva, ako bez njega ne bi ostala jedna država.
 
 ### 1.6 Lekcije – UKLONJENE
 *(Izmijenjeno 11. 12. 2026.)* Prvobitno: 5 lekcija o oblastima Zelene agende (dekarbonizacija, cirkularna ekonomija, smanjenje zagađenja, biodiverzitet, održiva poljoprivreda), svaka sa živim grafikom iz baze, „šta ti možeš da uradiš" i kvizom.
@@ -148,5 +154,5 @@ Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dn
 - **Vremenska mašina:** za državu A i pokazatelj P uzme se posljednja vrijednost V. Za svaku drugu državu B traži se godina kada je B prvi put dostigla nivo V idući u „boljem" smjeru. Bira se država koja je to uradila najskorije ili koja je od tada najviše napredovala; prikazuje se i njena vrijednost 5–10 godina kasnije.
 - **Tvoja utičnica:** g CO₂ = kWh × g CO₂/kWh, sada i u najzelenijem satu; razlika.
 - **Vijesti:** ključne riječi po državi, duplikati po linku, sortiranje Crna Gora → Zapadni Balkan → Evropa. Označavanje nije savršeno (ograničenje).
-- **Zagonetka** se generiše iz baze po šablonima (vidi 1.5).
+- **Zagonetka** se generiše iz baze istim izračunima kao mapa, tabela, Trend i Vremeplov (vidi 1.5 i `docs/napredak.md`, korak 7).
 - **Prosjek EU:** računati iz članica EU (EU27) ili uzeti agregat iz izvora ako postoji; navesti u `napredak.md` šta je izabrano.

@@ -8,7 +8,7 @@ Uredno, moderno, prozračno. Ozbiljna informativna platforma, ne „eko" plakat.
 
 ## Šta preuzimamo iz prototipa
 
-- Gornja traka: logo lijevo (vodi na početnu); meni u sredini kao „pilule" (Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna). Nema prijave (aplikacija nema korisničke naloge). Traka ostaje gore pri skrolovanju, sa punom bojom pozadine (`--bg`), bez prozirnosti i zamućenja (izmijenjeno 9. 12. 2026 na zahtjev tima: kroz poluprozirnu traku se vidio sadržaj).
+- Gornja traka: logo lijevo (vodi na početnu); meni u sredini kao „pilule" (Početna, Mapa, Moj dan, Vijesti, Zagonetka; Lekcije i Kviz uklonjeni u koraku 7), aktivna stavka sa blagom pozadinom; desno dugme za temu (svijetla/tamna). Nema prijave (aplikacija nema korisničke naloge). Traka ostaje gore pri skrolovanju, sa punom bojom pozadine (`--bg`), bez prozirnosti i zamućenja (izmijenjeno 9. 12. 2026 na zahtjev tima: kroz poluprozirnu traku se vidio sadržaj).
 - Naslovi sekcija: mali natpis velikim slovima iznad (npr. „INTERAKTIVNA MAPA", „MOJ DAN"), ispod veliki naslov.
 - Kartice sa zaobljenim uglovima, tankom ivicom i mekom sjenkom; unutrašnje „podkartice" sa blažom pozadinom (npr. „vs. prosjek EU", „rang").
 - Segmentni prekidači kao pilule (Godišnje / Sada, filteri vijesti).
@@ -72,7 +72,7 @@ Pravila:
 
 ## Početna stranica (D5)
 
-- Adrese: početna je `/`, mapa je `/mapa`; stari linkovi `/?drzava=…&rezim=…` se preusmjeravaju na `/mapa` sa istim parametrima. Logo vodi na `/`. Meni: Početna, Mapa, Moj dan, Vijesti, Zagonetka, Lekcije, Kviz (u jednom redu na desktopu).
+- Adrese: početna je `/`, mapa je `/mapa`; stari linkovi `/?drzava=…&rezim=…` se preusmjeravaju na `/mapa` sa istim parametrima. Logo vodi na `/`. Meni: Početna, Mapa, Moj dan, Vijesti, Zagonetka (u jednom redu na desktopu; Lekcije i Kviz uklonjeni u koraku 7).
 - Prvi ekran: lijevo oznaka, veliki naslov (Space Grotesk), rečenica, dugmad „Otvori mapu →" (glavno) i „Moj dan" (sekundarno), tri brojke; desno animirana SVG mapa po CO₂ po stanovniku (paleta mape), bez natpisa ispod (brojke su u tekstu lijevo); godina, značenje boja i izvor su u `<title>` slike (čitač ekrana, oblačić). Ispod tri kartice-ulaza (Mapa Evrope, Moj dan, Pogodi državu). Na telefonu sve u jednoj koloni.
 - Animacija: države se boje jedna po jedna od zapada ka istoku (55 ms razmaka, 0,4 s po državi, iz `--mapa-neutralno`), Crna Gora posljednja sa jednim odsjajem i blagim sjajem. Samo CSS/SVG; uz `prefers-reduced-motion` odmah obojeno.
 - Početna ne čeka backend: sve osim boja mape se prikazuje odmah; ako podaci ne stignu, mapa ostaje siva bez poruke o grešci.
@@ -83,7 +83,7 @@ Raspored:
 - Mapa ~2/3 širine, panel ~1/3 (najmanje ~380, najviše ~460 px). Visina mape popunjava ekran ispod gornje trake i reda sa dugmadima pokazatelja (`calc(100vh − traka − red sa dugmadima)`, najmanje ~560 px). Naslov stranice i dugmad pokazatelja su u jednom redu.
 
 Panel prikazuje samo izabrani pokazatelj:
-- Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost kartice; naziv države sa zatvaranjem (X) je uvijek vidljiv (dugme „Kviz o ovoj državi" je sakriveno dok je kviz odložen).
+- Panel je iste visine kao mapa i nikad duži od nje; stranica se ne skroluje zbog panela. Ako sadržaj ne stane, skroluje se samo unutrašnjost kartice; naziv države sa zatvaranjem (X) je uvijek vidljiv (dugme „Kviz o ovoj državi" je uklonjeno u koraku 7).
 - Vodoravni izbor iznad mape (CO₂ po stanovniku, Obnovljivi izvori, Otpad, Sitne čestice, Put do 2030) je **jedini izbor** i određuje i boje mape i sadržaj panela. U panelu nema posebnih kartica ni padajućeg menija za pokazatelj.
 - Sadržaj panela: oznaka regiona, naziv države, opis statusa prema EU skraćen na 1–2 rečenice sa „više", velika brojka sa godinom, „vs. prosjek EU" i „rang", grafik trenda tog pokazatelja (sa „dodaj državu za poređenje") i Vremenska mašina za taj pokazatelj.
   - Za „Obnovljivi izvori" ispod brojke ide jedan red sa statusom „Put do 2030" (traka + oznaka); klik prebacuje izbor na „Put do 2030".
@@ -144,6 +144,15 @@ Skica: `docs/dizajn/skice/moj-dan-kartice.html`. Cilj: sve na jedan ekran (na 15
 - **Država bez struje uživo** (Island, Turska, Malta, Ukrajina): nema trake sa karticama; iznad okvira je kratka napomena u jednom redu „Struja: nema podataka – {razlog iz drzave.csv}" sa ⓘ (`Izvori`, „Struja: izvori i napomene": razlog, da vazduh i dalje radi, izvor ENTSO-E, IPCC faktori i prognoze), a okvir prikazuje Vazduh (`role="region"`). `?kartica=struja` za takvu državu prikazuje Vazduh. Odluka se donosi iz spiska država (`/api/drzave`, polje `ima_struju_uzivo`), prije nego što stignu podaci o struji, pa se traka za te države ne prikaže ni nakratko; „…" se prikazuje samo za države sa strujom.
 - Ispod okvira red „{Država}: N novih vijesti u posljednjih 7 dana →".
 - **Telefon (do 640 px):** naslov 24 px, ispod u jednom redu Država, Grad i ⓘ; tri kartice u jednom redu, kompaktne (kratak naziv „Struja"/„Kad uključiti"/„Vazduh", vrijednost 20 px; red ispod se ne prikazuje; puni naziv ostaje za čitače ekrana). Do 900 px kolone okvira idu jedna ispod druge, grafik pune širine (220 px).
+
+## Zagonetka (korak 7)
+
+- Stranica `/zagonetka` je uska (~880 px): naslov i prekidač Dnevna / Vježbaj u jednom redu, kartica igre, ispod statistika.
+- Listići su ikonice `Leaf` (lucide): pun listić u boji akcenta sa blagom ispunom, potrošen samo obris u `--text-muted` (bez providnosti). U interfejsu nema emodžija; 🍃 i 🎯 su samo u tekstu za dijeljenje.
+- Tačno / netačno: nikad samo boja i nikad zeleno/crveno. Netačno: ikonica ✗ u krugu + „Nije {država}", strelica smjera i km; tačno: ✓ u krugu + „Tačno:", obrub u boji akcenta.
+- Tragovi su podkartice (`--surface-2`) sa brojem u krugu; neotkriveni su isprekidan okvir sa katancem.
+- Male mape (kraj igre, kolekcija) su SVG iz istog GeoJSON-a kao početna: države `--mapa-neutralno`, rješenje i pogođene u boji akcenta (izbor korisnika, ne boja podatka). „Let" do rješenja ~0,9 s, uz `prefers-reduced-motion` odmah.
+- Traka na `/mapa` stoji ispod mape u toku stranice (ne preko legende, tabele ni dugmadi); na telefonu (do 900 px) se lijepi za dno ekrana, počinje skupljena i otvara se dugmetom.
 
 ## Tipografija
 

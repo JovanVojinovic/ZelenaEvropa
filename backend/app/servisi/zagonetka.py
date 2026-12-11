@@ -84,7 +84,7 @@ GRUPE_IZVORA = {
 }
 NAZIVI_GRUPA = {  # u genitivu: „udio vjetra", „najviše struje iz uglja"
     "nuklearna": "nuklearnih elektrana", "vjetar": "vjetra (na kopnu i na moru)",
-    "hidro": "hidroelektrana (protočnih i akumulacionih)", "ugalj": "uglja (lignit i kameni ugalj)",
+    "hidro": "hidroelektrana (protočnih i akumulacionih)", "ugalj": "uglja i sličnih goriva (u panelu: lignit, kameni ugalj, gas iz uglja, uljni škriljac, treset)",
     "gas": "prirodnog gasa", "sunce": "sunca", "biomasa": "biomase",
 }
 
