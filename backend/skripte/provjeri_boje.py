@@ -76,8 +76,10 @@ KONTRAST = [
     ("Moj dan: sporedni tekst na izabranoj kartici", "--text-muted", "--accent-soft", 4.5),
     ("Moj dan: okvir izabrane kartice", "--accent", "--bg", 3.0),
     # Zagonetka (korak 7): tačno/netačno nije samo boja (ikonica + riječ); ovdje su listići, brojke i male mape
-    ("Zagonetka: pun listić na kartici", "--accent", "--surface", 3.0),
-    ("Zagonetka: potrošen listić na kartici", "--text-muted", "--surface", 3.0),
+    # Listići: pun = ispunjen, izgubljen = prazan obris (razlika u obliku i ispuni, ista boja akcenta)
+    ("Zagonetka: list (ispuna i obris) na kartici", "--accent", "--surface", 3.0),
+    ("Zagonetka: obris izgubljenog lista na podkartici", "--accent", "--surface-2", 3.0),
+    ("Zagonetka: obris lista u traci na mapi (pozadina stranice)", "--accent", "--bg", 3.0),
     ("Zagonetka: broj „Odgovara“", "--accent", "--accent-soft", 4.5),
     ("Zagonetka: tekst na „Odgovara“ i tačnom pokušaju", "--text", "--accent-soft", 4.5),
     ("Zagonetka: broj traga", "--accent", "--surface", 4.5),

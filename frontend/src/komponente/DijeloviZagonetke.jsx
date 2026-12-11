@@ -5,20 +5,20 @@ import { Link } from 'react-router-dom'
 import { ArrowUp, CircleCheck, CircleX, Leaf, Lock, Radio } from 'lucide-react'
 import { NAJVISE_LISTICA, adresaTraga, formatirajKm, formatirajOdbrojavanje } from '../zagonetka.js'
 
-export function Listici({ broj, najvise = NAJVISE_LISTICA, kompaktno = false }) {
+// Uvijek 6 listova (i u traci na mapi; tamo manji). Pun list: ispunjen; izgubljen: prazan obris, nagnut i
+// malo spušten („uvenuo"). Razlika je u obliku i ispuni, ne u boji (nikad zeleno → crveno).
+// Animacija venuća samo za list izgubljen dok je komponenta na ekranu; listovi izgubljeni ranije (učitavanje
+// stranice) odmah su obrisi. Uz prefers-reduced-motion bez animacije (App.css).
+export function Listici({ broj, najvise = NAJVISE_LISTICA, mali = false }) {
+  const [pocetno] = useState(broj) // koliko je listova bilo kad se komponenta pojavila
   const opis = `${broj} od ${najvise} listića`
-  if (kompaktno) {
-    return (
-      <span className="listici kompaktno" title={opis} aria-label={opis}>
-        <Leaf size={16} strokeWidth={2} aria-hidden="true" className="listic pun" /> {broj}
-      </span>
-    )
-  }
+  const velicina = mali ? 15 : 20
   return (
-    <span className="listici" role="img" aria-label={opis} title={opis}>
-      {Array.from({ length: najvise }, (_, i) => (
-        <Leaf key={i} size={20} strokeWidth={2} aria-hidden="true" className={`listic ${i < broj ? 'pun' : 'potrosen'}`} />
-      ))}
+    <span className={`listici${mali ? ' mali' : ''}`} role="img" aria-label={opis} title={opis}>
+      {Array.from({ length: najvise }, (_, i) => {
+        const stanje = i < broj ? 'pun' : i < pocetno ? 'potrosen vene' : 'potrosen'
+        return <Leaf key={i} size={velicina} strokeWidth={2} aria-hidden="true" className={`listic ${stanje}`} />
+      })}
     </span>
   )
 }

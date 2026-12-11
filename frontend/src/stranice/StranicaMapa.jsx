@@ -77,6 +77,9 @@ export default function StranicaMapa() {
   const [kesSada, setKesSada] = useState({})
   const podaciSada = svjeze(kesSada[pokazateljSada]) ? kesSada[pokazateljSada].podaci : null
   const [greska, setGreska] = useState(null)
+  // Pogodak iz trake zagonetke: mapa leti do države i slavi (Mapa.jsx); država se ne bira (boje ostaju iste)
+  const [proslava, setProslava] = useState(null)
+  const naPogodak = (iso3) => setProslava({ iso3, id: Date.now() })
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
   // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
   const doPanela = () => document.getElementById('panel-drzave')?.scrollIntoView({ behavior: bezPokreta() ? 'auto' : 'smooth', block: 'start' })
@@ -205,7 +208,7 @@ export default function StranicaMapa() {
       <div className="mapa-raspored">
         <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
           <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
-            naDetalje={doPanela} greska={Boolean(greska)}>
+            naDetalje={doPanela} greska={Boolean(greska)} proslava={proslava}>
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
           </Mapa>
@@ -268,7 +271,7 @@ export default function StranicaMapa() {
       </div>
 
       {/* Zagonetka u toku (dnevna ili „Vježbaj"): traka sa trenutnim tragom ispod mape, iznad tabele */}
-      <TrakaZagonetke />
+      <TrakaZagonetke naPogodak={naPogodak} />
 
       {ucitano && prikaziTabelu && (
         <section className="kartica tabela-kartica" aria-label="Tabela">

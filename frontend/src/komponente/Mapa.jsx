@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer } from 'react-leaflet'
-import { Maximize2, Scan } from 'lucide-react'
+import { Leaf, Maximize2, Scan } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useKasnjenje } from '../kasnjenje'
 import { izborPoslePogleda } from '../pogledMape'
@@ -97,6 +97,15 @@ function idiNa(mapa, okvir, opcije = {}) {
   else mapa.flyToBounds(okvir, { ...opcije, duration: TRAJANJE_LETA })
 }
 
+// Pogodak u zagonetki (iz trake na mapi): posle leta obris države pulsira ~1 s, a iz nje se rasprši
+// nekoliko listića (~1,3 s). Boje država se ne mijenjaju i ne blijede: isticanje je samo obrisom i listićima.
+const TRAJANJE_SLAVLJA_MS = 1500
+const LISTICI_SLAVLJA = Array.from({ length: 9 }, (_, i) => ({
+  ugao: (360 / 9) * i + (i % 2 ? 14 : -8),
+  daljina: 46 + (i % 3) * 18,
+  okret: (i % 2 ? 1 : -1) * (120 + i * 25),
+}))
+
 // Boja reda sa razlikom prema EU u kratkoj kartici („blizu prosjeka" ostaje siv)
 const KLASA_OPISA = { bolje: 'tekst-bolje', losije: 'tekst-losije' }
 
@@ -106,7 +115,8 @@ const nazivIzGranica = (f) => f.properties.naziv ?? f.properties.naziv_en
 //            tacke (nije obavezno): [{ iso3, lat, lon, boja, tooltip }] }
 // (pravi ga bojenjeMape.js); null dok se podaci učitavaju. children: legenda iznad mape.
 // naDetalje: na telefonu dugme „Detalji" u kratkoj kartici (skrol do panela). greska: zahtjev za podatke nije uspio.
-export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetalje, greska = false, children }) {
+// proslava: { iso3, id } kad je država pogođena u zagonetki (novi id = nova proslava), inače null
+export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetalje, greska = false, proslava = null, children }) {
   const tema = useTema()
   const [mapa, setMapa] = useState(null)
   // Posljednje bojenje ostaje na mapi dok se učitava novo, pa se boje pretapaju umjesto da mapa nestane
@@ -301,6 +311,38 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
     prethodna.current = izabranaDrzava
   }, [izabranaDrzava, mapa])
 
+  // Pogodak u zagonetki: isti let kao klik na državu, zatim puls obrisa i listići (bez toga uz smanjen pokret)
+  const izabranaRef = useRef(izabranaDrzava)
+  useEffect(() => {
+    izabranaRef.current = izabranaDrzava
+  })
+  const [rasprsivanje, setRasprsivanje] = useState(null)
+  useEffect(() => {
+    const s = sl.current
+    const sloj = proslava && s?.drzave[proslava.iso3]
+    if (!sloj || !mapa) return
+    idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE })
+    if (bezPokreta()) return
+    const obris = s.obrisi[proslava.iso3]
+    let kraj
+    const pocetak = setTimeout(() => {
+      obris?.setStyle({ color: cssBoja(IZABRANA.boja), opacity: 1 })
+      obris?.getElement()?.classList.add('puls')
+      const t = mapa.latLngToContainerPoint(sloj.getBounds().getCenter())
+      setRasprsivanje({ x: t.x, y: t.y, id: proslava.id })
+      kraj = setTimeout(() => {
+        obris?.getElement()?.classList.remove('puls')
+        if (proslava.iso3 !== izabranaRef.current) obris?.setStyle({ opacity: 0 })
+        setRasprsivanje(null)
+      }, TRAJANJE_SLAVLJA_MS)
+    }, TRAJANJE_LETA * 1000 + 80)
+    return () => {
+      clearTimeout(pocetak)
+      clearTimeout(kraj)
+      obris?.getElement()?.classList.remove('puls')
+    }
+  }, [proslava, mapa])
+
   // „Cijela Evropa" poništava izbor; „Zapadni Balkan" zadržava državu iz regiona (pogledMape.js)
   const naPogled = (pogled, okvir) => {
     const ostaje = izborPoslePogleda(pogled, izabranaDrzava)
@@ -351,6 +393,15 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       </div>
 
       {ucitavaNovo && <span className="mapa-ucitava" role="status">Učitavam…</span>}
+
+      {rasprsivanje && (
+        <div key={rasprsivanje.id} className="rasprsivanje" style={{ left: rasprsivanje.x, top: rasprsivanje.y }} aria-hidden="true">
+          {LISTICI_SLAVLJA.map((l, i) => (
+            <Leaf key={i} size={20} strokeWidth={1.5} className="listic-slavlja"
+              style={{ '--ugao': `${l.ugao}deg`, '--daljina': `${l.daljina}px`, '--okret': `${l.okret}deg`, animationDelay: `${i * 25}ms` }} />
+          ))}
+        </div>
+      )}
 
       {kartica && (
         <div className="kratka-kartica" aria-live="polite">

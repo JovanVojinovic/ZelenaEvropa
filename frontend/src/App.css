@@ -3056,17 +3056,69 @@ select {
   align-items: center;
   gap: 2px;
 }
-.listici.kompaktno {
-  gap: 4px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.listici.mali {
+  gap: 1px;
+}
+/* Pun list: ispunjen, uspravan. Izgubljen („uvenuo"): prazan obris, nagnut i malo spušten.
+   Razlika je u obliku i ispuni (ne u boji): oba su u boji akcenta, provjereno u provjeri_boje.py. */
+.listic {
+  color: var(--accent);
+  overflow: visible;
+  transform-origin: 30% 90%;
 }
 .listic.pun {
-  color: var(--accent);
-  fill: var(--accent-soft);
+  fill: currentColor;
+  fill-opacity: 1;
 }
 .listic.potrosen {
-  color: var(--text-muted); /* bez ispune; pun listić ima ispunu i boju akcenta */
+  fill: currentColor;
+  fill-opacity: 0;
+  transform: rotate(38deg) translateY(3px);
+}
+.listic.potrosen.vene {
+  animation: list-vene 0.7s ease-in both;
+}
+@keyframes list-vene {
+  0% { fill-opacity: 1; transform: none; }
+  35% { fill-opacity: 0.7; transform: rotate(18deg) translateY(0); }
+  100% { fill-opacity: 0; transform: rotate(38deg) translateY(3px); }
+}
+
+/* Pogodak sa mape: puls obrisa države (boja interfejsa) i listići koji se rasprše i nestanu */
+.mapa .leaflet-izabranaDrzava-pane path.puls {
+  animation: obris-puls 1s ease-out 1;
+}
+@keyframes obris-puls {
+  0%, 100% { stroke-width: calc(3px * var(--k-poteza, 1)); }
+  35% { stroke-width: calc(7px * var(--k-poteza, 1)); }
+}
+.rasprsivanje {
+  position: absolute;
+  z-index: 650; /* iznad slojeva mape, ispod Leaflet kontrola */
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.listic-slavlja {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  color: var(--accent);
+  fill: currentColor; /* pun list, vidljiv i na svijetlim i na tamnim bojama mape */
+  opacity: 0;
+  animation: list-rasprsi 1.3s ease-out both;
+}
+@keyframes list-rasprsi {
+  0% { opacity: 0; transform: rotate(var(--ugao)) translateX(0) rotate(0deg) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--ugao)) translateX(var(--daljina)) rotate(var(--okret)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listic.potrosen.vene,
+  .mapa .leaflet-izabranaDrzava-pane path.puls,
+  .listic-slavlja {
+    animation: none;
+  }
 }
 .odgovara {
   display: inline-flex;

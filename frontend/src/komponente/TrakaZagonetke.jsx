@@ -3,6 +3,7 @@
 // Stoji u toku stranice ispod mape (ne preko nje), pa ne prekriva legendu, tabelu ni dugmad mape;
 // na telefonu se lijepi za dno ekrana i može se skupiti.
 import { useState } from 'react'
+import { bezPokreta } from '../pokret'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Puzzle } from 'lucide-react'
 import { procitajZagonetku } from '../lib/lokalno'
@@ -10,6 +11,8 @@ import { useDrzaveZagonetke, useIgra } from '../useIgra'
 import { DNEVNA, VJEZBA, brojDanasnje, formatirajKm, uToku } from '../zagonetka.js'
 import PoljePogadjanja from './PoljePogadjanja'
 import { Listici, Odgovara, Strelica } from './DijeloviZagonetke'
+
+const TRAJANJE_SLAVLJA_MS = 1600
 
 // Koja igra je u toku (posljednja igrana); jučerašnja dnevna se još može završiti, starija ne
 function igraUToku() {
@@ -20,13 +23,15 @@ function igraUToku() {
   return z.aktivna
 }
 
-function Traka({ vrsta }) {
+function Traka({ vrsta, naPogodak }) {
   const { zapis, zauzeto, greska, pogadjaj } = useIgra(vrsta, { samoSacuvana: true })
   const drzave = useDrzaveZagonetke()
   const [otvorenTrag, setOtvorenTrag] = useState(false)
   // Na telefonu traka počinje skupljena (inače bi prekrila veliki dio mape); otvara se dugmetom
   const [skupljeno, setSkupljeno] = useState(() => Boolean(window.matchMedia?.('(max-width: 900px)').matches))
   const [posljednji, setPosljednji] = useState(null)
+  // Posle pogotka mapa prvo leti do države i slavi (~1,5 s), pa traka tek onda pokaže da je pogođeno
+  const [slavi, setSlavi] = useState(false)
 
   const s = zapis?.stanje
   if (!s) return null
@@ -36,6 +41,13 @@ function Traka({ vrsta }) {
     const odgovor = await pogadjaj(iso3)
     setPosljednji(odgovor)
     setOtvorenTrag(false)
+    if (odgovor?.tacno) {
+      naPogodak?.(iso3)
+      if (!bezPokreta()) {
+        setSlavi(true)
+        setTimeout(() => setSlavi(false), TRAJANJE_SLAVLJA_MS)
+      }
+    }
   }
 
   return (
@@ -45,7 +57,7 @@ function Traka({ vrsta }) {
           <Puzzle size={16} strokeWidth={2} aria-hidden="true" />
           {vrsta === VJEZBA ? 'Vježba' : `Zagonetka #${s.broj}`}
         </span>
-        <Listici broj={s.listici} najvise={s.najvise_listica} kompaktno />
+        <Listici broj={s.listici} najvise={s.najvise_listica} mali />
         {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
         <Link className="dugme-link mali traka-nazad" to={nazad}>← Nazad na zagonetku</Link>
         <button type="button" className="dugme-ikona traka-skupi" onClick={() => setSkupljeno(!skupljeno)}
@@ -54,7 +66,7 @@ function Traka({ vrsta }) {
         </button>
       </div>
       {!skupljeno && (
-        s.kraj ? (
+        s.kraj && !slavi ? (
           <p className="traka-kraj">
             {s.pogodjeno ? 'Pogođeno! ' : 'Igra je završena. '}
             <Link to={nazad}>Pogledaj rješenje i šta si naučio →</Link>
@@ -67,7 +79,7 @@ function Traka({ vrsta }) {
               <span className="traka-trag-tekst"><b>Trag {trag.redni}:</b> {trag.tekst}</span>
             </button>
             <PoljePogadjanja drzave={drzave} pogadjane={zapis.pokusaji.map((p) => p.iso3)} naPokusaj={naPokusaj}
-              onemoguceno={zauzeto} kompaktno />
+              onemoguceno={zauzeto || slavi} kompaktno />
           </div>
         )
       )}
@@ -82,7 +94,8 @@ function Traka({ vrsta }) {
   )
 }
 
-export default function TrakaZagonetke() {
+// naPogodak(iso3): stranica sa mapom leti do pogođene države i slavi (obris i listići)
+export default function TrakaZagonetke({ naPogodak }) {
   const [vrsta] = useState(igraUToku)
-  return vrsta ? <Traka vrsta={vrsta} /> : null
+  return vrsta ? <Traka vrsta={vrsta} naPogodak={naPogodak} /> : null
 }
