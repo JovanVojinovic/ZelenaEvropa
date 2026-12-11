@@ -136,13 +136,15 @@ def cinjenice(sesija: Session) -> tuple[Cinjenice, Cinjenice]:
     return godisnje, replace(godisnje, uzivo=zivi)
 
 
-def osnovni_plan(godisnje: Cinjenice, t: str, seme: str) -> list[Trag]:
-    """Osnovni plan (samo godišnji tragovi, podrazumijevane reference): isti za sve korisnike tog dana."""
-    kljuc = (id(godisnje), t, seme)
+def osnovni_plan(godisnje: Cinjenice, t: str, seme: str, prvi: frozenset[str] | None = None) -> list[Trag]:
+    """Osnovni plan (samo godišnji tragovi, podrazumijevane reference): isti za sve korisnike tog dana.
+    `prvi`: pokazatelji dozvoljeni za 1. trag tog dana (pokazatelji_prvog_traga)."""
+    kljuc = (id(godisnje), t, seme, prvi)
     with _brava:
         if kljuc in _planovi:
             return _planovi[kljuc]
-    plan = sastavi_sigurno(godisnje, t, tragovi_godisnji(godisnje, t, list(POZNATE + OSTALE_REFERENCE)), seme)
+    plan = sastavi_sigurno(godisnje, t, tragovi_godisnji(godisnje, t, list(POZNATE + OSTALE_REFERENCE)), seme,
+                           prvi=prvi)
     with _brava:
         if len(_planovi) > 500:
             _planovi.clear()

@@ -3101,17 +3101,31 @@ select {
 }
 .listic-slavlja {
   position: absolute;
-  left: -9px;
-  top: -9px;
+  left: var(--pola);
+  top: var(--pola);
   color: var(--accent);
   fill: currentColor; /* pun list, vidljiv i na svijetlim i na tamnim bojama mape */
   opacity: 0;
-  animation: list-rasprsi 1.3s ease-out both;
+  animation: list-rasprsi 1.4s both;
 }
+/* Brzo izletanje (prvih ~0,3 s), pa sporo padanje i nestajanje */
 @keyframes list-rasprsi {
-  0% { opacity: 0; transform: rotate(var(--ugao)) translateX(0) rotate(0deg) scale(0.6); }
-  15% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--ugao)) translateX(var(--daljina)) rotate(var(--okret)) scale(1); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.5);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  6% { opacity: 1; }
+  22% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--okret) * 0.4)) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+  }
+  60% { opacity: 0.9; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + var(--pad))) rotate(var(--okret)) scale(0.85);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .listic.potrosen.vene,

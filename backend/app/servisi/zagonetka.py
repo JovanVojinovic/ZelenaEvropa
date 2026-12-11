@@ -72,6 +72,13 @@ NAJVISE_PO_POKAZATELJU = 1
 NAJVISE_PO_POKAZATELJU_IZUZETAK = 2
 # Odnos prema EU (članica / kandidat …) najranije kao 3. trag: prvi tragovi šalju korisnika na sajt
 NAJRANIJE_STATUS = 3
+# Prvi trag dnevne zagonetke: pokazatelji su podijeljeni u dvije grupe koje se smjenjuju po danima, pa prvi trag
+# nikad nije o istom pokazatelju (pa ni iste vrste i o istom pokazatelju) kao prvi trag prethodnog dana. Pravilo ne
+# zavisi od plana prethodnog dana (nema lanca „juče zavisi od prekjuče"). Trag uživo nikad nije prvi.
+GRUPE_PRVOG_TRAGA = (
+    frozenset({"co2_po_stanovniku", "otpad_po_stanovniku"}),
+    frozenset({"udio_oie_u_bruto_potrosnji", "izlozenost_pm25", "put_do_2030"}),
+)
 
 KRATKI_NAZIVI = {
     "co2_po_stanovniku": "CO₂ po stanovniku",
@@ -90,6 +97,11 @@ GRUPE_IZVORA = {
     "nuklearna": ("B14",), "vjetar": ("B18", "B19"), "hidro": ("B11", "B12"),
     "ugalj": ("B02", "B03", "B05", "B07", "B08"), "gas": ("B04",), "sunce": ("B16",), "biomasa": ("B01",),
 }
+# Pragovi udjela izvora (od najvećeg): trag uzima najveći koji važi u svakom od 24 sata (sa rezervom 2 p.p.)
+PRAGOVI_IZVORA = (("75", 75.0, "tri četvrtine"), ("67", 200 / 3, "dvije trećine"), ("50", 50.0, "polovine"),
+                  ("33", 100 / 3, "trećine"), ("25", 25.0, "četvrtine"), ("20", 20.0, "petine"),
+                  ("10", 10.0, "desetine"))
+REZERVA_PRAGA = 2.0
 NAZIVI_GRUPA = {  # u genitivu: „udio vjetra", „najviše struje iz uglja"
     "nuklearna": "nuklearnih elektrana", "vjetar": "vjetra (na kopnu i na moru)",
     "hidro": "hidroelektrana (protočnih i akumulacionih)", "ugalj": "uglja i sličnih goriva (u panelu: lignit, kameni ugalj, gas iz uglja, uljni škriljac, treset)",
@@ -202,6 +214,13 @@ def drzava_dana(dan: date, drzave: list[str]) -> str:
     if ciklus > 0 and redosljed[0] == _redosljed_ciklusa(drzave, ciklus - 1)[-1]:
         redosljed[0], redosljed[1] = redosljed[1], redosljed[0]
     return redosljed[pozicija]
+
+
+def pokazatelji_prvog_traga(dan: date | None) -> frozenset[str] | None:
+    """Pokazatelji dozvoljeni za 1. trag tog dana (None = bez ograničenja, npr. „Vježbaj")."""
+    if dan is None:
+        return None
+    return GRUPE_PRVOG_TRAGA[(dan - POCETAK).days % len(GRUPE_PRVOG_TRAGA)]
 
 
 def drzava_vjezbe(token: str, drzave: list[str]) -> str:
@@ -579,8 +598,8 @@ def _uslovi_izvora(u: PodaciUzivo, d: str) -> dict[str, bool]:
     for g in GRUPE_IZVORA:
         najmanji = min(s.sati[h].udjeli.get(g, 0.0) for h in prozor)
         najveci = max(s.sati[h].udjeli.get(g, 0.0) for h in prozor)
-        for prag in (50, 25, 10):
-            rezultat[f"udio:{g}:{prag}"] = najmanji > prag
+        for kljuc_praga, prag, _ in PRAGOVI_IZVORA:
+            rezultat[f"udio:{g}:{kljuc_praga}"] = najmanji > prag
         rezultat[f"bez:{g}"] = najveci == 0
         rezultat[f"najmanji:{g}"] = najmanji  # pomoćno (za izbor praga sa rezervom)
     return rezultat
@@ -646,13 +665,14 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
         najmanji = moji.get(f"najmanji:{g}")
         if najmanji is None:
             continue
-        for prag in (50, 25, 10):
-            if najmanji >= prag + 2:  # rezerva, da uslov jasno važi
-                kljuc = f"udio:{g}:{prag}"
+        for kljuc_praga, prag, razlomak in PRAGOVI_IZVORA:  # samo najveći prag koji jasno važi
+            if najmanji >= prag + REZERVA_PRAGA:
+                kljuc = f"udio:{g}:{kljuc_praga}"
                 iz_izvora.append(Trag(
                     kljuc=f"izvori:{kljuc}", vrsta=UZIVO_IZVORI, uzivo=True, iz_panela=True,
                     maska=maska_izvora(kljuc), link=link,
-                    tekst=f"{uvod} udio {NAZIVI_GRUPA[g]} u proizvodnji struje bio je veći od {prag} %.",
+                    tekst=f"{uvod} iz {NAZIVI_GRUPA[g]} dolazilo je više od {razlomak} proizvedene struje "
+                          f"(više od {prag:.0f} %).",
                     detalj=f"Najmanji udio {NAZIVI_GRUPA[g]} u posljednja 24 sata: {formatiraj_broj(najmanji, '%')}."))
                 break
         if g in ("ugalj", "nuklearna") and moji.get(f"bez:{g}"):
@@ -795,7 +815,8 @@ def _zavrsi(c: Cinjenice, t: str, prvih5: list[Trag]) -> list[Trag]:
 
 
 def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: list[Trag] | None = None,
-                 sirina: int = 60, po_pokazatelju: int = NAJVISE_PO_POKAZATELJU) -> list[Trag] | None:
+                 sirina: int = 60, po_pokazatelju: int = NAJVISE_PO_POKAZATELJU,
+                 prvi: frozenset[str] | None = None) -> list[Trag] | None:
     """Pretraga snopa (beam search): gradi niz tragova 1–5 tako da broj kandidata prati CILJ_BROJA, pa
     dodaje susjeda. Vraća najbolji plan u kojem posle 6 tragova odgovara samo t, ili None."""
     rng = random.Random(seme)
@@ -810,6 +831,8 @@ def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: lis
             n_prije = broj_jedinica(st.maska)
             for tr in pool:
                 if not _dozvoljen(st.niz, tr, n_prije, pozicija, po_pokazatelju):
+                    continue
+                if pozicija == 1 and prvi is not None and tr.pokazatelj not in prvi:
                     continue
                 m = st.maska & tr.maska
                 n = broj_jedinica(m)
@@ -837,22 +860,26 @@ def sastavi_plan(c: Cinjenice, t: str, pool: list[Trag], seme: str, prefiks: lis
 
 
 def sastavi_sigurno(c: Cinjenice, t: str, pool: list[Trag], seme: str,
-                    prefiks: list[Trag] | None = None) -> list[Trag]:
+                    prefiks: list[Trag] | None = None, prvi: frozenset[str] | None = None) -> list[Trag]:
     """Plan po svim pravilima ako ikako može (širi snop); zatim izuzetak (isti godišnji pokazatelj dvaput);
     tek onda prvo slovo kao rezerva."""
     # Izuzetak je potreban samo državama sa malo različitih godišnjih tragova: Ukrajina (2 pokazatelja + odnos
     # prema EU), Gruzija (3 + odnos prema EU) i UK (2 + „Put do 2030" + odnos prema EU) imaju manje od 5
     # pokazatelja za 5 mjesta; kod Gruzije i UK izuzetak nestaje kad trag uživo zauzme to mjesto.
-    for sa_slovom, po_pokazatelju, sirina in (
-            (False, NAJVISE_PO_POKAZATELJU, 60), (False, NAJVISE_PO_POKAZATELJU, 250),
-            (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 60), (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250),
-            (True, NAJVISE_PO_POKAZATELJU, 250), (True, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250)):
-        p = pool + ([trag_slovo(c, t)] if sa_slovom else [])
-        plan = sastavi_plan(c, t, p, seme, prefiks, sirina, po_pokazatelju)
-        if plan:
-            if po_pokazatelju > NAJVISE_PO_POKAZATELJU:
-                log.info("Zagonetka %s: isti godišnji pokazatelj dvaput (izuzetak, inače nema jedne države)", t)
-            return plan
+    # Pravilo prvog traga (grupa pokazatelja za taj dan) se popušta tek kad ništa drugo ne ide
+    for grupa in ([prvi, None] if prvi is not None and not prefiks else [None]):
+        for sa_slovom, po_pokazatelju, sirina in (
+                (False, NAJVISE_PO_POKAZATELJU, 60), (False, NAJVISE_PO_POKAZATELJU, 250),
+                (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 60), (False, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250),
+                (True, NAJVISE_PO_POKAZATELJU, 250), (True, NAJVISE_PO_POKAZATELJU_IZUZETAK, 250)):
+            p = pool + ([trag_slovo(c, t)] if sa_slovom else [])
+            plan = sastavi_plan(c, t, p, seme, prefiks, sirina, po_pokazatelju, grupa)
+            if plan:
+                if po_pokazatelju > NAJVISE_PO_POKAZATELJU:
+                    log.info("Zagonetka %s: isti godišnji pokazatelj dvaput (izuzetak, inače nema jedne države)", t)
+                if prvi is not None and grupa is None and not prefiks:
+                    log.warning("Zagonetka %s: prvi trag nije iz grupe pokazatelja za taj dan (nije moguće)", t)
+                return plan
     raise ValueError(f"Nije moguće sastaviti tragove za {t}")
 
 
@@ -890,9 +917,14 @@ def umetni_uzivo(c: Cinjenice, t: str, plan: list[Trag], sa_mape: list[Trag], iz
     izvorima: što kasnije, jer je dozvoljen tek kad odgovara ≤ 7), ako plan i dalje poštuje sva pravila
     i sužava postepeno. Već otkriveni tragovi (prvih `otkriveno`) se ne mijenjaju."""
     if not any(tr.vrsta == UZIVO_MAPA for tr in plan):
-        plan = _najbolja_zamjena(c, t, plan, sa_mape, (2, 3, 1, 4, 5), otkriveno) or plan
+        plan = _najbolja_zamjena(c, t, plan, sa_mape, (2, 3, 4, 5), otkriveno) or plan
     if not any(tr.vrsta == UZIVO_IZVORI for tr in plan):
-        plan = _najbolja_zamjena(c, t, plan, iz_izvora, (5, 4, 3, 2), otkriveno) or plan
+        # Prednost imaju tragovi o onome što država ima (najveći izvor, udio izvora); o odsustvu („bez uglja")
+        # samo ako nijedan takav ne može ući u plan (ne sužava izbor kako treba)
+        ima = [tr for tr in iz_izvora if not tr.kljuc.startswith("izvori:bez:")]
+        nema = [tr for tr in iz_izvora if tr.kljuc.startswith("izvori:bez:")]
+        plan = (_najbolja_zamjena(c, t, plan, ima, (5, 4, 3, 2), otkriveno)
+                or _najbolja_zamjena(c, t, plan, nema, (5, 4, 3, 2), otkriveno) or plan)
     return plan
 
 
@@ -923,7 +955,7 @@ def reference_za(ref: str | None) -> list[str]:
 
 
 def plan_igre(c: Cinjenice, t: str, seme: str, ref: str | None = None, otkriveni: list[str] | None = None,
-              osnovni: list[Trag] | None = None) -> tuple[list[Trag], dict[int, str]]:
+              osnovni: list[Trag] | None = None, prvi: frozenset[str] | None = None) -> tuple[list[Trag], dict[int, str]]:
     """Konačnih 6 tragova za igru i zamijenjeni tragovi {pozicija (0–5): ključ starog traga}.
 
     1. Osnovni plan: samo godišnji tragovi i podrazumijevane reference, isti za sve korisnike tog dana.
@@ -935,7 +967,7 @@ def plan_igre(c: Cinjenice, t: str, seme: str, ref: str | None = None, otkriveni
     otkriveni = list(otkriveni or [])[:BROJ_TRAGOVA]
     pool_osnovni = tragovi_godisnji(c, t, list(POZNATE + OSTALE_REFERENCE))
     if osnovni is None:
-        osnovni = sastavi_sigurno(c, t, pool_osnovni, seme)
+        osnovni = sastavi_sigurno(c, t, pool_osnovni, seme, prvi=prvi)
     pool = tragovi_godisnji(c, t, reference_za(ref)) if ref else pool_osnovni
     sa_mape, iz_izvora = tragovi_uzivo(c, t, reference_za(ref))
     po_kljucu = {tr.kljuc: tr for tr in pool + sa_mape + iz_izvora}

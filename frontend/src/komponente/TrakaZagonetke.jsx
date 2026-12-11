@@ -12,7 +12,7 @@ import { DNEVNA, VJEZBA, brojDanasnje, formatirajKm, uToku } from '../zagonetka.
 import PoljePogadjanja from './PoljePogadjanja'
 import { Listici, Odgovara, Strelica } from './DijeloviZagonetke'
 
-const TRAJANJE_SLAVLJA_MS = 1600
+const TRAJANJE_SLAVLJA_MS = 1100 // let (0,6 s) + ~0,5 s: „Pogođeno!" se pojavi dok listovi još padaju
 
 // Koja igra je u toku (posljednja igrana); jučerašnja dnevna se još može završiti, starija ne
 function igraUToku() {

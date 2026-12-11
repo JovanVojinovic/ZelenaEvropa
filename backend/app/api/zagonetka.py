@@ -21,7 +21,8 @@ from app.db import daj_sesiju
 from app.osvjezavanje import pokreni_ako_zastarjelo
 from app.servisi.zagonetka import (
     BROJ_TRAGOVA, TREND, UZIVO_IZVORI, UZIVO_MAPA, UZOR, ZONA_ZAGONETKE, Cinjenice, Trag, brojevi_kandidata,
-    broj_zagonetke, dan_zagonetke, drzava_dana, drzava_vjezbe, naziv_smjera, plan_igre, smjer_stepeni, udaljenost_km,
+    broj_zagonetke, dan_zagonetke, drzava_dana, drzava_vjezbe, naziv_smjera, plan_igre, pokazatelji_prvog_traga,
+    smjer_stepeni, udaljenost_km,
 )
 from app.vrijeme import sada_utc
 
@@ -94,7 +95,8 @@ def _stanje(sesija: Session, z: StanjeZagonetkeZahtjev) -> tuple[StanjeZagonetke
 
     listici = BROJ_TRAGOVA - len(pogresni) - z.pomoci
     otkriveno = min(BROJ_TRAGOVA, 1 + len(pogresni) + z.pomoci)
-    plan, zamijenjeni = plan_igre(c, t, seme, ref, z.otkriveni[:otkriveno], osnovni_plan(godisnje, t, seme))
+    prvi = pokazatelji_prvog_traga(dan)  # dnevna: prvi trag ne ponavlja pokazatelj prethodnog dana
+    plan, zamijenjeni = plan_igre(c, t, seme, ref, z.otkriveni[:otkriveno], osnovni_plan(godisnje, t, seme, prvi), prvi)
     brojevi = brojevi_kandidata(c, plan)
     sa_pokusajima = brojevi_kandidata(c, plan[:otkriveno], iskljuci=c.maska(pogresni))
     pogodjeno = pogodjena == t

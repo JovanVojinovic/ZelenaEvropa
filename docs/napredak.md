@@ -1331,3 +1331,22 @@
 - Za odbranu:
   - Zašto Ukrajina ponekad dobije dva traga o istom pokazatelju: ima samo dva godišnja pokazatelja, nema struju uživo ni cilj za 2030, pa bez ponavljanja posle 6 tragova ne bi ostala jedna država.
   - Kako se izgubljen list razlikuje od punog bez boje: oblikom i ispunom (prazan, nagnut obris), što radi i za ljude koji ne razlikuju crvenu i zelenu.
+
+## Zagonetka – tragovi iz izvora, prvi trag po danima, veća animacija pogotka – urađeno (2026-12-11)
+- Šta radi:
+  - **Tragovi iz proizvodnje po izvorima** (panel „Sada"): prednost imaju tragovi o onome što država ima („najviše struje iz hidroelektrana", „iz uglja … više od trećine proizvedene struje"). Za udio izvora bira se **najveći prag** koji važi u svakom od 24 sata (sa rezervom 2 p.p.): tri četvrtine, dvije trećine, polovina, trećina, četvrtina, petina, desetina. Tragovi o odsustvu („nije bilo nuklearnih elektrana", „… uglja") samo ako nijedan trag o prisustvu ne može ući u plan.
+  - **Prvi trag dnevne zagonetke** nikad nije o istom pokazatelju kao prvi trag prethodnog dana. „Vježbaj" nema ovo pravilo.
+  - **Trag uživo nikad nije prvi** (ranije je trag sa mape „Sada" mogao zamijeniti 1. trag).
+  - **Animacija pogotka sa mape:** puls obrisa i 20 većih listova kreću zajedno, čim let stigne; listovi brzo izlete (~0,3 s) pa polako padaju i nestaju (~1,4 s); „Pogođeno!" se pojavi dok listovi još padaju.
+- Glavni fajlovi: `backend/app/servisi/zagonetka.py` (`PRAGOVI_IZVORA`, `GRUPE_PRVOG_TRAGA`, `pokazatelji_prvog_traga`, `umetni_uzivo`, `sastavi_sigurno`), `backend/app/citanje_zagonetke.py`, `backend/app/api/zagonetka.py`, `backend/testovi/test_zagonetka.py`, `frontend/src/komponente/Mapa.jsx`, `TrakaZagonetke.jsx`, `App.css`.
+- Endpointi: bez promjena (`GET /api/zagonetka` za dnevnu igru prosljeđuje grupu pokazatelja dana).
+- Odluke i zašto:
+  - **Prvi trag po grupama, ne „pogledaj juče":** pokazatelji su podijeljeni u dvije grupe koje se smjenjuju po danima: (CO₂, otpad) i (obnovljivi izvori, sitne čestice, Put do 2030). Dva uzastopna dana zato nikad nemaju prvi trag o istom pokazatelju, pa ni iste vrste i o istom pokazatelju. Da plan zavisi od plana prethodnog dana, taj bi zavisio od prekjučerašnjeg i tako unazad (sporo i krhko, a plan se mijenja i kad se baza osvježi). Ako za neku državu nijedan prvi trag iz grupe ne ide, pravilo se popušta i to se upiše u log. Na provjeri (12 dana × 41 država) to se nije desilo nijednom.
+  - **Najveći prag udjela:** „više od trećine" kaže više o državi i jače sužava izbor nego „više od 10 %". Rezerva od 2 p.p. je tu da uslov jasno važi i kad se podaci za posljednji sat malo promijene.
+  - **Prisustvo prije odsustva:** „bez nuklearnih" važi za većinu država i korisnika ne uči ništa o tome šta država ima. Na 12 dana × 41 država: 181 trag „najviše iz …", 235 tragova „više od … iz …", samo 14 o odsustvu.
+  - **Prvi trag nikad uživo:** podaci uživo se mijenjaju svakog sata, pa bi se prvi trag mogao razlikovati među korisnicima i ne bi se mogao porediti sa jučerašnjim.
+- Ograničenja i poznati problemi: kod države koja nema struju uživo (npr. Turska, Ukrajina) tragova iz izvora nema, pa ostaju samo godišnji tragovi.
+- Provjera (11. 12. 2026): backend 406 testova (novi: grupe prvog traga se smjenjuju i plan ih poštuje, trag uživo nikad prvi, najveći prag udjela, prednost traga o prisustvu); frontend 62 testa i build; pregledač: listovi (20) i puls kreću u istom trenutku (~0,8 s posle Enter, uz let i odgovor servera), „Pogođeno!" posle ~1,3 s dok listovi još padaju, listovi nestaju posle ~2,3 s; uz smanjen pokret bez animacija; konzola bez grešaka.
+- Za odbranu:
+  - Zašto pravilo o prvom tragu ne gleda jučerašnji plan, nego grupe pokazatelja po danima.
+  - Zašto je trag „iz uglja više od polovine struje" bolji od traga „bez nuklearnih elektrana".

@@ -283,3 +283,71 @@ def test_trag_blizu_prosjeka_kaze_gdje_se_vidi(c):
                 assert "±10 %" in tr.tekst and "sredini legende" in tr.tekst
                 return
     pytest.fail("nijedan trag blizu prosjeka EU u probnim podacima")
+
+
+def test_prvi_trag_nije_o_istom_pokazatelju_kao_juce(c):
+    """Grupe pokazatelja prvog traga se smjenjuju po danima (nikad ista vrsta i isti pokazatelj dva dana zaredom)."""
+    from app.citanje_zagonetke import osnovni_plan  # noqa: F401 (isti put kao API)
+    from app.servisi.zagonetka import pokazatelji_prvog_traga
+    assert pokazatelji_prvog_traga(None) is None
+    for k in range(6):
+        danas = pokazatelji_prvog_traga(POCETAK + timedelta(days=k))
+        sutra = pokazatelji_prvog_traga(POCETAK + timedelta(days=k + 1))
+        assert danas and sutra and not danas & sutra
+    for k in range(3):
+        dan = POCETAK + timedelta(days=k)
+        prvi = pokazatelji_prvog_traga(dan)
+        for t in c.drzave:
+            plan, _ = plan_igre(c, t, f"dan-{dan}", prvi=prvi)
+            assert plan[0].pokazatelj in prvi, (dan, t, plan[0].kljuc)
+            assert not plan[0].uzivo
+
+
+def test_trag_uzivo_nikad_prvi(planovi):
+    for t, plan in planovi.items():
+        assert not plan[0].uzivo, (t, plan[0].kljuc)
+
+
+def test_udio_izvora_najveci_prag_koji_vazi(c):
+    from app.servisi.zagonetka import PRAGOVI_IZVORA, REZERVA_PRAGA, _uslovi_izvora
+    pragovi = {k: v for k, v, _ in PRAGOVI_IZVORA}
+    nadjeno = 0
+    for t in c.uzivo.drzave:
+        _, iz_izvora = tragovi_uzivo(c, t, ["DEU"])
+        uslovi = _uslovi_izvora(c.uzivo, t)
+        po_grupi = {}
+        for tr in iz_izvora:
+            if tr.kljuc.startswith("izvori:udio:"):
+                _, _, g, k = tr.kljuc.split(":")
+                assert g not in po_grupi  # najviše jedan prag po izvoru
+                po_grupi[g] = k
+                najmanji = uslovi[f"najmanji:{g}"]
+                assert najmanji >= pragovi[k] + REZERVA_PRAGA
+                vise = [v for v in pragovi.values() if v > pragovi[k]]
+                assert all(najmanji < v + REZERVA_PRAGA for v in vise), (t, g, k, najmanji)
+                nadjeno += 1
+    assert nadjeno
+
+
+def test_trag_o_odsustvu_samo_kad_nijedan_o_prisustvu_ne_ide(c):
+    """umetni_uzivo: trag o onome što država ima ima prednost; „bez …" samo kad nijedan takav ne može u plan."""
+    from app.servisi.zagonetka import (
+        POZNATE, OSTALE_REFERENCE, _najbolja_zamjena, sastavi_sigurno, umetni_uzivo,
+    )
+    provjereno = 0
+    for t in c.uzivo.drzave:
+        _, iz_izvora = tragovi_uzivo(c, t, ["DEU"])
+        ima = [tr for tr in iz_izvora if not tr.kljuc.startswith("izvori:bez:")]
+        nema = [tr for tr in iz_izvora if tr.kljuc.startswith("izvori:bez:")]
+        if not nema:
+            continue
+        osnovni = sastavi_sigurno(c, t, tragovi_godisnji(c, t, list(POZNATE + OSTALE_REFERENCE)), f"test-{t}")
+        plan = umetni_uzivo(c, t, osnovni, [], iz_izvora)
+        izabran = [tr.kljuc for tr in plan if tr.uzivo]
+        moze_ima = _najbolja_zamjena(c, t, osnovni, ima, (5, 4, 3, 2), 0) is not None
+        if moze_ima:
+            assert izabran and not izabran[0].startswith("izvori:bez:"), (t, izabran)
+        elif izabran:
+            assert izabran[0].startswith("izvori:bez:")
+        provjereno += 1
+    assert provjereno

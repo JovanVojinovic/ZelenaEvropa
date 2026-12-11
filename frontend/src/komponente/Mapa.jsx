@@ -97,14 +97,22 @@ function idiNa(mapa, okvir, opcije = {}) {
   else mapa.flyToBounds(okvir, { ...opcije, duration: TRAJANJE_LETA })
 }
 
-// Pogodak u zagonetki (iz trake na mapi): posle leta obris države pulsira ~1 s, a iz nje se rasprši
-// nekoliko listića (~1,3 s). Boje država se ne mijenjaju i ne blijede: isticanje je samo obrisom i listićima.
+// Pogodak u zagonetki (iz trake na mapi): čim let stigne do države, obris pulsira ~1 s i istovremeno se iz nje
+// rasprši 20 listova: brzo izlete (~0,3 s), pa polako padaju i nestaju (ukupno ~1,4 s).
+// Boje država se ne mijenjaju i ne blijede: isticanje je samo obrisom i listovima.
 const TRAJANJE_SLAVLJA_MS = 1500
-const LISTICI_SLAVLJA = Array.from({ length: 9 }, (_, i) => ({
-  ugao: (360 / 9) * i + (i % 2 ? 14 : -8),
-  daljina: 46 + (i % 3) * 18,
-  okret: (i % 2 ? 1 : -1) * (120 + i * 25),
-}))
+const BROJ_LISTOVA_SLAVLJA = 20
+const LISTICI_SLAVLJA = Array.from({ length: BROJ_LISTOVA_SLAVLJA }, (_, i) => {
+  const ugao = ((360 / BROJ_LISTOVA_SLAVLJA) * i + (i % 2 ? 9 : -6)) * (Math.PI / 180)
+  const daljina = 90 + ((i * 7) % 5) * 28 // 90–202 px, preko granica države
+  return {
+    dx: Math.round(Math.cos(ugao) * daljina),
+    dy: Math.round(Math.sin(ugao) * daljina),
+    pad: 50 + ((i * 3) % 4) * 15, // koliko još padne posle izletanja
+    okret: (i % 2 ? 1 : -1) * (140 + ((i * 37) % 160)),
+    velicina: 28 + ((i * 5) % 3) * 4, // 28–36 px (ranije 18–20)
+  }
+})
 
 // Boja reda sa razlikom prema EU u kratkoj kartici („blizu prosjeka" ostaje siv)
 const KLASA_OPISA = { bolje: 'tekst-bolje', losije: 'tekst-losije' }
@@ -335,7 +343,7 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
         if (proslava.iso3 !== izabranaRef.current) obris?.setStyle({ opacity: 0 })
         setRasprsivanje(null)
       }, TRAJANJE_SLAVLJA_MS)
-    }, TRAJANJE_LETA * 1000 + 80)
+    }, TRAJANJE_LETA * 1000) // čim let stigne: puls i listovi zajedno
     return () => {
       clearTimeout(pocetak)
       clearTimeout(kraj)
@@ -397,8 +405,9 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       {rasprsivanje && (
         <div key={rasprsivanje.id} className="rasprsivanje" style={{ left: rasprsivanje.x, top: rasprsivanje.y }} aria-hidden="true">
           {LISTICI_SLAVLJA.map((l, i) => (
-            <Leaf key={i} size={20} strokeWidth={1.5} className="listic-slavlja"
-              style={{ '--ugao': `${l.ugao}deg`, '--daljina': `${l.daljina}px`, '--okret': `${l.okret}deg`, animationDelay: `${i * 25}ms` }} />
+            <Leaf key={i} size={l.velicina} strokeWidth={1.5} className="listic-slavlja"
+              style={{ '--dx': `${l.dx}px`, '--dy': `${l.dy}px`, '--pad': `${l.pad}px`, '--okret': `${l.okret}deg`,
+                '--pola': `${-l.velicina / 2}px`, animationDelay: `${(i % 4) * 20}ms` }} />
           ))}
         </div>
       )}
