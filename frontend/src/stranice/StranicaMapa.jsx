@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, MousePointerClick, Radio, Target } from 'lucide-react'
 import { preuzmi } from '../api'
@@ -16,49 +16,66 @@ import PanelSada from '../komponente/PanelSada'
 import TabelaRanga from '../komponente/TabelaRanga'
 import TabelaPuta from '../komponente/TabelaPuta'
 import TabelaSada from '../komponente/TabelaSada'
+import TrakaZagonetke from '../komponente/TrakaZagonetke'
 
 // Podaci uživo („Sada") važe u kešu najviše 5 minuta: stariji se ne prikazuju nego se traže ponovo, a izabrani
 // pokazatelj se na otvorenoj stranici ponovo učitava svakih 5 minuta (backend osvježava jednom na sat).
 // Godišnji podaci ostaju u kešu do osvježavanja stranice.
 const ROK_SADA_MS = 5 * 60 * 1000
 const svjeze = (unos) => Boolean(unos) && Date.now() - unos.preuzeto < ROK_SADA_MS
+// Kartice panela koje se mogu otvoriti iz adrese (?kartica=trend), npr. iz zagonetke („Traži na sajtu →")
+const KARTICE_IZ_ADRESE = ['pregled', 'trend', 'vremeplov', 'vijesti']
+const KODOVI_SADA = POKAZATELJI_SADA.map((p) => p.kod)
 
 export default function StranicaMapa() {
   const [pokazatelji, setPokazatelji] = useState([])
-  // Jedini izbor na stranici: određuje i boje mape i sadržaj panela (pokazatelj ili „Put do 2030")
-  const [izabraniPokazatelj, setIzabraniPokazatelj] = useState(null)
   // Odgovori se čuvaju po pokazatelju (keš za ovu posjetu), pa je povratak na viđeni pokazatelj trenutan
   const [kesMape, setKesMape] = useState({})
-  const podaciMape = kesMape[izabraniPokazatelj] ?? null
   const [podaciPuta, setPodaciPuta] = useState(null)
   const [nazivi, setNazivi] = useState({})
   const [granice, setGranice] = useState(null)
-  // Izabrana država i režim su u adresi (/mapa?drzava=MNE&rezim=sada), pa se link može podijeliti
+  // Izabrana država i režim su u adresi (/mapa?drzava=MNE&rezim=sada), pa se link može podijeliti.
+  // Uz njih (korak 7) i pokazatelj, kartica panela i tabela: /mapa?pokazatelj=otpad_po_stanovniku&kartica=trend&tabela=1.
+  // Stari linkovi bez tih parametara rade kao ranije (prvi pokazatelj, Pregled, bez tabele).
   const [parametri, setParametri] = useSearchParams()
   const izabranaDrzava = parametri.get('drzava')
   const rezim = parametri.get('rezim') === SADA ? SADA : GODISNJE
-  const postaviParametre = (izmjene) => {
+  const pokazateljIzAdrese = parametri.get('pokazatelj')
+  const rezimSada = rezim === SADA
+  // Jedini izbor na stranici: određuje i boje mape i sadržaj panela (pokazatelj ili „Put do 2030").
+  // Čita se iz adrese; nepoznata vrijednost ili stari link bez nje → prvi pokazatelj (Sada: intenzitet).
+  const izabraniPokazatelj = !rezimSada && (pokazateljIzAdrese === PUT_DO_2030 || pokazatelji.some((p) => p.kod === pokazateljIzAdrese))
+    ? pokazateljIzAdrese
+    : (pokazatelji[0]?.kod ?? null)
+  // Režim „Sada": udio OIE, intenzitet ili vazduh
+  const pokazateljSada = rezimSada && KODOVI_SADA.includes(pokazateljIzAdrese) ? pokazateljIzAdrese : 'intenzitet'
+  const podaciMape = kesMape[izabraniPokazatelj] ?? null
+  // Kartica u panelu države (Pregled / Trend / Vremeplov / Vijesti) ostaje ista kad se klikne druga država
+  const karticaPanela = KARTICE_IZ_ADRESE.includes(parametri.get('kartica')) ? parametri.get('kartica') : 'pregled'
+  const prikaziTabelu = parametri.get('tabela') === '1'
+  const postaviParametre = (izmjene, opcije) => {
     const novi = new URLSearchParams(parametri)
     for (const [k, v] of Object.entries(izmjene)) {
       if (v) novi.set(k, v)
       else novi.delete(k)
     }
-    setParametri(novi)
+    setParametri(novi, opcije)
   }
   const setIzabranaDrzava = (iso3) => postaviParametre({ drzava: iso3 })
+  // Svaki režim pamti svoj izbor pokazatelja dok je stranica otvorena (povratak na Godišnje vraća isti pokazatelj)
+  const zapamceno = useRef({ [GODISNJE]: null, [SADA]: null })
   const setRezim = (r) => {
     setGreska(null)
-    postaviParametre({ rezim: r === SADA ? SADA : null })
+    zapamceno.current[rezim] = rezimSada ? pokazateljSada : izabraniPokazatelj
+    postaviParametre({ rezim: r === SADA ? SADA : null, pokazatelj: zapamceno.current[r] })
   }
-  // Režim „Sada": udio OIE, intenzitet ili vazduh
-  const [pokazateljSada, setPokazateljSada] = useState('intenzitet')
+  // Izbor korisnika ide u adresu bez novog unosa u istoriji, pa osvježavanje i podijeljeni link čuvaju isto
+  const izaberiPokazatelj = (kod) => postaviParametre({ pokazatelj: kod }, { replace: true })
+  const setKarticaPanela = (k) => postaviParametre({ kartica: k === 'pregled' ? null : k }, { replace: true })
+  const setPrikaziTabelu = (da) => postaviParametre({ tabela: da ? '1' : null }, { replace: true })
   // { pokazatelj: { podaci, preuzeto (ms) } }
   const [kesSada, setKesSada] = useState({})
   const podaciSada = svjeze(kesSada[pokazateljSada]) ? kesSada[pokazateljSada].podaci : null
-  const rezimSada = rezim === SADA
-  const [prikaziTabelu, setPrikaziTabelu] = useState(false)
-  // Kartica u panelu države (Pregled / Trend / Vremeplov / Vijesti) ostaje ista kad se klikne druga država
-  const [karticaPanela, setKarticaPanela] = useState('pregled')
   const [greska, setGreska] = useState(null)
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
   // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
@@ -67,9 +84,7 @@ export default function StranicaMapa() {
   useEffect(() => {
     preuzmi('/api/pokazatelji')
       .then((lista) => {
-        const zaMapu = lista.filter((p) => p.na_mapi)
-        setPokazatelji(zaMapu)
-        setIzabraniPokazatelj(zaMapu[0]?.kod ?? null)
+        setPokazatelji(lista.filter((p) => p.na_mapi))
       })
       .catch(() => setGreska('Podaci trenutno nisu dostupni. Pokušaj ponovo za koji minut.'))
     preuzmi('/api/drzave')
@@ -138,7 +153,7 @@ export default function StranicaMapa() {
     : []
   const dugmad = rezimSada ? POKAZATELJI_SADA : dugmadGodisnje
   const izabranoDugme = rezimSada ? pokazateljSada : izabraniPokazatelj
-  const izaberiDugme = rezimSada ? setPokazateljSada : setIzabraniPokazatelj
+  const izaberiDugme = izaberiPokazatelj
 
   // „Server se pokreće" samo ako se na podatke čeka duže (server stvarno spava), ne pri svakoj promjeni
   const sporo = useKasnjenje(!greska && (!ucitano || !granice), 4000)
@@ -221,7 +236,7 @@ export default function StranicaMapa() {
               key={izabranaDrzava}
               iso3={izabranaDrzava}
               pokazatelj={pokazateljSada}
-              naIzbor={setPokazateljSada}
+              naIzbor={izaberiPokazatelj}
               naZatvori={() => setIzabranaDrzava(null)}
             />
           ) : izabranaDrzava ? (
@@ -229,7 +244,7 @@ export default function StranicaMapa() {
               key={izabranaDrzava}
               iso3={izabranaDrzava}
               pokazatelj={izabraniPokazatelj}
-              naIzbor={setIzabraniPokazatelj}
+              naIzbor={izaberiPokazatelj}
               naZatvori={() => setIzabranaDrzava(null)}
               kartica={karticaPanela}
               naKarticu={setKarticaPanela}
@@ -252,6 +267,9 @@ export default function StranicaMapa() {
         </Pojava>
       </div>
 
+      {/* Zagonetka u toku (dnevna ili „Vježbaj"): traka sa trenutnim tragom ispod mape, iznad tabele */}
+      <TrakaZagonetke />
+
       {ucitano && prikaziTabelu && (
         <section className="kartica tabela-kartica" aria-label="Tabela">
           {rezimSada
@@ -261,6 +279,7 @@ export default function StranicaMapa() {
               : <TabelaRanga podaci={podaciMape} naKlik={setIzabranaDrzava} />}
         </section>
       )}
+
     </div>
   )
 }

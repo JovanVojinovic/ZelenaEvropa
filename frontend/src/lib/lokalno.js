@@ -2,6 +2,8 @@
 // Bez naloga: na server se ništa ne čuva. Sve je u try/catch: u privatnom prozoru ili kad je
 // localStorage blokiran aplikacija radi sa podrazumijevanim vrijednostima, samo ništa ne pamti.
 
+import { DNEVNA, VJEZBA, ispravnaIgra, ispravnaIstorija } from '../zagonetka.js'
+
 // Jedan ključ sa verzijom: ako se oblik podataka promijeni, nova verzija dobija novi ključ (ze_v2)
 const KLJUC = 'ze_v1'
 // Tema je pod posebnim ključem jer je čita i mala skripta u index.html prije učitavanja aplikacije
@@ -40,6 +42,12 @@ export function procitajMjesto() {
   return { drzava, grad: jeNaziv(grad) ? grad : null }
 }
 
+// Samo država koju je korisnik stvarno izabrao (bez podrazumijevane): zagonetka je koristi kao „tvoju državu" u poređenju
+export function procitajIzabranuDrzavu() {
+  const { drzava } = procitajSve()
+  return jeIso3(drzava) ? drzava : null
+}
+
 export function sacuvajMjesto({ drzava, grad }) {
   if (!jeIso3(drzava)) return false
   return dopuni({ drzava, grad: jeNaziv(grad) ? grad : null })
@@ -56,6 +64,24 @@ export function procitajKarticuMojDan() {
 export function sacuvajKarticuMojDan(kartica) {
   if (!jeKljucKartice(kartica)) return false
   return dopuni({ kartica_moj_dan: kartica })
+}
+
+// Zagonetka (korak 7): dnevna igra, igra u režimu „Vježbaj", istorija dnevnih igara (statistika, niz, kolekcija)
+// i koja je igra posljednja igrana (za traku na mapi). Neispravni zapisi se odbacuju (zagonetka.js).
+export function procitajZagonetku() {
+  const { zagonetka: z } = procitajSve()
+  const o = z && typeof z === 'object' ? z : {}
+  return {
+    [DNEVNA]: ispravnaIgra(o[DNEVNA]) && !o[DNEVNA].vjezba ? o[DNEVNA] : null,
+    [VJEZBA]: ispravnaIgra(o[VJEZBA]) && o[VJEZBA].vjezba ? o[VJEZBA] : null,
+    istorija: ispravnaIstorija(o.istorija),
+    aktivna: o.aktivna === VJEZBA ? VJEZBA : DNEVNA,
+  }
+}
+
+// izmjene: npr. { dnevna: zapis, aktivna: 'dnevna' } ili { istorija }
+export function sacuvajZagonetku(izmjene) {
+  return dopuni({ zagonetka: { ...procitajZagonetku(), ...izmjene } })
 }
 
 // Tema: 'light', 'dark' ili null (korisnik nije birao, prati se sistem)
@@ -77,7 +103,7 @@ export function sacuvajTemu(tema) {
   }
 }
 
-// „Obriši moje podatke": briše sve što aplikacija čuva u ovom pregledaču (mjesto, kartica u Moj dan, tema, kasnije zagonetka)
+// „Obriši moje podatke": briše sve što aplikacija čuva u ovom pregledaču (mjesto, kartica u Moj dan, tema, zagonetka: igre, statistika i kolekcija)
 export function obrisiMojePodatke() {
   try {
     localStorage.removeItem(KLJUC)

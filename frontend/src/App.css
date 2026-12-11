@@ -3007,3 +3007,555 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Zagonetka „Pogodi državu" (korak 7) ---------- */
+/* Tačno/netačno: ikonica i riječ, nikad samo boja i nikad zeleno/crveno. Listići i istaknuto: boja interfejsa (akcenat). */
+.stranica-zagonetka {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+.naslov-zagonetke {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 0;
+}
+.stranica-zagonetka > .poruka {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dugme:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.igra {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.igra-vrh {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.igra-vrh .odbrojavanje {
+  margin-left: auto;
+}
+.listici {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.listici.kompaktno {
+  gap: 4px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.listic.pun {
+  color: var(--accent);
+  fill: var(--accent-soft);
+}
+.listic.potrosen {
+  color: var(--text-muted); /* bez ispune; pun listić ima ispunu i boju akcenta */
+}
+.odgovara {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.odgovara b {
+  color: var(--accent);
+  font-family: var(--font-naslov);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.odbrojavanje {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.odbrojavanje .brojka {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tragovi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trag {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.trag-broj {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+.trag-tijelo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.trag-tijelo p {
+  margin: 0;
+  line-height: 1.45;
+}
+.trag-napomena {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+.trag-dno {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trag.zakljucan {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+.trag.zakljucan .trag-broj {
+  color: var(--text-muted);
+}
+.igra-unos {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.igra-unos .polje-pogadjanja {
+  flex: 1 1 320px;
+}
+.igra-napomena {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.igra-podnaslov {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+/* Polje za pogađanje sa prijedlozima (combobox) */
+.polje-pogadjanja {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.polje-oznaka {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.polje-red {
+  display: flex;
+  gap: 8px;
+}
+.polje-omot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.polje-omot input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 1rem;
+}
+.prijedlozi {
+  position: absolute;
+  z-index: 1100; /* iznad Leaflet kontrola kad je polje u traci na mapi */
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--senka-hover);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.prijedlozi li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.prijedlozi li.aktivan {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Pokušaji: ikonica + riječ, strelica smjera i udaljenost */
+.pokusaji {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pokusaj {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.pokusaj > svg {
+  color: var(--text-muted);
+  flex: none;
+}
+.pokusaj.tacno {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pokusaj.tacno > svg {
+  color: var(--accent);
+}
+.pokusaj-smjer {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.strelica-smjera {
+  color: var(--text);
+  flex: none;
+}
+
+/* Kraj igre */
+.kraj-zagonetke {
+  padding: 24px;
+}
+.kraj-vrh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
+  align-items: start;
+}
+.kraj-vrh h2 {
+  margin: 6px 0 8px;
+  font-size: 1.6rem;
+}
+.kraj-vrh p {
+  margin: 0 0 12px;
+}
+.kraj-dugmad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.podijeli {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.podijeli .sporedno {
+  font-size: 0.85rem;
+}
+.kraj-zagonetke h3 {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+.nauceno {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nauceno p {
+  margin: 0 0 2px;
+}
+.nauceno-detalj {
+  font-size: 0.92rem;
+}
+
+/* Male mape (bez imena država) */
+.mapa-zagonetke {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--mapa-more);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.mapa-rjesenja {
+  aspect-ratio: 600 / 558;
+}
+.mapa-zagonetke path {
+  fill: var(--mapa-neutralno);
+  stroke: var(--mapa-ivica);
+  stroke-width: 0.6px;
+}
+.mapa-zagonetke path.rjesenje,
+.mapa-zagonetke path.pogodjena {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 1.2px;
+}
+
+/* Statistika */
+.statistika-zagonetke {
+  padding: 20px 24px;
+}
+.statistika-zagonetke h2 {
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+}
+.statistika-zagonetke h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+.statistika-zagonetke > .sporedno {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+}
+.statistika-brojke {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.statistika-brojke div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.statistika-brojke dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.statistika-brojke dd {
+  margin: 2px 0 0;
+  font-family: var(--font-naslov);
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.statistika-raspored {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.raspodjela {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.raspodjela li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+.raspodjela-oznaka {
+  color: var(--text-muted);
+}
+.raspodjela-traka {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+}
+.raspodjela-traka::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--udio, 0) * 100%);
+  min-width: 2px;
+  background: var(--text-muted);
+  border-radius: 999px;
+}
+.raspodjela-broj {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.legenda-kolekcije {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+.legenda-kolekcije .kvadrat {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.statistika-dno {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.statistika-dno .sporedno {
+  font-size: 0.85rem;
+}
+
+/* Traka zagonetke na stranici sa mapi (ispod mape, u toku stranice: ne prekriva mapu, legendu ni tabelu) */
+.traka-zagonetke {
+  margin-top: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.traka-vrh {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.traka-naziv {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.traka-nazad {
+  margin-left: auto;
+  text-decoration: none;
+}
+.traka-skupi {
+  width: 32px;
+  height: 32px;
+  display: none;
+}
+.traka-tijelo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  gap: 12px;
+  align-items: center;
+}
+.traka-trag {
+  text-align: left;
+  border: 0;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.traka-trag.otvoren {
+  display: block;
+}
+.traka-pokusaj,
+.traka-kraj {
+  margin: 0;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.traka-pokusaj {
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .kraj-vrh,
+  .statistika-raspored,
+  .traka-tijelo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kraj-vrh .mapa-rjesenja {
+    max-width: 320px;
+  }
+  /* Na telefonu se traka lijepi za dno ekrana dok se gledaju mapa i panel, i može se skupiti */
+  .traka-zagonetke {
+    position: sticky;
+    bottom: 8px;
+    z-index: 1000;
+    box-shadow: var(--senka-hover);
+  }
+  .traka-skupi {
+    display: inline-grid;
+  }
+  .traka-zagonetke.skupljeno .odgovara {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .igra,
+  .kraj-zagonetke,
+  .statistika-zagonetke {
+    padding: 16px;
+  }
+  .statistika-brojke {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .igra-vrh .odbrojavanje {
+    margin-left: 0;
+  }
+  .pokusaj-smjer {
+    margin-left: 0;
+    width: 100%;
+  }
+  .traka-nazad {
+    margin-left: 0;
+  }
+}
