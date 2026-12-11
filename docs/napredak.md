@@ -31,6 +31,7 @@
 
 - **Koju EPA tabelu koristi WAQI (2012 ili 2024)?** Aplikacija preračunava US AQI u µg/m³ po tabeli iz 2024 (`EPA_TABELA_PM25` u `.env`, podrazumijevano 2024). Kad EEA ponovo počne da objavljuje (od 10. 12. 2026. u prekidu), uporediti za isti sat i stanicu EEA vrijednost u µg/m³ sa našim preračunom WAQI vrijednosti i po potrebi prebaciti na 2012. Razlika je mala do US AQI 100 (najviše 2,4 µg/m³), a velika iznad 150 (npr. 178: 94,0 ili 107,8 µg/m³).
 - **Vremenska zona EEA satnih podataka (UTC ili UTC+1)?** Skripta `uvoz_ritma_vazduha.py` pretpostavlja UTC (`EEA_POMAK_OD_UTC_SATI = 0`), jer se EEA vrijednosti poklapaju sa OpenAQ vrijednostima pomjerenim za 1 h, a OpenAQ sat označava krajem. Kad EEA ponovo počne da objavljuje, uporediti isti sat i stanicu sa WAQI mjerenjima iz `vazduh_stanica`; ako je UTC+1, upisati 1 i ponovo pokrenuti skriptu (lokalno i `--neon`). Greška bi pomjerila ritam za 1 h.
+- **Pratiti Neon mrežni promet** (Neon konzola > Usage > Network transfer; limit besplatnog plana 5 GB mjesečno): posle keša u memoriji procjena je ~0,3–0,7 GB mjesečno (vidi unos „Manje prometa iz Neon baze"). Ako dnevni rast bude veći od ~50 MB, javiti.
 - **Pratiti Neon CU-sate** (Neon konzola, Usage / Compute): procjena je ~45–65 CU-sati mjesečno od 100 (vidi unos „Dnevni ritam vazduha sa stanica i štednja Neon baze"). Ako sredinom mjeseca bude preko 50, prebaciti stanice nazad na jednom na sat.
 - **Na Neonu pokrenuti `python skripte\uvoz_ritma_vazduha.py --neon`** (poslije push-a i deploy-a), inače hosting nema ritam.
 - **Na Renderu dodati `WAQI_TOKEN`** (Environment backenda). Bez njega hosting radi, ali prikazuje samo model.
@@ -1639,3 +1640,54 @@
 - Odluke i zašto: tim je tražio isti izgled grafika svuda; linija i tačke su bili drugačiji grafik samo za 5 gradova. Model se za gradove sa ritmom i dalje ne crta, jer bi protivrječio zelenom okviru (model kaže da je veče najčistije, mjerenja da je najgore). Današnja mjerenja nisu stubići, da se na jednom grafiku ne miješa „izmjereno danas" i „obično".
 - Ograničenja: na grafiku se iz izgleda ne vidi razlika između uobičajenog dana i prognoze (vidi se samo iz naslova i oblačića).
 - Za odbranu: zašto su stubići za gradove sa stanicom „uobičajen dan", a ne današnja mjerenja ili model.
+
+## Manje prometa iz Neon baze (keš u memoriji) – urađeno (2026-12-11)
+- Problem: Neon (besplatni plan) je od 7. 12. pokazao 650 MB mrežnog prometa (Network transfer), oko 145 MB dnevno; limit je 5 GB mjesečno, a posle njega baza staje do sljedećeg mjeseca. Mrežni promet je ono što baza **šalje** backendu (rezultati upita); upisi su mali.
+- Kako smo mjerili: skripta (van repozitorijuma) je na lokalnoj bazi (ista šema i slična količina podataka kao Neon) za svaki endpoint i zakazani posao brojala upite, redove i bajtove rezultata u Postgres formatu (procjena, bez TLS-a i zaglavlja protokola, pa je stvarni promet ~10–20 % veći).
+- Šta je čitalo najviše (KB iz baze po jednom pozivu, prije izmjene):
+
+  | Zahtjev | Prije | Posle (keš pun) | Šta je čitao |
+  |---|---|---|---|
+  | `GET /api/sada/eu` | 3.319 | 0,4 | proizvodnja svih država za 7 dana (58.000 redova) |
+  | `POST /api/zagonetka/stanje` (kad istekne keš zagonetke, 5 min) | 2.623 | ~50 | proizvodnja svih država 48 h + godišnje vrijednosti |
+  | `GET /api/sada/drzava/{iso3}` | ~1.000 | 18 | proizvodnja svih država (za prosjek EU) |
+  | `GET /api/moj-dan` | ~1.000 | 24 | isto (prosjek EU) |
+  | `GET /api/sada/mapa?pokazatelj=intenzitet` | 918 | 8 | proizvodnja svih država 48 h |
+  | `GET /api/drzave/{iso3}` (panel) | 828 | 4 | cijela tabela godišnjih vrijednosti (15.000 redova) |
+  | `GET /api/vijesti` | 91 | 29 | sve vijesti sa punim opisom, a prikazuje se 30 |
+  | `GET /api/mapa/{pokazatelj}`, Vremeplov | 39 | 6 | godišnje vrijednosti pokazatelja |
+
+  Zakazani poslovi čitaju malo: struja ~11 KB po pokretanju (najnoviji sat po državi), vazduh ~4 KB, stanice 0 (posljednje mjerenje u memoriji), vijesti ~150 KB na 3 h.
+  Najvjerovatniji uzrok 145 MB dnevno: otvoren tab. „Moj dan" se sam osvježava na 10 min (~1 MB svaki put = ~144 MB dnevno), mapa „Sada" na 5 min (~0,9 MB), a jedan obilazak sajta je bio 5–10 MB.
+- Šta je urađeno:
+  - **Proizvodnja struje svih država (7 dana) u memoriji** (`citanje_zivih.py`): pri prvom zahtjevu se pročita jednom (~3,3 MB), a posle toga svaki zahtjev čita samo jedan red (najnovije vrijeme preuzimanja, tabela `struja_preuzimanja`). Kad osvježavanje upiše nove sate, dopune se samo države čije se vrijeme preuzimanja promijenilo, i to od njihovog posljednjeg sata u kešu − 7 h (osvježavanje upisuje od posljednjeg sata − 6 h), ~160 KB na sat. Jednom dnevno sve se čita iznova (npr. posle skripte koja puni Neon). Mjere (intenzitet, OIE) za sve države računaju se jednom po promjeni keša. Svi postojeći pozivi (`sati_proizvodnje`, `mjere_svih`) rade isto kao ranije, pa se endpointi nisu mijenjali.
+  - **Godišnje vrijednosti u memoriji** (`citanje_godisnjih.sve_godisnje`): mapa, panel, „Put do 2030", Vremeplov i zagonetka čitaju iz memorije; iz baze se čita samo provjera (broj redova i najveći id, jedan red). Uvoz godišnjih podataka briše i ponovo upisuje redove, pa se najveći id promijeni i keš se sam pročita iznova (ne treba restart).
+  - **Emisioni faktori** u memoriji (najviše 1 h).
+  - **Vijesti:** za redosljed se čitaju samo id i datum; naslov i opis samo za prikazanu stranicu.
+  - `testovi/conftest.py` briše keševe prije svakog testa; `testovi/test_kes.py` (5 testova): bez promjene se čita samo jedan mali upit, posle osvježavanja se dopuni samo promijenjena država (i stariji sati ostaju), keš daje iste mjere kao baza, period stariji od 7 dana se čita iz baze, godišnji keš se obnovi posle uvoza.
+- **Procjena mjesečnog prometa posle izmjene:**
+
+  | Dio | Dnevno | Mjesečno |
+  |---|---|---|
+  | Zakazani poslovi (struja 24–26×, vazduh 24×, vijesti 8×) | ~1,6 MB | ~50 MB |
+  | Održavanje keša (samo kad ima posjeta): dopuna struje ≤ 0,16 MB/h, sve iznova jednom dnevno 3,3 MB, godišnji 0,8 MB pri pokretanju | ≤ ~7 MB | ≤ ~220 MB |
+  | Posjete: jedan obilazak svih stranica ≤ ~150 KB (Mapa ~50, Sada ~27, Moj dan ~35, Vijesti ~30, Zagonetka ≤ 50); 100 posjeta dnevno | ~15 MB | ~450 MB |
+  | Tab ostavljen otvoren cijeli dan: Moj dan (na 10 min) / mapa Sada (na 5 min) | 3,5 / 2,3 MB | ~100 / ~70 MB |
+  | **Ukupno** | **~10–25 MB** | **~0,3–0,7 GB od 5 GB** |
+
+  Ranije: ~145 MB dnevno (~4,4 GB mjesečno). Za decembar: 650 MB do 11. 12. + ~20 dana × 10–25 MB ≈ 0,9–1,2 GB.
+- **Gdje se prati:** Neon konzola > projekat > **Usage** > **Network transfer** (prikaz za tekući mjesec). Posle deploya bi dnevni rast trebalo da padne sa ~145 MB na ~10–25 MB; provjeriti dan posle deploya i sredinom mjeseca.
+- Glavni fajlovi: `backend/app/citanje_zivih.py` (`_azuriran_kes`, `sati_proizvodnje`, `mjere_svih`, `ucitaj_faktore`, `obrisi_kes`), `backend/app/citanje_godisnjih.py` (`sve_godisnje`, `obrisi_kes`), `backend/app/api/drzave.py`, `backend/app/api/vijesti.py`, `backend/testovi/conftest.py`, `backend/testovi/test_kes.py`.
+- Endpointi: bez promjena u odgovorima.
+- Odluke i zašto:
+  - Keš se dopunjava po vremenu preuzimanja države, a ne po isteku vremena: tako je uvijek tačan odmah posle osvježavanja, a bez promjene ne čita ništa osim jednog reda. Rok (npr. „čitaj iznova svakih sat vremena") bi i dalje čitao 3,3 MB na sat.
+  - Keš je u memoriji jednog procesa (Render pokreće jedan uvicorn proces); posle restarta ili deploya se jednom napuni iz baze (~4 MB).
+  - Memorija: ~60.000 vrijednosti proizvodnje i ~15.000 godišnjih, nekoliko desetina MB od 512 MB na Starter planu.
+- Ograničenja i poznati problemi:
+  - Procjena bajtova je iz lokalne baze; Neon prikazuje i zaglavlja protokola i TLS, pa stvarni broj može biti nešto veći. Pravi broj se vidi na Neon konzoli.
+  - Skripta koja puni Neon (`prenesi_zive_na_neon.py`) ne mijenja vrijeme preuzimanja, pa backend te podatke vidi najkasnije posle 24 h (ili posle restarta). Uvoz godišnjih podataka se vidi odmah.
+  - Vijesti pri osvježavanju (na 3 h) i dalje čitaju sve vijesti sa tekstom (~150 KB), jer se po tekstu traže ključne riječi i teme; to je ~35 MB mjesečno.
+- Za odbranu (2–3 stvari):
+  - Zašto je Moj dan čitao ~1 MB po pozivu (prosjek EU iz proizvodnje svih država) i kako keš to svodi na ~24 KB.
+  - Kako keš zna šta da dopuni (vrijeme preuzimanja po državi, preklapanje od 6 h u osvježavanju) i zašto to nije obični keš sa rokom trajanja.
+  - Šta je Neon „network transfer" i kako smo procijenili ~0,3–0,7 GB mjesečno.

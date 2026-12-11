@@ -1,5 +1,4 @@
 """Rute: spisak država, panel države i trend pokazatelja kroz godine."""
-from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -10,6 +9,7 @@ from app.api.pokazatelji import EUROSTAT_BEZ_UK, nadji_pokazatelj, napomena_bez_
 from app.api.sheme import (
     DrzavaOdgovor, PanelDrzaveOdgovor, PokazateljDrzave, PokazateljOdgovor, ProsjekEu, TackaTrenda, TrendOdgovor,
 )
+from app.citanje_godisnjih import sve_godisnje
 from app.db import daj_sesiju
 from app.modeli import Drzava, GodisnjaVrijednost, Pokazatelj
 from app.pokazatelji import EU_KOD
@@ -48,11 +48,8 @@ def panel_drzave(iso3: str, sesija: Session = Depends(daj_sesiju)):
     sve_drzave = set(sesija.scalars(select(Drzava.iso3)))
     pokazatelji = sesija.scalars(select(Pokazatelj).order_by(Pokazatelj.redosljed)).all()
 
-    # Sve vrijednosti odjednom, pa grupisanje u Python-u (jedan upit umjesto 15)
-    po_pokazatelju: dict[str, list[tuple]] = defaultdict(list)
-    for r in sesija.execute(select(GodisnjaVrijednost.pokazatelj, GodisnjaVrijednost.iso3,
-                                   GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)):
-        po_pokazatelju[r.pokazatelj].append((r.iso3, r.godina, r.vrijednost))
+    # Sve vrijednosti iz keša u memoriji (citanje_godisnjih.sve_godisnje), grupisane po pokazatelju
+    po_pokazatelju = sve_godisnje(sesija)
 
     rezultat = []
     for p in pokazatelji:

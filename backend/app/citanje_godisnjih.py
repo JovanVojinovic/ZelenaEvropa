@@ -2,11 +2,16 @@
 
 Zagonetka namjerno koristi iste funkcije kao mapa i tabela, da se brojke, rangovi i prosjek EU u
 tragovima uvijek poklapaju sa onim što korisnik vidi na sajtu.
+
+Sve godišnje vrijednosti (~15.000 redova) drže se u memoriji procesa i ponovo se čitaju iz baze samo kad se
+tabela promijeni (provjera: broj redova i najveći id, jedan red po zahtjevu). Uvoz briše i ponovo upisuje
+redove, pa se najveći id tada uvijek promijeni.
 """
+import threading
 from collections import defaultdict
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modeli import Cilj, Drzava, GodisnjaVrijednost, Pokazatelj
@@ -28,12 +33,38 @@ class PodaciMape:
     eu: Tacka | None               # posljednja vrijednost agregata EU27 (prosjek EU na mapi)
 
 
+_brava = threading.Lock()
+_kes: tuple[int, tuple, dict[str, list[tuple[str, int, float]]]] | None = None  # (baza, verzija, podaci)
+
+
+def obrisi_kes() -> None:
+    global _kes
+    with _brava:
+        _kes = None
+
+
+def sve_godisnje(sesija: Session) -> dict[str, list[tuple[str, int, float]]]:
+    """pokazatelj -> [(iso3, godina, vrijednost)] po godinama, iz memorije; iz baze samo kad se tabela promijeni."""
+    global _kes
+    baza = id(sesija.get_bind())
+    verzija = tuple(sesija.execute(select(func.count(), func.max(GodisnjaVrijednost.id))).one())
+    with _brava:
+        if _kes and _kes[0] == baza and _kes[1] == verzija:
+            return _kes[2]
+    podaci: dict[str, list[tuple[str, int, float]]] = defaultdict(list)
+    for pokazatelj, iso3, godina, vrijednost in sesija.execute(
+        select(GodisnjaVrijednost.pokazatelj, GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina,
+               GodisnjaVrijednost.vrijednost).order_by(GodisnjaVrijednost.godina)
+    ):
+        podaci[pokazatelj].append((iso3, godina, vrijednost))
+    podaci = dict(podaci)
+    with _brava:
+        _kes = (baza, verzija, podaci)
+    return podaci
+
+
 def podaci_mape(sesija: Session, p: Pokazatelj, nase_drzave: set[str]) -> PodaciMape:
-    redovi = sesija.execute(
-        select(GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)
-        .where(GodisnjaVrijednost.pokazatelj == p.kod)
-    ).all()
-    posljednje = posljednje_vrijednosti([tuple(r) for r in redovi])
+    posljednje = posljednje_vrijednosti(sve_godisnje(sesija).get(p.kod, []))
     eu = posljednje.pop(EU_KOD, None)
     posljednje = {iso3: t for iso3, t in posljednje.items() if iso3 in nase_drzave}
     rangovi = rangiraj({iso3: t.vrijednost for iso3, t in posljednje.items()}, p.vece_je_bolje)
@@ -43,11 +74,7 @@ def podaci_mape(sesija: Session, p: Pokazatelj, nase_drzave: set[str]) -> Podaci
 def serije_pokazatelja(sesija: Session, pokazatelj: str) -> dict[str, list[tuple[int, float]]]:
     """iso3 → [(godina, vrijednost)] za jedan pokazatelj (uključujući EU27), po godinama."""
     serije: dict[str, list[tuple[int, float]]] = defaultdict(list)
-    for iso3, godina, vrijednost in sesija.execute(
-        select(GodisnjaVrijednost.iso3, GodisnjaVrijednost.godina, GodisnjaVrijednost.vrijednost)
-        .where(GodisnjaVrijednost.pokazatelj == pokazatelj)
-        .order_by(GodisnjaVrijednost.godina)
-    ):
+    for iso3, godina, vrijednost in sve_godisnje(sesija).get(pokazatelj, []):
         serije[iso3].append((godina, vrijednost))
     return serije
 

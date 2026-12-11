@@ -87,13 +87,18 @@ def lista_vijesti(drzava: str | None = Query(None, description="ISO3 kod države
         stranica = sesija.scalars(osnova.order_by(Vijest.objavljeno.desc(), Vijest.id.desc()).limit(limit).offset(offset)).all()
         po_vijesti = drzave_po_vijesti(sesija, [v.id for v in stranica])
     else:
-        # Sve države: redosljed po grupi traži države svake vijesti (najviše nekoliko hiljada vijesti za 60 dana)
-        sve = sesija.scalars(select(Vijest)).all()
-        po_vijesti = drzave_po_vijesti(sesija, [v.id for v in sve])
-        sve = sv.sortiraj(sve, lambda v: sv.grupa_vijesti(po_vijesti[v.id], zapadni_balkan), lambda v: utc(v.objavljeno))
-        ukupno = len(sve)
-        novih = sum(1 for v in sve if utc(v.objavljeno) >= prije_7_dana)
-        stranica = sve[offset:offset + limit]
+        # Sve države: redosljed po grupi traži države svake vijesti (najviše nekoliko hiljada vijesti za 60 dana).
+        # Za redosljed se čitaju samo id i datum; cijele vijesti (naslov, opis…) samo za prikazanu stranicu,
+        # da se iz baze ne prenose opisi svih vijesti (mrežni promet Neon baze).
+        kljucevi = sesija.execute(select(Vijest.id, Vijest.objavljeno)).all()
+        po_vijesti = drzave_po_vijesti(sesija, [r.id for r in kljucevi])
+        kljucevi = sv.sortiraj(kljucevi, lambda r: sv.grupa_vijesti(po_vijesti[r.id], zapadni_balkan),
+                               lambda r: utc(r.objavljeno))
+        ukupno = len(kljucevi)
+        novih = sum(1 for r in kljucevi if utc(r.objavljeno) >= prije_7_dana)
+        ids = [r.id for r in kljucevi[offset:offset + limit]]
+        po_id = {v.id: v for v in sesija.scalars(select(Vijest).where(Vijest.id.in_(ids)))} if ids else {}
+        stranica = [po_id[i] for i in ids]
 
     skrivene = SkriveneSlike(sesija)
     return VijestiOdgovor(
