@@ -1,7 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu, opisKlase } from '../src/formati.js'
+import { PRAG_BLIZU_EU, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
   assert.equal(PRAG_BLIZU_EU, 10)
@@ -41,4 +41,13 @@ test('opis klase u legendi: smjer „ispod/iznad" zavisi od toga da li je veće 
   assert.equal(opisKlase('bolje', true), 'bolje: 10–30 % iznad prosjeka EU')
   assert.equal(opisKlase('mnogo_losije', false), 'mnogo lošije: više od 30 % iznad prosjeka EU')
   assert.equal(opisKlase('blizu', true), 'blizu prosjeka EU: ± 10 %')
+})
+
+test('„od N države/država": broj na 1 (osim 11) traži jedninu', () => {
+  assert.equal(odDrzava(41), 'od 41 države')
+  assert.equal(odDrzava(21), 'od 21 države')
+  assert.equal(odDrzava(1), 'od 1 države')
+  assert.equal(odDrzava(11), 'od 11 država')
+  assert.equal(odDrzava(40), 'od 40 država')
+  assert.equal(odDrzava(37), 'od 37 država')
 })

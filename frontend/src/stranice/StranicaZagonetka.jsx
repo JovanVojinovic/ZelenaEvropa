@@ -6,7 +6,7 @@ import { CalendarDays, Copy, Dices, Flag, HelpCircle, RotateCcw, Trash2 } from '
 import { obrisiMojePodatke, procitajZagonetku } from '../lib/lokalno'
 import { useDrzaveZagonetke, useIgra } from '../useIgra'
 import {
-  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, statistika, tekstZaDijeljenje,
+  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, brojListica, statistika, tekstZaDijeljenje,
 } from '../zagonetka.js'
 import Pojava from '../komponente/Pojava'
 import PoljePogadjanja from '../komponente/PoljePogadjanja'
@@ -176,7 +176,7 @@ function Statistika({ osvjezi }) {
           <ul className="raspodjela">
             {[...st.raspodjela, { listici: 'nije', broj: st.nepogodjeno }].map((r) => (
               <li key={r.listici}>
-                <span className="raspodjela-oznaka">{r.listici === 'nije' ? 'Nije pogođeno' : `${r.listici} listića`}</span>
+                <span className="raspodjela-oznaka">{r.listici === 'nije' ? 'Nije pogođeno' : brojListica(r.listici)}</span>
                 <span className="raspodjela-traka" style={{ '--udio': r.broj / najvise }} />
                 <span className="raspodjela-broj">{r.broj}</span>
               </li>

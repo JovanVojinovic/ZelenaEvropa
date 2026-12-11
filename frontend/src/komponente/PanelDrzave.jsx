@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Equal, Plus, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { useOdbrojavanje } from '../pokret'
-import { decimaleZa, formatirajBroj } from '../formati'
+import { decimaleZa, formatirajBroj, odDrzava } from '../formati'
 import { KRATKI_NAZIVI, NAZIVI_U_PANELU, POKAZATELJ_PUTA, PUT_DO_2030, STATUSI, STATUSI_PUTA } from '../tekstovi'
 import GrafikTrenda from './GrafikTrenda'
 import { CipEu } from './OcjenaEu'
@@ -42,7 +42,7 @@ function VrhPokazatelja({ stavka }) {
             {poredjenjeSaEu
               ? <CipEu razlikaPosto={stavka.razlika_posto} ocjena={stavka.ocjena} />
               : !stavka.pokazatelj.zbirni && <span className="cip-eu">nema prosjeka EU</span>}
-            {stavka.rang && <span className="sporedno">rang {stavka.rang}. od {stavka.broj_drzava} država</span>}
+            {stavka.rang && <span className="sporedno">rang {stavka.rang}. {odDrzava(stavka.broj_drzava)}</span>}
           </div>
         </div>
       )}

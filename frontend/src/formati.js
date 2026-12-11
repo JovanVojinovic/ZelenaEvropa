@@ -9,6 +9,11 @@ export function decimaleZa(vrijednost) {
 }
 
 // `decimale` se zadaje kad broj treba prikazati sa fiksnim brojem decimala (npr. tokom odbrojavanja)
+// „od 41 države", „od 21 države", ali „od 11 država", „od 40 država" (broj na 1, osim 11, traži jedninu)
+export function odDrzava(n) {
+  return `od ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'države' : 'država'}`
+}
+
 export function formatirajBroj(vrijednost, jedinica = '', decimale = null) {
   if (vrijednost === null || vrijednost === undefined) return 'nema podatka'
   const opcije = decimale === null

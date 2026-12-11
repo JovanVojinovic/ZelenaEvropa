@@ -1,7 +1,7 @@
 // Priprema bojenja mape: za svaku državu boja (ime CSS promjenljive; null = nema podatka) i tekst tooltipa.
 // Mapa ne zna da li boji pokazatelj ili „Put do 2030", samo crta ono što dobije.
 import {
-  formatirajBroj, formatirajProcenat, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu,
+  formatirajBroj, formatirajProcenat, intervalSata, kadaJe, klasaZa, nazivDana, ocjenaPremaEu, odDrzava,
 } from './formati.js'
 import { BOJE_AQI, STATUSI_PUTA, VRSTE_CILJA } from './tekstovi.js'
 
@@ -50,7 +50,7 @@ export function bojenjePokazatelja(podaci, nazivi = {}) {
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',
       tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)} (${v.godina})`
-        + `<br>rang ${v.rang} od ${vrijednosti.length}`,
+        + `<br>rang ${v.rang}. ${odDrzava(vrijednosti.length)}`,
       kartica: karticaPremaEu(v.naziv, v.vrijednost, pokazatelj.jedinica, eu?.vrijednost, pokazatelj.vece_je_bolje),
     }
   }
