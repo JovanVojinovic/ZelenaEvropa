@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { posalji, preuzmi } from './api'
 import { procitajIzabranuDrzavu, procitajZagonetku, sacuvajZagonetku } from './lib/lokalno'
 import {
-  DNEVNA, VJEZBA, brojDanasnje, novaIgra, posleStanja, poslePokusaja, upisiUIstoriju, zahtjevIgre,
+  DNEVNA, VJEZBA, brojDanasnje, novaIgra, posleStanja, poslePokusaja, upisiUIstoriju, uToku, zahtjevIgre,
 } from './zagonetka.js'
 
 const PORUKA_GRESKE = 'Zagonetka trenutno nije dostupna. Pokušaj ponovo za koji minut.'
@@ -112,4 +112,13 @@ export function useDrzaveZagonetke() {
     preuzmi('/api/drzave').then((l) => setDrzave(l.map((d) => ({ iso3: d.iso3, naziv: d.naziv })))).catch(() => {})
   }, [])
   return drzave
+}
+
+// Koja igra je u toku na stranici sa mapom (posljednja igrana); jučerašnja dnevna se još može završiti, starija ne
+export function igraUToku() {
+  const z = procitajZagonetku()
+  const igra = z[z.aktivna]
+  if (!uToku(igra)) return null
+  if (z.aktivna === DNEVNA && igra.broj < brojDanasnje() - 1) return null
+  return z.aktivna
 }

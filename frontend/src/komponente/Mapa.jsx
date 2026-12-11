@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer } from 'react-leaflet'
-import { Leaf, Maximize2, Scan } from 'lucide-react'
+import { Leaf, Maximize2, Minus, Plus, Scan } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useKasnjenje } from '../kasnjenje'
-import { izborPoslePogleda } from '../pogledMape'
+import { izborPoslePogleda, pomakZaKarticu } from '../pogledMape'
 import { cssBoja, useTema } from '../tema'
 
 // Na ekranu na dodir mapa se ne pomjera jednim prstom, da ne "hvata" skrolovanje stranice
@@ -87,14 +87,34 @@ function uOkviru(b) {
   )
 }
 
+// Okvir najvećeg dijela države (kopno), bez udaljenih ostrva (Azori, Kanari, Madeira): za let i listiće pri pogotku
+function glavniOkvir(sloj) {
+  const ll = sloj.getLatLngs()
+  const poligoni = Array.isArray(ll[0]?.[0]) ? ll : [ll] // MultiPolygon: [[prsten, rupe…], …]
+  let najveci = null
+  let povrsina = -1
+  for (const pol of poligoni) {
+    const b = L.latLngBounds(pol[0])
+    const p = (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest())
+    if (p > povrsina) {
+      povrsina = p
+      najveci = b
+    }
+  }
+  return najveci ?? sloj.getBounds()
+}
+
 function pocetniPogled() {
   return typeof window !== 'undefined' && window.innerWidth < SIRINA_TELEFONA ? POCETNI_TELEFON : POCETNI_DESKTOP
 }
 
-function idiNa(mapa, okvir, opcije = {}) {
+// lijevo: širina s lijeva koju pokriva kartica zagonetke (0 kad je nema ili je skupljena), pa ono što je
+// važno (država, Evropa, Zapadni Balkan) ne završi ispod nje
+function idiNa(mapa, okvir, { padding = [0, 0], ...opcije } = {}, lijevo = 0) {
   if (!mapa) return
-  if (bezPokreta()) mapa.fitBounds(okvir, { ...opcije, animate: false })
-  else mapa.flyToBounds(okvir, { ...opcije, duration: TRAJANJE_LETA })
+  const razmak = { paddingTopLeft: [padding[0] + lijevo, padding[1]], paddingBottomRight: padding }
+  if (bezPokreta()) mapa.fitBounds(okvir, { ...opcije, ...razmak, animate: false })
+  else mapa.flyToBounds(okvir, { ...opcije, ...razmak, duration: TRAJANJE_LETA })
 }
 
 // Pogodak u zagonetki (iz trake na mapi): čim let stigne do države, obris pulsira ~1 s i istovremeno se iz nje
@@ -124,7 +144,11 @@ const nazivIzGranica = (f) => f.properties.naziv ?? f.properties.naziv_en
 // (pravi ga bojenjeMape.js); null dok se podaci učitavaju. children: legenda iznad mape.
 // naDetalje: na telefonu dugme „Detalji" u kratkoj kartici (skrol do panela). greska: zahtjev za podatke nije uspio.
 // proslava: { iso3, id } kad je država pogođena u zagonetki (novi id = nova proslava), inače null
-export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetalje, greska = false, proslava = null, children }) {
+// lijeviRazmak: koliko px s lijeva pokriva otvorena kartica zagonetke (0 kad je nema); preko: ta kartica (u mapi)
+export default function Mapa({
+  granice, bojenje, izabranaDrzava, naKlik, naDetalje, greska = false, proslava = null, lijeviRazmak = 0, preko = null,
+  children,
+}) {
   const tema = useTema()
   const [mapa, setMapa] = useState(null)
   // Posljednje bojenje ostaje na mapi dok se učitava novo, pa se boje pretapaju umjesto da mapa nestane
@@ -136,6 +160,13 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
 
   // Slojevi se prave jednom (po granicama); sve ostalo je promjena stila
   const sl = useRef(null)
+  // Razmak kartice zagonetke i pomak mape pri njenom otvaranju (čitaju se u rukovaocima klika)
+  const razmak = useRef(lijeviRazmak)
+  const pomak = useRef(null)
+  const leti = (okvir, opcije) => {
+    pomak.current = null // novi pogled već računa karticu
+    idiNa(mapa, okvir, opcije, razmak.current)
+  }
   const naKlikRef = useRef(naKlik)
   useEffect(() => {
     naKlikRef.current = naKlik
@@ -201,7 +232,8 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
           click: () => {
             naKlikRef.current(iso3)
             // Mapa klizi do države (samo na klik; učitavanje sa ?drzava= ne zumira)
-            idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE })
+            pomak.current = null
+            idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
           },
           // Hover: ivica u posebnom neinteraktivnom sloju; putanje država se ne diraju
           mouseover: () => {
@@ -303,7 +335,9 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
         .on('click', () => {
           naKlikRef.current(t.iso3)
           const sloj = s.drzave[t.iso3]
-          if (sloj) idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE })
+          if (!sloj) return
+          pomak.current = null
+          idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
         })
         .addTo(s.slojTacaka)
     }
@@ -314,7 +348,10 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
   const prethodna = useRef(izabranaDrzava)
   const pogledIzDugmeta = useRef(false)
   useEffect(() => {
-    if (prethodna.current && !izabranaDrzava && !pogledIzDugmeta.current) idiNa(mapa, pocetniPogled())
+    if (prethodna.current && !izabranaDrzava && !pogledIzDugmeta.current) {
+      pomak.current = null
+      idiNa(mapa, pocetniPogled(), {}, razmak.current)
+    }
     pogledIzDugmeta.current = false
     prethodna.current = izabranaDrzava
   }, [izabranaDrzava, mapa])
@@ -329,14 +366,16 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
     const s = sl.current
     const sloj = proslava && s?.drzave[proslava.iso3]
     if (!sloj || !mapa) return
-    idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE })
+    pomak.current = null
+    const okvir = glavniOkvir(sloj)
+    idiNa(mapa, uOkviru(okvir), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
     if (bezPokreta()) return
     const obris = s.obrisi[proslava.iso3]
     let kraj
     const pocetak = setTimeout(() => {
       obris?.setStyle({ color: cssBoja(IZABRANA.boja), opacity: 1 })
       obris?.getElement()?.classList.add('puls')
-      const t = mapa.latLngToContainerPoint(sloj.getBounds().getCenter())
+      const t = mapa.latLngToContainerPoint(okvir.getCenter())
       setRasprsivanje({ x: t.x, y: t.y, id: proslava.id })
       kraj = setTimeout(() => {
         obris?.getElement()?.classList.remove('puls')
@@ -358,13 +397,77 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       pogledIzDugmeta.current = true
       naKlikRef.current(ostaje)
     }
-    idiNa(mapa, okvir)
+    leti(okvir)
   }
+
+  // Kartica zagonetke se otvorila ili skupila: mapa se glatko pomjeri (~0,6 s), isti zum. Pri otvaranju samo
+  // onoliko koliko treba da ništa od Evrope što se vidjelo lijevo ne završi ispod kartice (Cijela Evropa na
+  // 1536×864: 120 px); pri skupljanju se vrati za isto. Uz smanjen pokret odmah, bez animacije.
+  useEffect(() => {
+    const prije = razmak.current
+    razmak.current = lijeviRazmak
+    if (!mapa || prije === lijeviRazmak) return
+    const kako = bezPokreta() ? { animate: false } : { animate: true, duration: TRAJANJE_LETA }
+    const x = (lon) => mapa.latLngToContainerPoint([EVROPA.getCenter().lat, lon]).x
+    if (lijeviRazmak > prije) {
+      const px = pomakZaKarticu(x(EVROPA.getWest()), lijeviRazmak)
+      pomak.current = px
+      if (px) mapa.panBy([-px, 0], kako)
+      return
+    }
+    let px = pomak.current
+    if (px === null) {
+      // kartica je bila otvorena od učitavanja (ili posle novog pogleda): Evropa se vrati na sredinu ako staje
+      const lijevo = x(EVROPA.getWest())
+      const sirina = x(EVROPA.getEast()) - lijevo
+      const mapaSirina = mapa.getSize().x
+      px = sirina < mapaSirina ? Math.max(0, Math.round(lijevo - (mapaSirina - sirina) / 2)) : 0
+    }
+    pomak.current = null
+    if (px) mapa.panBy([px, 0], kako)
+  }, [lijeviRazmak, mapa])
+
+  // Zum (+/−) desno, ispod dugmadi za pogled: gore lijevo je kartica zagonetke
+  const [zum, setZum] = useState(null)
+  useEffect(() => {
+    if (!mapa) return
+    const naZum = () => setZum(mapa.getZoom())
+    naZum()
+    mapa.on('zoomend', naZum)
+    return () => mapa.off('zoomend', naZum)
+  }, [mapa])
+
+  // Kartica zagonetke ne smije preći legendu: --vrh-legende je gornja ivica legende (px od vrha mape)
+  const okvirRef = useRef(null)
+  useEffect(() => {
+    const okvir = okvirRef.current
+    if (!okvir) return
+    let legenda = null
+    const izmjeri = () => {
+      const vrh = legenda && getComputedStyle(legenda).position === 'absolute' ? legenda.offsetTop : okvir.clientHeight
+      okvir.style.setProperty('--vrh-legende', `${vrh}px`)
+    }
+    const ro = new ResizeObserver(izmjeri)
+    ro.observe(okvir)
+    const pratiLegendu = () => {
+      if (legenda) ro.unobserve(legenda)
+      legenda = okvir.querySelector(':scope > .legenda-kartica')
+      if (legenda) ro.observe(legenda)
+      izmjeri()
+    }
+    const mo = new MutationObserver(pratiLegendu)
+    mo.observe(okvir, { childList: true })
+    pratiLegendu()
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [])
 
   const kartica = izabranaDrzava ? prikazano?.drzave[izabranaDrzava]?.kartica : null
 
   return (
-    <div className="mapa-okvir">
+    <div className="mapa-okvir" ref={okvirRef}>
       {/* Uzorak šrafure za države bez podatka; boje iz CSS promjenljivih, pa prati temu */}
       <svg className="mapa-uzorci" aria-hidden="true" focusable="false">
         <defs>
@@ -379,7 +482,8 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       <MapContainer
         ref={setMapa}
         bounds={pocetniPogled()}
-        boundsOptions={{ padding: [8, 8] }}
+        boundsOptions={{ paddingTopLeft: [8 + lijeviRazmak, 8], paddingBottomRight: [8, 8] }}
+        zoomControl={false}
         zoomSnap={0.25}
         minZoom={2.5}
         maxZoom={7}
@@ -391,14 +495,27 @@ export default function Mapa({ granice, bojenje, izabranaDrzava, naKlik, naDetal
       />
       <AtribucijaGranica mapa={mapa} />
 
-      <div className="dugmad-mape" role="group" aria-label="Pogled na mapi">
-        <button type="button" className="dugme-mapa" onClick={() => naPogled('evropa', EVROPA)}>
-          <Maximize2 size={15} strokeWidth={2} aria-hidden="true" /> Cijela Evropa
-        </button>
-        <button type="button" className="dugme-mapa" onClick={() => naPogled('balkan', ZAPADNI_BALKAN)}>
-          <Scan size={15} strokeWidth={2} aria-hidden="true" /> Zapadni Balkan
-        </button>
+      <div className="dugmad-mape">
+        <div className="dugmad-pogleda" role="group" aria-label="Pogled na mapi">
+          <button type="button" className="dugme-mapa" onClick={() => naPogled('evropa', EVROPA)}>
+            <Maximize2 size={15} strokeWidth={2} aria-hidden="true" /> Cijela Evropa
+          </button>
+          <button type="button" className="dugme-mapa" onClick={() => naPogled('balkan', ZAPADNI_BALKAN)}>
+            <Scan size={15} strokeWidth={2} aria-hidden="true" /> Zapadni Balkan
+          </button>
+        </div>
+        <div className="zum-mape" role="group" aria-label="Zum">
+          <button type="button" className="dugme-mapa dugme-zum" aria-label="Uvećaj" title="Uvećaj"
+            disabled={!mapa || zum >= mapa.getMaxZoom()} onClick={() => mapa?.zoomIn(1, { animate: !bezPokreta() })}>
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <button type="button" className="dugme-mapa dugme-zum" aria-label="Umanji" title="Umanji"
+            disabled={!mapa || zum <= mapa.getMinZoom()} onClick={() => mapa?.zoomOut(1, { animate: !bezPokreta() })}>
+            <Minus size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
       </div>
+      {preko}
 
       {ucitavaNovo && <span className="mapa-ucitava" role="status">Učitavam…</span>}
 

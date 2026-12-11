@@ -8,3 +8,14 @@ export function izborPoslePogleda(pogled, izabrana) {
   if (pogled === 'balkan' && ZAPADNI_BALKAN_DRZAVE.includes(izabrana)) return izabrana
   return null
 }
+
+// Kartica zagonetke gore lijevo preko mape (računar): 14 px od ivice + 290 px širine + 16 px razmaka.
+// Dok je otvorena, mapa ovoliko piksela s lijeva ne računa kao slobodan prostor (paddingTopLeft).
+export const RAZMAK_KARTICE_ZAGONETKE = 14 + 290 + 16
+
+// Otvaranje kartice: za koliko piksela mapu pomjeriti udesno (isti zum) da ništa od Evrope što je bilo vidljivo
+// ne završi ispod kartice. lijeviRub: x (px) zapadne ivice Evrope u kontejneru mape; negativan kad je Evropa
+// odsječena s lijeva (korisnik je zumirao), pa je tada vidljivo sve od ivice mape i pomak je cio razmak.
+export function pomakZaKarticu(lijeviRub, razmak = RAZMAK_KARTICE_ZAGONETKE) {
+  return Math.round(Math.max(0, razmak - Math.max(0, lijeviRub)))
+}

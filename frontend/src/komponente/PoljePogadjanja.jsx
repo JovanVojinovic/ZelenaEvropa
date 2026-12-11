@@ -4,7 +4,8 @@ import { useId, useState } from 'react'
 import { Send } from 'lucide-react'
 import { predlozi, tacanNaziv } from '../zagonetka.js'
 
-export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguceno = false, kompaktno = false }) {
+// kompaktno: bez vidljive oznake polja (kartica i donji list na mapi); children: dugme iza „Pogodi" (npr. Pomoć)
+export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguceno = false, kompaktno = false, children }) {
   const [upit, setUpit] = useState('')
   const [aktivan, setAktivan] = useState(0)
   const [otvoreno, setOtvoreno] = useState(false)
@@ -80,8 +81,9 @@ export default function PoljePogadjanja({ drzave, pogadjane, naPokusaj, onemoguc
         </div>
         <button type="button" className="dugme dugme-glavno" disabled={onemoguceno || !upit.trim()}
           onClick={() => pogodi(prikaziListu ? lista[aktivan] : tacanNaziv(drzave, upit, pogadjane))}>
-          <Send size={16} strokeWidth={2} aria-hidden="true" /> {kompaktno ? <span className="vidljivo-samo-citacu">Pogodi</span> : 'Pogodi'}
+          {!kompaktno && <Send size={16} strokeWidth={2} aria-hidden="true" />} Pogodi
         </button>
+        {children}
       </div>
     </form>
   )

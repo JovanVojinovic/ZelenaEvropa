@@ -200,3 +200,21 @@ export function formatirajOdbrojavanje(ms) {
   const dva = (n) => String(n).padStart(2, '0')
   return `${dva(Math.floor(s / 3600))}:${dva(Math.floor((s % 3600) / 60))}:${dva(s % 60)}`
 }
+
+// ---------- Kartica na mapi ----------
+
+// Grupa ikonice za vrstu traga (kartica i donji list na mapi)
+const GRUPE_VRSTA = {
+  eu: 'mapa', put: 'mapa', rang: 'tabela', poredi: 'panel', vremeplov: 'panel', trend: 'panel', uzor: 'panel',
+  status: 'opste', slovo: 'opste', uzivo_mapa: 'uzivo', uzivo_izvori: 'uzivo', susjed: 'susjed',
+}
+export const OPIS_GRUPE = {
+  mapa: 'mapa', tabela: 'tabela', panel: 'panel države', opste: 'opšte', uzivo: 'uživo', susjed: 'susjed',
+}
+export const grupaTraga = (vrsta) => GRUPE_VRSTA[vrsta] ?? 'opste'
+
+// „1 listić", „3 listića", „0 listića" (2–6 i 0: genitiv množine/dvojine je isti oblik)
+export const brojListica = (n) => `${n} ${n === 1 ? 'listić' : 'listića'}`
+
+// Kratka verzija traga (backend `kratko`); stari zapis u pregledaču je nema, pa tada puna rečenica (skraćena „…")
+export const kratkiTrag = (t) => t.kratko || t.tekst

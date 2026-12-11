@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   adresaTraga, brojDanasnje, formatirajOdbrojavanje, ispravnaIgra, ispravnaIstorija, novaIgra, poslePokusaja,
   posleStanja, predlozi, statistika, strelicaZa, tacanNaziv, tekstZaDijeljenje, upisiUIstoriju, zahtjevIgre,
+  brojListica, grupaTraga, kratkiTrag,
 } from '../src/zagonetka.js'
 import { adresaMapeIzStare } from '../src/staraAdresa.js'
 
@@ -139,4 +140,21 @@ test('stari linkovi na početnoj sa novim parametrima mape se preusmjeravaju na 
 test('odbrojavanje', () => {
   assert.equal(formatirajOdbrojavanje(3_723_000), '01:02:03')
   assert.equal(formatirajOdbrojavanje(-5), '00:00:00')
+})
+
+test('kartica na mapi: grupa ikonice po vrsti traga, broj listića, kratki trag', () => {
+  assert.equal(grupaTraga('eu'), 'mapa')
+  assert.equal(grupaTraga('put'), 'mapa')
+  assert.equal(grupaTraga('rang'), 'tabela')
+  for (const v of ['poredi', 'vremeplov', 'trend', 'uzor']) assert.equal(grupaTraga(v), 'panel')
+  assert.equal(grupaTraga('status'), 'opste')
+  assert.equal(grupaTraga('uzivo_mapa'), 'uzivo')
+  assert.equal(grupaTraga('uzivo_izvori'), 'uzivo')
+  assert.equal(grupaTraga('susjed'), 'susjed')
+  assert.equal(grupaTraga('nepoznata'), 'opste')
+  assert.equal(brojListica(1), '1 listić')
+  assert.equal(brojListica(3), '3 listića')
+  assert.equal(brojListica(0), '0 listića')
+  assert.equal(kratkiTrag({ tekst: 'Dugo', kratko: 'Kratko' }), 'Kratko')
+  assert.equal(kratkiTrag({ tekst: 'Dugo' }), 'Dugo')
 })

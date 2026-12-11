@@ -87,6 +87,20 @@ KONTRAST = [
     ("Zagonetka: traka raspodjele", "--text-muted", "--surface-2", 3.0),
     ("Zagonetka: rješenje i kolekcija na maloj mapi", "--accent", "--mapa-neutralno", 3.0),
     ("Zagonetka: ostale države na maloj mapi (prema moru)", "--mapa-neutralno", "--mapa-more", 1.2),
+    # Zagonetka na mapi: kartica (računar), pilula i donji list (telefon); kartica je --surface, redovi --surface-2
+    ("Kartica zagonetke: kratki trag u redu", "--text", "--surface-2", 4.5),
+    ("Kartica zagonetke: ikonica vrste traga u redu", "--text-muted", "--surface-2", 3.0),
+    ("Kartica zagonetke: najnoviji trag (tekst)", "--text", "--accent-soft", 4.5),
+    ("Kartica zagonetke: najnoviji trag (ivica)", "--accent", "--accent-soft", 3.0),
+    ("Kartica zagonetke: ikonica najnovijeg traga", "--text-muted", "--accent-soft", 3.0),
+    ("Kartica zagonetke: broj najnovijeg traga u krugu", "--na-akcentu", "--accent", 4.5),
+    ("Kartica zagonetke: broj traga u krugu", "--text", "--border", 4.5),
+    ("Kartica zagonetke: zaključan trag (tekst, katanac)", "--text-muted", "--surface", 4.5),
+    ("Kartica zagonetke: isprekidana ivica zaključanog", "--ivica-jaca", "--surface", 2.0),
+    ("Kartica zagonetke: okvir kartice i pilule prema mapi", "--ivica-jaca", "--mapa-more", 1.5),
+    ("Kartica zagonetke: „Traži na sajtu →“ u otvorenom redu", "--accent", "--surface-2", 4.5),
+    ("Kartica zagonetke: tekst pilule", "--text", "--surface", 4.5),
+    ("Kartica zagonetke: pokušaj (strelica, km)", "--text-muted", "--surface", 4.5),
 ]
 
 

@@ -9,10 +9,10 @@ import { NAJVISE_LISTICA, adresaTraga, formatirajKm, formatirajOdbrojavanje } fr
 // malo spušten („uvenuo"). Razlika je u obliku i ispuni, ne u boji (nikad zeleno → crveno).
 // Animacija venuća samo za list izgubljen dok je komponenta na ekranu; listovi izgubljeni ranije (učitavanje
 // stranice) odmah su obrisi. Uz prefers-reduced-motion bez animacije (App.css).
-export function Listici({ broj, najvise = NAJVISE_LISTICA, mali = false }) {
+export function Listici({ broj, najvise = NAJVISE_LISTICA, mali = false, velicina: zadata = null }) {
   const [pocetno] = useState(broj) // koliko je listova bilo kad se komponenta pojavila
   const opis = `${broj} od ${najvise} listića`
-  const velicina = mali ? 15 : 20
+  const velicina = zadata ?? (mali ? 15 : 20)
   return (
     <span className={`listici${mali ? ' mali' : ''}`} role="img" aria-label={opis} title={opis}>
       {Array.from({ length: najvise }, (_, i) => {

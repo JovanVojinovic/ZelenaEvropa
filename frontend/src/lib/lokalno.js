@@ -84,6 +84,15 @@ export function sacuvajZagonetku(izmjene) {
   return dopuni({ zagonetka: { ...procitajZagonetku(), ...izmjene } })
 }
 
+// Kartica zagonetke na mapi (računar): skupljena u pilulu ili otvorena; podrazumijevano otvorena
+export function procitajSkupljenuZagonetku() {
+  return procitajSve().zagonetka_skupljena === true
+}
+
+export function sacuvajSkupljenuZagonetku(skupljena) {
+  return dopuni({ zagonetka_skupljena: Boolean(skupljena) })
+}
+
 // Tema: 'light', 'dark' ili null (korisnik nije birao, prati se sistem)
 export function procitajTemu() {
   try {

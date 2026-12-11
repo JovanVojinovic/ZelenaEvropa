@@ -16,7 +16,10 @@ import PanelSada from '../komponente/PanelSada'
 import TabelaRanga from '../komponente/TabelaRanga'
 import TabelaPuta from '../komponente/TabelaPuta'
 import TabelaSada from '../komponente/TabelaSada'
-import TrakaZagonetke from '../komponente/TrakaZagonetke'
+import { KarticaZagonetke, ListZagonetke } from '../komponente/ZagonetkaNaMapi'
+import { igraUToku } from '../useIgra'
+import { procitajSkupljenuZagonetku, sacuvajSkupljenuZagonetku } from '../lib/lokalno'
+import { RAZMAK_KARTICE_ZAGONETKE } from '../pogledMape'
 
 // Podaci uživo („Sada") važe u kešu najviše 5 minuta: stariji se ne prikazuju nego se traže ponovo, a izabrani
 // pokazatelj se na otvorenoj stranici ponovo učitava svakih 5 minuta (backend osvježava jednom na sat).
@@ -26,6 +29,20 @@ const svjeze = (unos) => Boolean(unos) && Date.now() - unos.preuzeto < ROK_SADA_
 // Kartice panela koje se mogu otvoriti iz adrese (?kartica=trend), npr. iz zagonetke („Traži na sajtu →")
 const KARTICE_IZ_ADRESE = ['pregled', 'trend', 'vremeplov', 'vijesti']
 const KODOVI_SADA = POKAZATELJI_SADA.map((p) => p.kod)
+// Telefon: zagonetka je donji list umjesto kartice preko mape
+const UPIT_TELEFONA = '(max-width: 768px)'
+
+function useTelefon() {
+  const [telefon, setTelefon] = useState(() => Boolean(window.matchMedia?.(UPIT_TELEFONA).matches))
+  useEffect(() => {
+    const m = window.matchMedia?.(UPIT_TELEFONA)
+    if (!m) return
+    const naPromjenu = () => setTelefon(m.matches)
+    m.addEventListener('change', naPromjenu)
+    return () => m.removeEventListener('change', naPromjenu)
+  }, [])
+  return telefon
+}
 
 export default function StranicaMapa() {
   const [pokazatelji, setPokazatelji] = useState([])
@@ -80,6 +97,16 @@ export default function StranicaMapa() {
   // Pogodak iz trake zagonetke: mapa leti do države i slavi (Mapa.jsx); država se ne bira (boje ostaju iste)
   const [proslava, setProslava] = useState(null)
   const naPogodak = (iso3) => setProslava({ iso3, id: Date.now() })
+  // Zagonetka u toku (dnevna ili „Vježbaj"): na računaru kartica gore lijevo preko mape (može se skupiti u pilulu,
+  // stanje se pamti), na telefonu donji list. Dok je kartica otvorena, mapa ne računa prostor ispod nje.
+  const [vrstaIgre] = useState(igraUToku)
+  const [skupljena, setSkupljena] = useState(procitajSkupljenuZagonetku)
+  const naSkupi = (da) => {
+    setSkupljena(da)
+    sacuvajSkupljenuZagonetku(da)
+  }
+  const telefon = useTelefon()
+  const lijeviRazmak = vrstaIgre && !telefon && !skupljena ? RAZMAK_KARTICE_ZAGONETKE : 0
   const rezimPuta = !rezimSada && izabraniPokazatelj === PUT_DO_2030
   // Telefon: dugme „Detalji" u kratkoj kartici na mapi skroluje do panela
   const doPanela = () => document.getElementById('panel-drzave')?.scrollIntoView({ behavior: bezPokreta() ? 'auto' : 'smooth', block: 'start' })
@@ -162,7 +189,7 @@ export default function StranicaMapa() {
   const sporo = useKasnjenje(!greska && (!ucitano || !granice), 4000)
 
   return (
-    <div className="stranica-mapa">
+    <div className={`stranica-mapa${vrstaIgre && telefon ? ' sa-listom-zagonetke' : ''}`}>
       <Pojava className="zaglavlje-mape">
         <div className="naslov-mape">
           <div className="natpis">{rezimSada ? 'Interaktivna mapa · uživo' : 'Interaktivna mapa'}</div>
@@ -208,7 +235,10 @@ export default function StranicaMapa() {
       <div className="mapa-raspored">
         <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
           <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
-            naDetalje={doPanela} greska={Boolean(greska)} proslava={proslava}>
+            naDetalje={doPanela} greska={Boolean(greska)} proslava={proslava} lijeviRazmak={lijeviRazmak}
+            preko={vrstaIgre && !telefon && (
+              <KarticaZagonetke vrsta={vrstaIgre} skupljena={skupljena} naSkupi={naSkupi} naPogodak={naPogodak} />
+            )}>
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
           </Mapa>
@@ -270,8 +300,8 @@ export default function StranicaMapa() {
         </Pojava>
       </div>
 
-      {/* Zagonetka u toku (dnevna ili „Vježbaj"): traka sa trenutnim tragom ispod mape, iznad tabele */}
-      <TrakaZagonetke naPogodak={naPogodak} />
+      {/* Telefon: zagonetka u toku kao donji list (na računaru je kartica u mapi, gore) */}
+      {vrstaIgre && telefon && <ListZagonetke vrsta={vrstaIgre} naPogodak={naPogodak} />}
 
       {ucitano && prikaziTabelu && (
         <section className="kartica tabela-kartica" aria-label="Tabela">
