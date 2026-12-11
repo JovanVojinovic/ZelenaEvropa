@@ -9,7 +9,7 @@ from app.preuzimanje.entsoe import Tacka
 from app.servisi.struja import (
     FAKTOR_NAJMANJE, FAKTOR_NAJVISE, POTROSNJA, PROFIL, PROGNOZA, Faktor, Mjera, ProcjenaSata, co2_grama,
     dnevni_profil, faktor_uskladjivanja, izracunaj_mjeru, mala_razlika, najzeleniji_sat, potpuni_sati, prljavi_sati,
-    procijeni_sate, prosjek_eu, serija_mjera, u_satne_prosjeke, uskladi, usteda_ako_se_saceka, zeleni_sati,
+    procijeni_sate, prosjeci_eu_po_satu, prosjek_eu, prosjek_eu_za_sat, serija_mjera, u_satne_prosjeke, uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
 
 UTC = timezone.utc
@@ -210,6 +210,44 @@ def test_prosjek_eu_ne_ukljucuje_drzave_bez_podatka_za_taj_sat():
              "KAS": {T0: Mjera(900, 0, 5000)}}
     sat, m, broj = prosjek_eu(mjere, {"AAA", "BBB", "KAS"}, najmanje=2)
     assert sat == t1 and broj == 2 and m.intenzitet == pytest.approx(200)
+
+
+
+# ---------- prosjek EU iz istog sata kao podatak države ----------
+
+def test_prosjek_eu_za_sat_drzave_ne_za_najnoviji_sat():
+    # Njemačka ima podatak za T0, a najnoviji prosjek EU je za T0 + 9 h: poredi se sa prosjekom iz T0
+    t9 = T0 + timedelta(hours=9)
+    po_satu = {T0: (Mjera(200, 40, 1000), 20), t9: (Mjera(300, 30, 1000), 20)}
+    sat, m, broj = prosjek_eu_za_sat(po_satu, T0)
+    assert sat == T0 and m.intenzitet == 200 and broj == 20
+
+
+def test_prosjek_eu_za_sat_bez_prosjeka_uzima_najblizi():
+    po_satu = {T0: (Mjera(200, 40, 1000), 20), T0 + timedelta(hours=5): (Mjera(300, 30, 1000), 20)}
+    # sat posle posljednjeg prosjeka (npr. procjena za tekući sat): najnoviji
+    assert prosjek_eu_za_sat(po_satu, T0 + timedelta(hours=8))[0] == T0 + timedelta(hours=5)
+    # sat prije prvog prosjeka (država koja kasni): najstariji
+    assert prosjek_eu_za_sat(po_satu, T0 - timedelta(hours=30))[0] == T0
+    # između: bliži
+    assert prosjek_eu_za_sat(po_satu, T0 + timedelta(hours=4))[0] == T0 + timedelta(hours=5)
+
+
+def test_prosjek_eu_za_sat_jednako_blizu_uzima_raniji():
+    po_satu = {T0: (Mjera(200, 40, 1000), 20), T0 + timedelta(hours=2): (Mjera(300, 30, 1000), 20)}
+    assert prosjek_eu_za_sat(po_satu, T0 + timedelta(hours=1))[0] == T0
+
+
+def test_prosjek_eu_za_sat_bez_ijednog_prosjeka():
+    assert prosjek_eu_za_sat({}, T0) is None
+
+
+def test_prosjek_eu_za_sat_iz_mjera_drzava():
+    # Sat T0 ima 2 članice (ima prosjek), T0 + 1 h samo jednu (nema): država sa podatkom za T0 + 1 h dobija T0
+    t1 = T0 + timedelta(hours=1)
+    mjere = {"AAA": {T0: Mjera(100, 50, 1000), t1: Mjera(100, 50, 1000)}, "BBB": {T0: Mjera(300, 20, 1000)}}
+    sat, m, _ = prosjek_eu_za_sat(prosjeci_eu_po_satu(mjere, {"AAA", "BBB"}, najmanje=2), t1)
+    assert sat == T0 and m.intenzitet == pytest.approx(200)
 
 
 # ---------- dnevni profil i procjena za naredne sate ----------

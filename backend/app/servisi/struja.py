@@ -218,6 +218,19 @@ def prosjek_eu(mjere: dict[str, dict[datetime, Mjera]], clanice: set[str],
     return sat, m, broj
 
 
+def prosjek_eu_za_sat(po_satu: dict[datetime, tuple[Mjera, int]], sat: datetime) -> tuple[datetime, Mjera, int] | None:
+    """Prosjek EU za sat na koji se odnosi podatak države, da se porede isti sati.
+
+    Ako za taj sat nema prosjeka (premalo članica ima podatke), uzima se najbliži raspoloživi sat; kad su dva
+    jednako blizu, raniji (za njega je obično stiglo više država). Vraća (sat prosjeka, mjera, broj država) ili None.
+    """
+    if not po_satu:
+        return None
+    najblizi = sat if sat in po_satu else min(po_satu, key=lambda s: (abs(s - sat), s))
+    m, broj = po_satu[najblizi]
+    return najblizi, m, broj
+
+
 # ---------- Procjena za naredne sate (zeleni sati, utičnica) ----------
 
 @dataclass(frozen=True)

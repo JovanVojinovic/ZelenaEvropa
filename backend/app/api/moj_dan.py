@@ -9,15 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.api.drzave import nadji_drzavu
 from app.api.sada import (
-    IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, napomena_struje,
-    prosjek_eu_odgovor, vazduh_odgovor,
+    IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, mjere_za_poredjenje,
+    napomena_struje, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
     DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MojDanOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
     SavjetOdgovor, StrujaMogDanaOdgovor, UredjajOdgovor, VazduhMogDanaOdgovor,
 )
 from app.citanje_zivih import (
-    KASNI_POSLE_SATI, NAPOMENA_KASNJENJA, kasni, mjere_svih, prognoza_drzave, sati_proizvodnje, u_kategorije,
+    KASNI_POSLE_SATI, NAPOMENA_KASNJENJA, kasni, prognoza_drzave, sati_proizvodnje, u_kategorije,
     ucitaj_faktore, ucitaj_kategorije, vazduh_grada,
 )
 from app.db import daj_sesiju
@@ -167,7 +167,11 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         intenzitet_sada = serija[posljednji].intenzitet
     razlika_mala = (intenzitet_sada is not None and najzeleniji is not None
                     and mala_razlika(intenzitet_sada, najzeleniji.intenzitet))
-    eu = prosjek_eu_odgovor(sesija, mjere_svih(sesija, faktori))
+    # Prosjek EU iz istog sata kao vrijednost „sada" koja se prikazuje: izmjereni posljednji sat, a kad država ima
+    # stariji podatak, procjena za tekući sat (za njega prosjeka EU još nema, pa se uzima najbliži raspoloživi)
+    sat_sada = (pocetak_sata(sada) if d_kasni and je_procjena else posljednji) if posljednji else None
+    eu = (prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, sat_sada)), sat_sada)
+          if sat_sada else None)
 
     def zaokruzi(x):
         return round(x, 1) if x is not None else None

@@ -1,0 +1,82 @@
+"""Režim „Sada" (GET /api/sada/mapa i /api/sada/drzava/{iso3}) na probnoj bazi u memoriji.
+
+Probni podaci (samo za test): 21 članica EU ima proizvodnju do prije 3 sata, Njemačka do prije 2 sata
+(za taj sat nema prosjeka EU), Francuska do prije 5 sati, Crna Gora do prije 26 sati.
+"""
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.api import moj_dan, sada
+from app.db import Baza, daj_sesiju
+from app.main import app
+from app.modeli import StrujaProizvodnja
+from app.referentni_podaci import sinhronizuj_referentne_tabele
+from app.vrijeme import pocetak_sata, sada_utc
+
+CLANICE = ['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'EST', 'FIN', 'GRC', 'HUN', 'IRL', 'ITA', 'LVA', 'LTU', 'LUX',
+           'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN']
+SAT = pocetak_sata(sada_utc())
+POSLJEDNJI = {**{iso3: 3 for iso3 in CLANICE}, "DEU": 2, "FRA": 5, "MNE": 26}  # prije koliko sati
+
+
+def redovi(iso3, prije):
+    """Proizvodnja od prije 30 sati do posljednjeg sata; udio hidro raste iz sata u sat, da se prosjeci EU
+    razlikuju po satima."""
+    for k in range(30, prije - 1, -1):
+        t = SAT - timedelta(hours=k)
+        yield StrujaProizvodnja(iso3=iso3, vrijeme=t, izvor_energije="B12", mw=100.0 + 10 * (30 - k))
+        yield StrujaProizvodnja(iso3=iso3, vrijeme=t, izvor_energije="B02", mw=500.0)
+
+
+@pytest.fixture
+def klijent(monkeypatch):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Baza.metadata.create_all(engine)
+    Sesija = sessionmaker(engine, expire_on_commit=False)
+    with Sesija() as s:
+        sinhronizuj_referentne_tabele(s)
+        for iso3, prije in POSLJEDNJI.items():
+            s.add_all(redovi(iso3, prije))
+        s.commit()
+
+    def sesija():
+        with Sesija() as s:
+            yield s
+
+    # bez osvježavanja u pozadini (ne zovemo eksterne API-je u testu)
+    monkeypatch.setattr(sada, "pokreni_ako_zastarjelo", lambda s: None)
+    monkeypatch.setattr(moj_dan, "pokreni_ako_zastarjelo", lambda s: None)
+    app.dependency_overrides[daj_sesiju] = sesija
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def iso(prije):
+    return (SAT - timedelta(hours=prije)).isoformat().replace("+00:00", "Z")
+
+
+def test_mapa_poredi_svaku_drzavu_sa_prosjekom_eu_iz_njenog_sata(klijent):
+    d = klijent.get("/api/sada/mapa?pokazatelj=intenzitet").json()
+    v = {x["iso3"]: x for x in d["vrijednosti"]}
+    # legenda: najnoviji sat sa prosjekom EU
+    assert d["prosjek_eu"]["vrijeme"] == iso(3)
+    # Francuska: prosjek iz istog sata (prije 5 h), ne najnoviji
+    assert v["FRA"]["vrijeme"] == iso(5)
+    assert v["FRA"]["prosjek_eu"]["vrijeme"] == iso(5) and v["FRA"]["prosjek_eu"]["isti_sat"]
+    assert v["FRA"]["prosjek_eu"]["intenzitet"] != d["prosjek_eu"]["intenzitet"]
+    # Crna Gora (kasni ~1 dan): prosjek iz njenog sata
+    assert v["MNE"]["prosjek_eu"]["vrijeme"] == iso(26) and v["MNE"]["prosjek_eu"]["isti_sat"]
+    # Njemačka: za njen sat nema prosjeka (samo jedna članica), pa najbliži, uz oznaku
+    assert v["DEU"]["vrijeme"] == iso(2)
+    assert v["DEU"]["prosjek_eu"]["vrijeme"] == iso(3) and not v["DEU"]["prosjek_eu"]["isti_sat"]
+
+
+def test_panel_drzave_poredi_sa_prosjekom_eu_iz_njenog_sata(klijent):
+    d = klijent.get("/api/sada/drzava/FRA").json()
+    assert d["struja"]["posljednji_sat"]["vrijeme"] == iso(5)
+    assert d["struja"]["prosjek_eu"]["vrijeme"] == iso(5) and d["struja"]["prosjek_eu"]["isti_sat"]

@@ -1,7 +1,7 @@
 // Bojenje mape: razlozi bez podatka u tooltipu i kratka kartica na telefonu (D2)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bojenjePokazatelja, bojenjePuta, karticaPremaEu } from '../src/bojenjeMape.js'
+import { bojenjePokazatelja, bojenjePuta, bojenjeSada, karticaPremaEu } from '../src/bojenjeMape.js'
 
 const PODACI = {
   pokazatelj: { kod: 'oie', naziv: 'Obnovljivi izvori', jedinica: '%', vece_je_bolje: true },
@@ -62,4 +62,24 @@ test('kartica u režimu „Put do 2030": status prema cilju, ne razlika prema EU
   assert.doesNotMatch(drzave.MNE.kartica.opis, /prosjeka EU/)
   assert.equal(drzave.GBR.kartica.vrijednost, 'nema podatka')
   assert.match(drzave.GBR.kartica.opis, /Izvor nema podatak/)
+})
+
+test('režim „Sada": država se poredi sa prosjekom EU iz svog sata, ne sa najnovijim', () => {
+  const sada = {
+    pokazatelj: { kod: 'intenzitet', naziv: 'Intenzitet', jedinica: 'g CO₂/kWh', vece_je_bolje: false },
+    prosjek_eu: { vrijeme: '2026-12-11T11:00:00Z', intenzitet: 100, udio_oie: 50, isti_sat: true },
+    vrijednosti: [
+      // Njemačka 300 g u svom satu, kad je prosjek EU bio 300: blizu prosjeka (sa najnovijim 100 bi bila „lošije")
+      { iso3: 'DEU', naziv: 'Njemačka', vrijednost: 300, vrijeme: '2026-12-11T02:00:00Z', vremenska_zona: 'Europe/Berlin',
+        stariji_podatak: false, prosjek_eu: { vrijeme: '2026-12-11T02:00:00Z', intenzitet: 300, udio_oie: 30, isti_sat: true } },
+      { iso3: 'SRB', naziv: 'Srbija', vrijednost: 100, vrijeme: '2026-12-11T12:00:00Z', vremenska_zona: 'Europe/Belgrade',
+        stariji_podatak: false, prosjek_eu: { vrijeme: '2026-12-11T11:00:00Z', intenzitet: 100, udio_oie: 50, isti_sat: false } },
+    ],
+    razlozi_bez_podatka: [],
+  }
+  const { drzave } = bojenjeSada(sada, { DEU: 'Njemačka', SRB: 'Srbija' })
+  assert.equal(drzave.DEU.kartica.ocjena, 'blizu')
+  assert.doesNotMatch(drzave.DEU.tooltip, /poređeno sa prosjekom/)
+  // Srbija: za njen sat prosjeka nema, tooltip kaže iz kog je sata uzet
+  assert.match(drzave.SRB.tooltip, /poređeno sa prosjekom iz .*12:00–13:00/)
 })

@@ -3,7 +3,8 @@
 Sve se čita iz baze. Ako su podaci stariji od 1 sata, osvježavanje se pokreće u pozadini, a odgovor
 odmah sadrži posljednje sačuvane podatke i vrijeme ažuriranja.
 """
-from datetime import timedelta
+import math
+from datetime import datetime, timedelta
 from enum import Enum
 
 from fastapi import APIRouter, Depends, Query
@@ -24,7 +25,7 @@ from app.db import daj_sesiju
 from app.modeli import Drzava, Grad
 from app.osvjezavanje import ENERGINET, FUNKCIJE, NESO, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
 from app.preuzimanje import energinet, neso
-from app.servisi.struja import Mjera, izracunaj_mjeru, prosjek_eu, serija_mjera
+from app.servisi.struja import Mjera, izracunaj_mjeru, prosjeci_eu_po_satu, prosjek_eu_za_sat, serija_mjera
 from app.servisi.vazduh import kategorija_za
 from app.vrijeme import pocetak_sata, sada_utc, utc
 
@@ -121,14 +122,29 @@ def mjera_odgovor(sat, m: Mjera) -> MjeraStrujeOdgovor:
     return MjeraStrujeOdgovor(vrijeme=sat, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1))
 
 
-def prosjek_eu_odgovor(sesija: Session, mjere) -> ProsjekEuSadaOdgovor | None:
+def prosjeci_eu(sesija: Session, mjere) -> dict:
+    """Prosjek članica EU za svaki sat: sat -> (mjera, broj država)."""
     clanice = set(sesija.scalars(select(Drzava.iso3).where(Drzava.status == "clanica_eu")))
-    p = prosjek_eu(mjere, clanice)
-    if p is None:
+    return prosjeci_eu_po_satu(mjere, clanice)
+
+
+def prosjek_eu_odgovor(po_satu: dict, sat: datetime | None = None) -> ProsjekEuSadaOdgovor | None:
+    """Prosjek EU za dati sat (ili najbliži raspoloživi); bez sata: najnoviji (za legendu ispod mape)."""
+    if not po_satu:
         return None
-    sat, m, broj = p
-    return ProsjekEuSadaOdgovor(vrijeme=sat, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1),
-                                broj_drzava=broj)
+    trazeni = sat if sat is not None else max(po_satu)
+    sat_eu, m, broj = prosjek_eu_za_sat(po_satu, trazeni)
+    return ProsjekEuSadaOdgovor(vrijeme=sat_eu, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1),
+                                broj_drzava=broj, isti_sat=sat_eu == trazeni)
+
+
+def mjere_za_poredjenje(sesija: Session, faktori, sat: datetime | None):
+    """Mjere svih država za prosjek EU: posljednjih 48 sati, a ako je sat države stariji, do tog sata
+    (najviše 7 dana), da prosjek EU postoji i za sat države koja kasni (npr. Crna Gora)."""
+    sati = 48
+    if sat is not None:
+        sati = min(7 * 24, max(sati, math.ceil((sada_utc() - utc(sat)) / timedelta(hours=1)) + 2))
+    return mjere_svih(sesija, faktori, sati=sati)
 
 
 @ruter.get(
@@ -164,6 +180,7 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
                                              vazduh=vazduh_odgovor(s, kategorije)))
     else:
         mjere = mjere_svih(sesija, ucitaj_faktore(sesija))
+        po_satu = prosjeci_eu(sesija, mjere)
         for iso3, naziv in drzave.items():
             serija = mjere.get(iso3)
             if not serija:
@@ -175,8 +192,9 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
             vrijednosti.append(VrijednostSadaOdgovor(
                 iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], kasni=kasni(sat),
                 napomena=neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None,
+                prosjek_eu=prosjek_eu_odgovor(po_satu, sat),
                 vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
-        prosjek = prosjek_eu_odgovor(sesija, mjere)
+        prosjek = prosjek_eu_odgovor(po_satu)
 
     return SadaMapaOdgovor(
         pokazatelj=POKAZATELJI_SADA[pokazatelj], vrijednosti=vrijednosti, prosjek_eu=prosjek,
@@ -227,7 +245,8 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         kasni=kasni(posljednji) and bool(serija),
         napomena_kasnjenja=NAPOMENA_KASNJENJA if serija and kasni(posljednji) else None, po_izvorima=po_izvorima,
         serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
-        prosjek_eu=prosjek_eu_odgovor(sesija, mjere_svih(sesija, faktori)),
+        prosjek_eu=prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, posljednji)), posljednji)
+        if posljednji else None,
         izvor=izvor_struje(drzava),
         napomena=napomena_struje(drzava, bool(serija)),
     )

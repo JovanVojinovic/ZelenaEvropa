@@ -87,15 +87,21 @@ export function bojenjePuta(put, nazivi = {}) {
 // ---------- Režim „Sada" ----------
 
 // Struja (udio OIE ili intenzitet): ista divergentna skala prema prosjeku EU kao u godišnjem režimu.
+// Svaka država se poredi sa prosjekom EU iz sata kome pripada njen podatak (v.prosjek_eu); ako za taj sat
+// prosjeka nema, backend daje najbliži raspoloživi (isti_sat = false), a tooltip kaže iz kog je sata.
 // Država koja kasni boji se prema posljednjim potpunim podacima, uz napomenu u tooltipu.
 export function bojenjeSada(podaci, nazivi = {}) {
-  const { pokazatelj, prosjek_eu: eu, vrijednosti, razlozi_bez_podatka: razlozi = [] } = podaci
-  const prosjek = eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null
+  const { pokazatelj, vrijednosti, razlozi_bez_podatka: razlozi = [] } = podaci
   const drzave = bezPodatka(nazivi)
   // Zašto država nema podatke (npr. „ENTSO-E ne objavljuje proizvodnju struje za Maltu.")
   dodajRazloge(drzave, razlozi)
   for (const v of vrijednosti) {
+    const eu = v.prosjek_eu
+    const prosjek = eu ? (pokazatelj.kod === 'oie' ? eu.udio_oie : eu.intenzitet) : null
     const klasa = klasaZa(v.vrijednost, prosjek, pokazatelj.vece_je_bolje)
+    const euDrugiSat = eu && !eu.isti_sat
+      ? `<br><span class="tooltip-sporedno">prosjek EU za taj sat još ne postoji; poređeno sa prosjekom iz ${nazivDana(eu.vrijeme, v.vremenska_zona)} ${intervalSata(eu.vrijeme, v.vremenska_zona)}</span>`
+      : ''
     const kada = v.kasni
       ? `<br>posljednji potpuni podaci: ${kadaJe(v.vrijeme, v.vremenska_zona)}`
         + `<br><span class="tooltip-sporedno">${NAPOMENA_KASNJENJA_KRATKO}</span>`
@@ -103,7 +109,7 @@ export function bojenjeSada(podaci, nazivi = {}) {
     drzave[v.iso3] = {
       boja: klasa ? klasa.boja : '--mapa-k3',
       tooltip: `<strong>${v.naziv}</strong><br>${formatirajBroj(v.vrijednost, pokazatelj.jedinica)}${kada}`
-        + (v.napomena ? `<br><span class="tooltip-sporedno">${v.napomena}</span>` : ''),
+        + euDrugiSat + (v.napomena ? `<br><span class="tooltip-sporedno">${v.napomena}</span>` : ''),
       kartica: karticaPremaEu(v.naziv, v.vrijednost, pokazatelj.jedinica, prosjek, pokazatelj.vece_je_bolje),
     }
   }

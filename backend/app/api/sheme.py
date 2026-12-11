@@ -207,6 +207,9 @@ class MjeraStrujeOdgovor(BaseModel):
 
 class ProsjekEuSadaOdgovor(MjeraStrujeOdgovor):
     broj_drzava: int = Field(description="Broj članica EU sa podacima za taj sat")
+    isti_sat: bool = Field(True, description="Prosjek je iz istog sata kao podatak države sa kojim se poredi; "
+                                             "false: za taj sat nema prosjeka, pa je uzet najbliži raspoloživi "
+                                             "(sat piše u `vrijeme`)")
 
 
 class VazduhSataOdgovor(BaseModel):
@@ -237,6 +240,8 @@ class VrijednostSadaOdgovor(BaseModel):
     vremenska_zona: str = Field(description="IANA zona države, za prikaz vremena po lokalnom vremenu")
     kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice: ENTSO-E za državu objavljuje sa zakašnjenjem")
     napomena: str | None = Field(None, description="Npr. „Velika Britanija, bez Sjeverne Irske.\" (izvor NESO)")
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(None, description="Prosjek EU iz istog sata kao vrijednost države "
+                                                                     "(ili najbližeg raspoloživog), za poređenje")
 
 
 class TackaVazduhaOdgovor(BaseModel):
@@ -251,7 +256,8 @@ class TackaVazduhaOdgovor(BaseModel):
 class SadaMapaOdgovor(BaseModel):
     pokazatelj: PokazateljSadaOdgovor
     vrijednosti: list[VrijednostSadaOdgovor] = Field(description="Struja: posljednji potpuni sat po državi")
-    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek članica EU ponderisan proizvodnjom")
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek članica EU ponderisan proizvodnjom, najnoviji "
+                                                                "sat (za legendu); za poređenje svaka vrijednost ima svoj")
     bez_podatka: list[str] = Field(description="Nazivi država bez podataka")
     razlozi_bez_podatka: list["RazlogBezPodatka"] = Field(default_factory=list,
                                                          description="Struja: zašto država nema podatke")
@@ -281,7 +287,8 @@ class StrujaDrzaveOdgovor(BaseModel):
     napomena_kasnjenja: str | None = Field(description="Tekst za prikaz kad država kasni")
     po_izvorima: list[IzvorStrujeOdgovor] = Field(description="Proizvodnja po izvorima u posljednjem satu")
     serija: list[MjeraStrujeOdgovor] = Field(description="Posljednjih 7 dana, po satu")
-    prosjek_eu: ProsjekEuSadaOdgovor | None
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU iz istog sata kao posljednji potpuni sat "
+                                                                "države (ili najbližeg raspoloživog)")
     izvor: str
     napomena: str
 
@@ -336,7 +343,7 @@ class UredjajOdgovor(BaseModel):
     co2_najzeleniji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najzelenijem satu")
     co2_najprljaviji_g: float | None = Field(description="kWh × procijenjeni intenzitet u najprljavijem satu današnjeg dana")
     usteda_g: float | None = Field(description="Ušteda ako se sačeka najzeleniji sat (0 ako je sada najbolje)")
-    co2_prosjek_eu_g: float | None = Field(description="kWh × prosječan intenzitet EU (posljednji sat sa podacima)")
+    co2_prosjek_eu_g: float | None = Field(description="kWh × prosječan intenzitet EU (isti prosjek kao `prosjek_eu`)")
 
 
 class StrujaMogDanaOdgovor(BaseModel):
@@ -350,7 +357,9 @@ class StrujaMogDanaOdgovor(BaseModel):
     intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: procjena za tekući sat (ista metoda kao za "
                                                       "najzeleniji sat); ako procjene nema, posljednji izmjereni sat")
     intenzitet_sada_je_procjena: bool
-    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU za poređenje (posljednji sat sa podacima bar 20 članica)")
+    prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU za poređenje, iz sata vrijednosti „sada\" "
+                                                                "(izmjereni sat ili, kad je to procjena, tekući sat), "
+                                                                "a ako za njega nema prosjeka, iz najbližeg raspoloživog")
     prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas (i sjutra, ako ima procjenu) po lokalnom vremenu")
     zeleni_intervali: list[IntervalOdgovor] = Field(description="Uzastopni zeleni sati spojeni u intervale")
     najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja procjene (sjutra, ako postoji)")

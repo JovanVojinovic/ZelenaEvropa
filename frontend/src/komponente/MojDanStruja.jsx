@@ -123,7 +123,12 @@ export function PanelStruja({ podaci }) {
           </div>
           <div className="md-cip-red">
             <CipEu razlikaPosto={razlikaEu} ocjena={eu ? ocjenaPremaEu(sadaVrijednost, eu.intenzitet, false) : null} />
-            {eu && <span className="sporedno" title={`prosjek EU: ${formatirajBroj(eu.intenzitet, JEDINICA)}`}>EU: {formatirajBroj(eu.intenzitet, '', 0)}</span>}
+            {/* Prosjek EU iz istog sata kao vrijednost; ako ga za taj sat nema, uz broj piše sat prosjeka */}
+            {eu && (
+              <span className="sporedno" title={`prosjek EU (${satNaziv(eu.vrijeme, zona)}): ${formatirajBroj(eu.intenzitet, JEDINICA)}`}>
+                EU{eu.isti_sat ? '' : ` (${satNaziv(eu.vrijeme, zona)})`}: {formatirajBroj(eu.intenzitet, '', 0)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -162,6 +167,7 @@ export function PanelStruja({ podaci }) {
             <p>
               <b>Prosjek EU:</b> {formatirajBroj(eu.intenzitet, JEDINICA)}, OIE {formatirajBroj(eu.udio_oie, '%')}; {nazivDana(eu.vrijeme, zona)}{' '}
               {intervalSata(eu.vrijeme, zona)}, izmjereno ({eu.broj_drzava} od 27 članica sa podacima za taj sat, ponderisano proizvodnjom).
+              {eu.isti_sat ? ' Isti sat kao vrijednost države.' : ' Za sat vrijednosti države prosjek EU još ne postoji, pa je uzet najbliži raspoloživi.'}
             </p>
           )}
           <p>

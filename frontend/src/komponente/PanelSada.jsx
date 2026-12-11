@@ -84,6 +84,10 @@ function Struja({ podaci, pokazatelj }) {
             <small>vs. prosjek EU{eu ? ` (${formatirajBroj(eu[kljuc], jedinica)})` : ''}</small>
             {eu ? <PoredjenjeSaEu vrijednost={sat[kljuc]} eu={eu[kljuc]} veceJeBolje={veceJeBolje} />
               : <span className="sporedno">nema prosjeka EU</span>}
+            {/* Prosjek je iz istog sata; ako za taj sat ne postoji, piše iz kog je */}
+            {eu && !eu.isti_sat && (
+              <small>prosjek iz {nazivDana(eu.vrijeme, zona)} {intervalSata(eu.vrijeme, zona)}, za taj sat ga još nema</small>
+            )}
           </div>
           <div className="podkartica">
             <small>{drugi.naziv}</small>
