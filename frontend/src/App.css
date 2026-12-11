@@ -3551,106 +3551,13 @@ select {
   font-size: 0.85rem;
 }
 
-/* Traka zagonetke na stranici sa mapi (ispod mape, u toku stranice: ne prekriva mapu, legendu ni tabelu) */
-.traka-zagonetke {
-  margin-top: 12px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: none;
-}
-.traka-vrh {
-  display: flex;
-  align-items: center;
-  gap: 8px 16px;
-  flex-wrap: wrap;
-}
-.traka-naziv {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  color: var(--accent);
-}
-.traka-nazad {
-  margin-left: auto;
-  text-decoration: none;
-}
-.traka-skupi {
-  width: 32px;
-  height: 32px;
-  display: none;
-}
-.traka-tijelo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
-  gap: 12px;
-  align-items: center;
-}
-.traka-trag {
-  text-align: left;
-  border: 0;
-  background: var(--surface-2);
-  border-radius: 12px;
-  padding: 8px 12px;
-  cursor: pointer;
-  color: var(--text);
-  font-size: 0.92rem;
-  line-height: 1.4;
-  min-width: 0;
-}
-/* Skraćen trag: jedan red sa „…"; klik ga otvara cijelog */
-.traka-trag-tekst {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.traka-trag.otvoren .traka-trag-tekst {
-  white-space: normal;
-}
-.traka-pokusaj,
-.traka-kraj {
-  margin: 0;
-  font-size: 0.9rem;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.traka-pokusaj {
-  color: var(--text-muted);
-}
-
 @media (max-width: 900px) {
   .kraj-vrh,
-  .statistika-raspored,
-  .traka-tijelo {
+  .statistika-raspored {
     grid-template-columns: minmax(0, 1fr);
   }
   .kraj-vrh .mapa-rjesenja {
     max-width: 320px;
-  }
-  /* Na telefonu se traka lijepi za dno ekrana dok se gledaju mapa i panel, i može se skupiti */
-  .traka-zagonetke {
-    position: sticky;
-    bottom: 8px;
-    z-index: 1000;
-    box-shadow: var(--senka-hover);
-  }
-  .traka-skupi {
-    display: inline-grid;
-    margin-left: auto;
-  }
-  /* Telefon: u prvom redu naziv, listići, broj i dugme za skupljanje; „Nazad" ide u svoj red (skriven kad je skupljeno) */
-  .traka-nazad {
-    order: 5;
-    flex-basis: 100%;
-  }
-  .traka-zagonetke.skupljeno .traka-nazad,
-  .traka-zagonetke.skupljeno .odgovara {
-    display: none;
   }
 }
 @media (max-width: 640px) {
