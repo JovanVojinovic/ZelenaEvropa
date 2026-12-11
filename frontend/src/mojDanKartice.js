@@ -121,3 +121,14 @@ export function prozorRitma(ritam) {
     najgori: `${dvaMjesta(ritam.najgori_od)}–${dvaMjesta(ritam.najgori_do)} h`,
   }
 }
+
+// Grafik vazduha u „Moj dan": koji podaci se prikazuju i da li ima prekidača „Uobičajen dan | Prognoza modela".
+// Prekidač samo kad postoje oba (grad sa stanicom i ritmom + prognoza modela za danas); podrazumijevano uobičajen
+// dan. Bez ritma (grad bez stanice, prelazni mjesec) grafik je model, bez prekidača.
+export const PRIKAZ_RITMA = 'ritam'
+export const PRIKAZ_MODELA = 'model'
+export function izborGrafikaVazduha(imaRitam, imaModel, izabrano) {
+  if (!imaRitam) return { prikaz: PRIKAZ_MODELA, prekidac: false }
+  if (!imaModel) return { prikaz: PRIKAZ_RITMA, prekidac: false }
+  return { prikaz: izabrano === PRIKAZ_MODELA ? PRIKAZ_MODELA : PRIKAZ_RITMA, prekidac: true }
+}

@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
-  prozorRitma, tekstStarosti, trenutniVazduh,
+  prozorRitma, tekstStarosti, trenutniVazduh, izborGrafikaVazduha,
 } from '../src/mojDanKartice.js'
 import { obuhvatNajboljeg } from '../src/formati.js'
 
@@ -185,4 +185,13 @@ test('„Vazduh": grad sa ritmom prikazuje ritam, ne prozor iz modela (i kad nem
     'stanica · ljeti bez velike razlike među satima')
   // stanica bez svježeg mjerenja: broj iz modela, ali i dalje ritam umjesto prozora iz modela
   assert.equal(sazetakVazduha({ ...v, stanica: null }, ZONA).tekst, 'zimi obično najbolji 14–17 h')
+})
+
+test('grafik vazduha: prekidač samo kad postoje ritam i model, podrazumijevano uobičajen dan', () => {
+  assert.deepEqual(izborGrafikaVazduha(true, true, null), { prikaz: 'ritam', prekidac: true })
+  assert.deepEqual(izborGrafikaVazduha(true, true, 'model'), { prikaz: 'model', prekidac: true })
+  // grad bez stanice (ili prelazni mjesec): model, bez prekidača, i kad je ranije izabran model
+  assert.deepEqual(izborGrafikaVazduha(false, true, 'model'), { prikaz: 'model', prekidac: false })
+  // ritam bez prognoze modela za danas: samo ritam
+  assert.deepEqual(izborGrafikaVazduha(true, false, 'model'), { prikaz: 'ritam', prekidac: false })
 })
