@@ -128,6 +128,11 @@ test('„Traži na sajtu →": adresa mape sa pokazateljem, karticom i tabelom',
   assert.equal(adresaTraga({ rezim: 'sada', pokazatelj: 'intenzitet' }), '/mapa?rezim=sada&pokazatelj=intenzitet')
   assert.equal(adresaTraga({ rezim: 'sada', pokazatelj: 'intenzitet', drzava: 'DEU', poredi: 'DEU' }),
     '/mapa?rezim=sada&pokazatelj=intenzitet&drzava=DEU&poredi=DEU')
+  // link iz igre u toku nosi vrstu igre (kartica na mapi); bez igre (ili nepoznata vrijednost) ne
+  assert.equal(adresaTraga({ drzava: 'ITA' }, 'dnevna'), '/mapa?drzava=ITA&zagonetka=dnevna')
+  assert.equal(adresaTraga({ rezim: 'sada' }, 'vjezba'), '/mapa?rezim=sada&zagonetka=vjezba')
+  assert.equal(adresaTraga({ drzava: 'ITA' }, 'nesto'), '/mapa?drzava=ITA')
+  assert.equal(adresaTraga({ drzava: 'ITA' }), '/mapa?drzava=ITA')
   assert.equal(adresaTraga({ rezim: 'godisnje', pokazatelj: 'put_do_2030' }), '/mapa?pokazatelj=put_do_2030')
   assert.equal(adresaTraga({ rezim: 'godisnje', drzava: 'PRT', kartica: 'pregled' }), '/mapa?drzava=PRT')
   assert.equal(adresaTraga({ rezim: 'godisnje' }), '/mapa')

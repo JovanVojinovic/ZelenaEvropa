@@ -101,7 +101,22 @@ export default function StranicaMapa() {
   const naPogodak = (iso3) => setProslava({ iso3, id: Date.now() })
   // Zagonetka u toku (dnevna ili „Vježbaj"): na računaru kartica gore lijevo preko mape (može se skupiti u pilulu,
   // stanje se pamti), na telefonu donji list. Dok je kartica otvorena, mapa ne računa prostor ispod nje.
-  const [vrstaIgre] = useState(igraUToku)
+  // Kartica postoji SAMO kad se na mapu dođe iz igre („Traži na sajtu →" dodaje ?zagonetka=dnevna|vjezba) i ta
+  // igra je u toku. Parametar ostaje dok se kreće po mapi (pokazatelj, tabela, Sada, druge države), pa kartica
+  // ostaje. Mapa iz menija, sa početne ili direktnim linkom nema karticu, iako je igra u toku (čuva se na
+  // /zagonetka). Provjera se ponavlja pri svakoj promjeni adrese: posle kraja igre kartica pokaže rezultat i
+  // nestaje pri sljedećem izboru na mapi, ili odmah na „Zatvori".
+  const zagonetkaIzAdrese = parametri.get('zagonetka')
+  const igraIzAdrese = () => (zagonetkaIzAdrese && igraUToku() === zagonetkaIzAdrese ? zagonetkaIzAdrese : null)
+  const [vrstaIgre, setVrstaIgre] = useState(igraIzAdrese)
+  const adresa = parametri.toString()
+  useEffect(() => {
+    setVrstaIgre(igraIzAdrese())
+  }, [adresa]) // namjerno samo pri promjeni adrese (stanje igre je u localStorage)
+  const zatvoriZagonetku = () => {
+    setVrstaIgre(null)
+    postaviParametre({ zagonetka: null }, { replace: true })
+  }
   const [skupljena, setSkupljena] = useState(procitajSkupljenuZagonetku)
   const naSkupi = (da) => {
     setSkupljena(da)
@@ -239,7 +254,8 @@ export default function StranicaMapa() {
           <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
             naDetalje={doPanela} greska={Boolean(greska)} proslava={proslava} lijeviRazmak={lijeviRazmak}
             preko={vrstaIgre && !telefon && (
-              <KarticaZagonetke vrsta={vrstaIgre} skupljena={skupljena} naSkupi={naSkupi} naPogodak={naPogodak} />
+              <KarticaZagonetke vrsta={vrstaIgre} skupljena={skupljena} naSkupi={naSkupi} naPogodak={naPogodak}
+                naZatvori={zatvoriZagonetku} />
             )}>
             {ucitano && (rezimSada ? <LegendaSada podaci={podaciSada} />
               : rezimPuta ? <LegendaPuta podaci={podaciPuta} /> : <Legenda podaci={podaciMape} />)}
@@ -305,7 +321,7 @@ export default function StranicaMapa() {
       </div>
 
       {/* Telefon: zagonetka u toku kao donji list (na računaru je kartica u mapi, gore) */}
-      {vrstaIgre && telefon && <ListZagonetke vrsta={vrstaIgre} naPogodak={naPogodak} />}
+      {vrstaIgre && telefon && <ListZagonetke vrsta={vrstaIgre} naPogodak={naPogodak} naZatvori={zatvoriZagonetku} />}
 
       {ucitano && prikaziTabelu && (
         <section className="kartica tabela-kartica" aria-label="Tabela">

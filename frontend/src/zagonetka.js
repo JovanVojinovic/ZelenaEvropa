@@ -182,7 +182,9 @@ export function tacanNaziv(drzave, upit, iskljuci = []) {
 // ---------- „Traži na sajtu →" ----------
 
 // link: { rezim, pokazatelj, drzava, kartica, tabela } iz odgovora backenda → adresa stranice sa mapom
-export function adresaTraga(link) {
+// igra (DNEVNA / VJEZBA): link iz igre u toku („Traži na sajtu →") nosi ?zagonetka=<vrsta>, pa mapa prikazuje
+// karticu zagonetke; mapa otvorena iz menija, sa početne ili direktnim linkom je nema
+export function adresaTraga(link, igra = null) {
   const p = new URLSearchParams()
   if (link?.rezim === 'sada') p.set('rezim', 'sada')
   if (link?.pokazatelj) p.set('pokazatelj', link.pokazatelj)
@@ -191,6 +193,7 @@ export function adresaTraga(link) {
   if (link?.tabela) p.set('tabela', '1')
   // trag uživo „čistija nego Njemačka / EU": linija te države ili EU na grafiku 7 dana u panelu „Sada"
   if (link?.poredi) p.set('poredi', link.poredi)
+  if (igra === DNEVNA || igra === VJEZBA) p.set('zagonetka', igra)
   const upit = p.toString()
   return upit ? `/mapa?${upit}` : '/mapa'
 }

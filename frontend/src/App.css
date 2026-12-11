@@ -3712,6 +3712,18 @@ select {
 .zk-vrh .odgovara + .zk-skupi {
   margin-left: 0;
 }
+.zk-zatvori {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.lz-vrh .zk-zatvori {
+  margin-left: auto;
+}
+.lz-vrh .odgovara + .zk-zatvori {
+  margin-left: 0;
+}
 .zk-tragovi {
   list-style: none;
   margin: 0;

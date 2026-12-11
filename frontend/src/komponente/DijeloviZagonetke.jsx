@@ -31,7 +31,8 @@ export function Odgovara({ broj, ukupno }) {
   )
 }
 
-export function Trag({ trag, ukupno = NAJVISE_LISTICA, otvoren = true }) {
+// igra: vrsta igre u toku (link vodi na mapu sa karticom zagonetke); null kad je igra završena
+export function Trag({ trag, ukupno = NAJVISE_LISTICA, otvoren = true, igra = null }) {
   return (
     <li className="trag">
       <span className="trag-broj" aria-hidden="true">{trag.redni}</span>
@@ -46,7 +47,7 @@ export function Trag({ trag, ukupno = NAJVISE_LISTICA, otvoren = true }) {
         {otvoren && (
           <div className="trag-dno">
             {trag.uzivo && <span className="oznaka"><Radio size={12} strokeWidth={2} aria-hidden="true" /> uživo</span>}
-            <Link className="dugme-link mali" to={adresaTraga(trag.link)}>Traži na sajtu →</Link>
+            <Link className="dugme-link mali" to={adresaTraga(trag.link, igra)}>Traži na sajtu →</Link>
           </div>
         )}
       </div>

@@ -113,7 +113,7 @@ function Igra({ vrsta, drzave, naKraj }) {
           {vrsta === DNEVNA && !s.kraj && <Odbrojavanje do={s.sljedeca} naKraj={() => window.location.reload()} />}
         </div>
         <ol className="tragovi">
-          {s.tragovi.map((t) => <Trag key={t.redni} trag={t} ukupno={s.najvise_listica} />)}
+          {s.tragovi.map((t) => <Trag key={t.redni} trag={t} ukupno={s.najvise_listica} igra={s.kraj ? null : vrsta} />)}
           {!s.kraj && zakljucani.map((r) => <ZakljucanTrag key={r} redni={r} />)}
         </ol>
 

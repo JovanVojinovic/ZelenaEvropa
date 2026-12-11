@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ChevronDown, ChevronsUpDown, Globe, HelpCircle, Lock, Map as MapaIkona, MapPin, PanelRight, Table2, Zap,
+  ChevronDown, ChevronsUpDown, Globe, HelpCircle, Lock, Map as MapaIkona, MapPin, PanelRight, Table2, X, Zap,
 } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useDrzaveZagonetke, useIgra } from '../useIgra'
@@ -49,13 +49,25 @@ function useZagonetkaNaMapi(vrsta, naPogodak) {
   return { ...igra, drzave, posljednji, slavi, naPokusaj }
 }
 
-function Kraj({ s, vrsta }) {
+// Kraj igre: kartica ostaje dok se ne zatvori ili dok se na mapi ne izabere nešto drugo (tada nestaje)
+function Kraj({ s, vrsta, naZatvori }) {
   const nazad = vrsta === VJEZBA ? '/zagonetka?rezim=vjezba' : '/zagonetka'
   return (
     <p className="zk-kraj">
       <b>{s.pogodjeno ? 'Pogođeno!' : 'Igra je završena.'}</b>{' '}
-      <Link to={nazad}>Pogledaj rješenje i šta si naučio →</Link>
+      <Link to={nazad}>Pogledaj rješenje i šta si naučio →</Link>{' '}
+      <button type="button" className="dugme-link mali" onClick={naZatvori}>Zatvori</button>
     </p>
+  )
+}
+
+function DugmeZatvori({ naZatvori }) {
+  return (
+    <button type="button" className="dugme-ikona zk-zatvori" onClick={naZatvori}
+      aria-label="Zatvori zagonetku na mapi (igra ostaje sačuvana na stranici Zagonetka)"
+      title="Zatvori (igra ostaje sačuvana)">
+      <X size={16} strokeWidth={2} />
+    </button>
   )
 }
 
@@ -96,7 +108,7 @@ function Pokusaji({ pokusaji }) {
 
 // ---------- Računar: kartica gore lijevo preko mape ----------
 
-export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak }) {
+export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak, naZatvori }) {
   const igra = useZagonetkaNaMapi(vrsta, naPogodak)
   const [otvoren, setOtvoren] = useState(null) // redni broj otvorenog traga (najviše jedan)
   const s = igra.zapis?.stanje
@@ -124,6 +136,7 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak }) {
           aria-label="Skupi zagonetku" title="Skupi zagonetku">
           <ChevronDown size={16} strokeWidth={2} />
         </button>
+        <DugmeZatvori naZatvori={naZatvori} />
       </div>
       <Listici broj={s.listici} najvise={s.najvise_listica} velicina={18} />
 
@@ -145,7 +158,7 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak }) {
                   {t.zamjenjuje && (
                     <p className="sporedno">Raniji trag uživo više ne važi (struja se promijenila), pa ga zamjenjuje ovaj.</p>
                   )}
-                  <Link className="dugme-link mali" to={adresaTraga(t.link)}>Traži na sajtu →</Link>
+                  <Link className="dugme-link mali" to={adresaTraga(t.link, vrsta)}>Traži na sajtu →</Link>
                 </div>
               )}
             </li>
@@ -164,7 +177,7 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak }) {
       </ol>
 
       <Pokusaji pokusaji={igra.zapis.pokusaji} />
-      {kraj ? <Kraj s={s} vrsta={vrsta} /> : (
+      {kraj ? <Kraj s={s} vrsta={vrsta} naZatvori={naZatvori} /> : (
         <PoljePogadjanja drzave={igra.drzave} pogadjane={igra.zapis.pokusaji.map((p) => p.iso3)}
           naPokusaj={igra.naPokusaj} onemoguceno={igra.zauzeto || igra.slavi} kompaktno>
           <DugmePomoci s={s} zauzeto={igra.zauzeto || igra.slavi} pomoc={igra.pomoc} />
@@ -180,7 +193,7 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak }) {
 
 const PRAG_POVLACENJA = 40 // px: toliko povlačenja gore/dolje izvlači ili skuplja list
 
-export function ListZagonetke({ vrsta, naPogodak }) {
+export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
   const igra = useZagonetkaNaMapi(vrsta, naPogodak)
   const [izvucen, setIzvucen] = useState(false)
   const [povlacenje, setPovlacenje] = useState(0)
@@ -248,7 +261,7 @@ export function ListZagonetke({ vrsta, naPogodak }) {
     if (odgovor?.tacno) setIzvucen(false) // pogodak: mapa leti do države, list se skupi da se vidi
   }
 
-  const polje = kraj ? <Kraj s={s} vrsta={vrsta} /> : (
+  const polje = kraj ? <Kraj s={s} vrsta={vrsta} naZatvori={naZatvori} /> : (
     <PoljePogadjanja drzave={igra.drzave} pogadjane={igra.zapis.pokusaji.map((p) => p.iso3)}
       naPokusaj={naPokusaj} onemoguceno={igra.zauzeto || igra.slavi} kompaktno>
       {izvucen && <DugmePomoci s={s} zauzeto={igra.zauzeto || igra.slavi} pomoc={igra.pomoc} />}
@@ -268,6 +281,7 @@ export function ListZagonetke({ vrsta, naPogodak }) {
       <div className="lz-vrh">
         <Listici broj={s.listici} najvise={s.najvise_listica} />
         {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
+        <DugmeZatvori naZatvori={naZatvori} />
       </div>
 
       {izvucen ? (
@@ -281,7 +295,7 @@ export function ListZagonetke({ vrsta, naPogodak }) {
                   <span>{t.tekst}</span>
                   <span className="lz-meta">
                     <IkonaVrste vrsta={t.vrsta} velicina={12} /> {OPIS_GRUPE[grupaTraga(t.vrsta)]} · odgovara {t.odgovara} ·{' '}
-                    <Link to={adresaTraga(t.link)} onClick={() => setIzvucen(false)}>Traži →</Link>
+                    <Link to={adresaTraga(t.link, vrsta)} onClick={() => setIzvucen(false)}>Traži →</Link>
                   </span>
                 </span>
               </li>
