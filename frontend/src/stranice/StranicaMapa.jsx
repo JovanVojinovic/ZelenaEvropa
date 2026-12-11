@@ -253,6 +253,7 @@ export default function StranicaMapa() {
         <Pojava red={1} kao="section" className="kartica mapa-kartica" aria-label="Mapa Evrope">
           <Mapa granice={granice} bojenje={bojenje} izabranaDrzava={izabranaDrzava} naKlik={setIzabranaDrzava}
             naDetalje={doPanela} greska={Boolean(greska)} proslava={proslava} lijeviRazmak={lijeviRazmak}
+            donjiList={Boolean(vrstaIgre && telefon)}
             preko={vrstaIgre && !telefon && (
               <KarticaZagonetke vrsta={vrstaIgre} skupljena={skupljena} naSkupi={naSkupi} naPogodak={naPogodak}
                 naZatvori={zatvoriZagonetku} />

@@ -4,7 +4,7 @@ import { MapContainer } from 'react-leaflet'
 import { Leaf, Maximize2, Minus, Plus, Scan } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useKasnjenje } from '../kasnjenje'
-import { izborPoslePogleda, pomakZaKarticu } from '../pogledMape'
+import { izborPoslePogleda, pokrivenoListom, pomakZaKarticu } from '../pogledMape'
 import { cssBoja, useTema } from '../tema'
 
 // Na ekranu na dodir mapa se ne pomjera jednim prstom, da ne "hvata" skrolovanje stranice
@@ -110,9 +110,12 @@ function pocetniPogled() {
 
 // lijevo: širina s lijeva koju pokriva kartica zagonetke (0 kad je nema ili je skupljena), pa ono što je
 // važno (država, Evropa, Zapadni Balkan) ne završi ispod nje
+// Na telefonu se dole dodaje dio mape koji pokriva donji list zagonetke (ako je otvoren)
 function idiNa(mapa, okvir, { padding = [0, 0], ...opcije } = {}, lijevo = 0) {
   if (!mapa) return
-  const razmak = { paddingTopLeft: [padding[0] + lijevo, padding[1]], paddingBottomRight: padding }
+  const list = document.querySelector('.lz-list')
+  const dolje = pokrivenoListom(mapa.getContainer().getBoundingClientRect(), list?.getBoundingClientRect())
+  const razmak = { paddingTopLeft: [padding[0] + lijevo, padding[1]], paddingBottomRight: [padding[0], padding[1] + dolje] }
   if (bezPokreta()) mapa.fitBounds(okvir, { ...opcije, ...razmak, animate: false })
   else mapa.flyToBounds(okvir, { ...opcije, ...razmak, duration: TRAJANJE_LETA })
 }
@@ -145,9 +148,10 @@ const nazivIzGranica = (f) => f.properties.naziv ?? f.properties.naziv_en
 // naDetalje: na telefonu dugme „Detalji" u kratkoj kartici (skrol do panela). greska: zahtjev za podatke nije uspio.
 // proslava: { iso3, id } kad je država pogođena u zagonetki (novi id = nova proslava), inače null
 // lijeviRazmak: koliko px s lijeva pokriva otvorena kartica zagonetke (0 kad je nema); preko: ta kartica (u mapi)
+// donjiList: na telefonu je otvoren donji list zagonetke (početni pogled se tada ponovo računa sa njegovom visinom)
 export default function Mapa({
   granice, bojenje, izabranaDrzava, naKlik, naDetalje, greska = false, proslava = null, lijeviRazmak = 0, preko = null,
-  children,
+  donjiList = false, children,
 }) {
   const tema = useTema()
   const [mapa, setMapa] = useState(null)
@@ -389,6 +393,19 @@ export default function Mapa({
       obris?.getElement()?.classList.remove('puls')
     }
   }, [proslava, mapa])
+
+  // Telefon: donji list zagonetke se pojavio (posle mape). Ako država nije izabrana, početni pogled se
+  // ponovo namjesti tako da jug Evrope ne bude ispod lista (bez animacije, odmah posle iscrtavanja lista).
+  useEffect(() => {
+    if (!mapa || !donjiList || izabranaRef.current) return
+    const okvir = requestAnimationFrame(() => {
+      pomak.current = null
+      const list = document.querySelector('.lz-list')
+      const dolje = pokrivenoListom(mapa.getContainer().getBoundingClientRect(), list?.getBoundingClientRect())
+      mapa.fitBounds(pocetniPogled(), { paddingTopLeft: [8, 8], paddingBottomRight: [8, 8 + dolje], animate: false })
+    })
+    return () => cancelAnimationFrame(okvir)
+  }, [donjiList, mapa])
 
   // „Cijela Evropa" poništava izbor; „Zapadni Balkan" zadržava državu iz regiona (pogledMape.js)
   const naPogled = (pogled, okvir) => {

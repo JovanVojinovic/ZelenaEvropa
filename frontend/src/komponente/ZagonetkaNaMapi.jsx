@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ChevronDown, ChevronsUpDown, Globe, HelpCircle, Lock, Map as MapaIkona, MapPin, PanelRight, Table2, X, Zap,
+  ChevronDown, ChevronUp, ChevronsUpDown, Globe, HelpCircle, Lock, Map as MapaIkona, MapPin, PanelRight, Table2, X, Zap,
 } from 'lucide-react'
 import { bezPokreta } from '../pokret'
 import { useDrzaveZagonetke, useIgra } from '../useIgra'
@@ -193,9 +193,12 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak, naZatvo
 
 const PRAG_POVLACENJA = 40 // px: toliko povlačenja gore/dolje izvlači ili skuplja list
 
+// Tri stanja: tanka traka (samo „Zagonetka · trag 3/6 · 4 listića", da se vidi skoro cijela mapa), skupljen
+// (posljednji trag i pogađanje) i izvučen (svi tragovi). Povlačenje ručke gore/dolje ide stanje po stanje.
 export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
   const igra = useZagonetkaNaMapi(vrsta, naPogodak)
   const [izvucen, setIzvucen] = useState(false)
+  const [tanka, setTanka] = useState(false)
   const [povlacenje, setPovlacenje] = useState(0)
   const pocetak = useRef(null)
   const vuceno = useRef(false) // posle povlačenja ručke klik se ne računa
@@ -211,7 +214,7 @@ export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
     const ro = new ResizeObserver(postavi)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [izvucen, s])
+  }, [izvucen, tanka, s])
   useEffect(() => () => document.documentElement.style.removeProperty('--visina-lista-zagonetke'), [])
 
   // Izvučen list zauzme ~70 % ekrana: stranica se pomjeri tako da mapa bude odmah ispod gornje trake,
@@ -250,8 +253,13 @@ export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
   }
   const naKrajPovlacenja = () => {
     if (pocetak.current === null) return
-    if (povlacenje < -PRAG_POVLACENJA) setIzvucen(true)
-    else if (povlacenje > PRAG_POVLACENJA) setIzvucen(false)
+    if (povlacenje < -PRAG_POVLACENJA) {
+      if (tanka) setTanka(false)
+      else setIzvucen(true)
+    } else if (povlacenje > PRAG_POVLACENJA) {
+      if (izvucen) setIzvucen(false)
+      else setTanka(true)
+    }
     vuceno.current = Math.abs(povlacenje) > 6
     pocetak.current = null
     setPovlacenje(0)
@@ -259,6 +267,39 @@ export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
   const naPokusaj = async (iso3) => {
     const odgovor = await igra.naPokusaj(iso3)
     if (odgovor?.tacno) setIzvucen(false) // pogodak: mapa leti do države, list se skupi da se vidi
+  }
+
+  const rucka = (
+    <button type="button" className="lz-rucka"
+      onClick={() => {
+        if (!vuceno.current) {
+          if (tanka) setTanka(false)
+          else setIzvucen(!izvucen)
+        }
+        vuceno.current = false
+      }}
+      onPointerDown={naPocetakPovlacenja} onPointerMove={naPovlacenje} onPointerUp={naKrajPovlacenja}
+      onPointerCancel={naKrajPovlacenja} aria-expanded={izvucen}
+      aria-label={tanka ? 'Prikaži zagonetku' : izvucen ? 'Skupi tragove' : 'Izvuci sve tragove'}>
+      <span aria-hidden="true" />
+    </button>
+  )
+  const stil = povlacenje ? { '--povlacenje': `${povlacenje}px` } : undefined
+
+  if (tanka) {
+    return (
+      <section ref={list} className="lz-list tanka" aria-label="Zagonetka u toku" style={stil}>
+        {rucka}
+        <div className="lz-traka">
+          <button type="button" className="lz-traka-dugme" onClick={() => setTanka(false)} aria-expanded="false">
+            <ChevronUp size={16} strokeWidth={2} aria-hidden="true" />
+            {vrsta === VJEZBA ? 'Vježba' : 'Zagonetka'} · {kraj ? (s.pogodjeno ? 'pogođeno' : 'završena')
+              : `trag ${s.tragovi.length}/${NAJVISE_LISTICA} · ${brojListica(s.listici)}`}
+          </button>
+          <DugmeZatvori naZatvori={naZatvori} />
+        </div>
+      </section>
+    )
   }
 
   const polje = kraj ? <Kraj s={s} vrsta={vrsta} naZatvori={naZatvori} /> : (
@@ -269,18 +310,17 @@ export function ListZagonetke({ vrsta, naPogodak, naZatvori }) {
   )
 
   return (
-    <section ref={list} className={`lz-list${izvucen ? ' izvucen' : ''}`} aria-label="Zagonetka u toku"
-      style={povlacenje ? { '--povlacenje': `${povlacenje}px` } : undefined}>
-      <button type="button" className="lz-rucka"
-        onClick={() => { if (!vuceno.current) setIzvucen(!izvucen); vuceno.current = false }}
-        onPointerDown={naPocetakPovlacenja} onPointerMove={naPovlacenje} onPointerUp={naKrajPovlacenja}
-        onPointerCancel={naKrajPovlacenja} aria-expanded={izvucen}
-        aria-label={izvucen ? 'Skupi tragove' : 'Izvuci sve tragove'}>
-        <span aria-hidden="true" />
-      </button>
+    <section ref={list} className={`lz-list${izvucen ? ' izvucen' : ''}`} aria-label="Zagonetka u toku" style={stil}>
+      {rucka}
       <div className="lz-vrh">
         <Listici broj={s.listici} najvise={s.najvise_listica} />
         {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
+        {!izvucen && (
+          <button type="button" className="dugme-ikona zk-zatvori lz-spusti" onClick={() => setTanka(true)}
+            aria-label="Spusti zagonetku u tanku traku" title="Spusti u traku">
+            <ChevronDown size={16} strokeWidth={2} />
+          </button>
+        )}
         <DugmeZatvori naZatvori={naZatvori} />
       </div>
 

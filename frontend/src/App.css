@@ -3718,11 +3718,9 @@ select {
   border-radius: 9px;
   flex-shrink: 0;
 }
-.lz-vrh .zk-zatvori {
+/* listići lijevo, sve ostalo (Odgovara, spusti, zatvori) desno */
+.lz-vrh > :nth-child(2) {
   margin-left: auto;
-}
-.lz-vrh .odgovara + .zk-zatvori {
-  margin-left: 0;
 }
 .zk-tragovi {
   list-style: none;
@@ -3919,6 +3917,33 @@ button.zk-trag:hover {
 }
 .lz-list.izvucen {
   height: 70dvh;
+}
+/* tanka traka: samo ručka i jedan red, da se vidi skoro cijela mapa */
+.lz-list.tanka {
+  gap: 0;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+.lz-traka {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lz-traka-dugme {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
 }
 .lz-rucka {
   flex: none;
