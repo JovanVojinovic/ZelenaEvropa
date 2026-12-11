@@ -1702,6 +1702,7 @@
   - Zeleni okvir ostaje iz ritma i kad je izabran model, da preporuka ne zavisi od toga koje je dugme kliknuto. Zato oblačić na stubiću modela piše „najbolji do kraja dana po modelu", a ne „najbolji vazduh".
   - Isti stil dugmadi kao „Danas | Sjutra" kod struje (`segmenti segmenti-mali`), dugmad sa `aria-pressed`, grupa sa `aria-label`; obična dugmad, pa rade tastaturom (Tab, Enter/razmak).
 - Ograničenja i poznati problemi: prognoza modela za kotline (Pljevlja, Bijelo Polje) često je niža od mjerenja; zato napomena ispod grafika.
+- Dopuna (isti dan): rečenica „Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. Opšta smjernica, ne medicinski savjet." (sa linkom ka EEA) ispod savjeta premještena je u „Kako računamo?" (pasus „Savjeti"), na zahtjev tima, da kolona sa savjetima bude kraća. CLAUDE.md traži da napomena „opšta smjernica, ne medicinski savjet" stoji uz savjet; sada je jedan klik dalje.
 - Provjera: testovi (86 frontend), build, `provjeri_boje.py` (nove boje nisu dodate); u pregledaču Podgorica: prekidač, tastatura (Tab + Enter mijenja prikaz i `aria-pressed`), zeleni okvir isti posle promjene, na 375 px dugmad u ekranu ispod naslova.
 - Za odbranu (2–3 stvari):
   - Zašto prekidač mijenja samo grafik, a ne i zeleni okvir.

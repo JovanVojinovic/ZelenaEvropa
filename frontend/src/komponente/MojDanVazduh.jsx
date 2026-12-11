@@ -183,6 +183,12 @@ export function PanelVazduh({ podaci }) {
             podindeksa pet zagađivača (PM2.5, PM10, NO₂, ozon, SO₂), pa ga ponekad određuje gas, a ne čestice; „najbolji vazduh do kraja dana" je najduži niz
             uzastopnih preostalih sati danas čiji je indeks u prognozi najniži (do 5 iznad najnižeg).
           </p>
+          {savjet && (
+            <p>
+              <b>Savjeti:</b> {savjet.napomena}
+              {linkEea && <> (<a href={linkEea} target="_blank" rel="noreferrer">EEA</a>)</>}
+            </p>
+          )}
           <p>
             <b>Izvor:</b> {vazduh.izvor}.
             {azurirano.vazduh && <> Preuzeto {kadaJe(azurirano.vazduh, zona)} (lokalno vrijeme).</>}
@@ -229,12 +235,6 @@ export function PanelVazduh({ podaci }) {
         {ritam
           ? <p className="izvor">Uobičajen dan po mjerenjima stanice, ne prognoza za danas.</p>
           : najbolji && vazduh.napomena_najboljeg && <p className="izvor">{vazduh.napomena_najboljeg}</p>}
-        {savjet && (
-          <p className="izvor">
-            {savjet.napomena}
-            {linkEea && <> (<a href={linkEea} target="_blank" rel="noreferrer">EEA</a>)</>}
-          </p>
-        )}
       </div>
 
       {satiGrafika.length > 0 && (
