@@ -71,3 +71,13 @@ test('udio: legenda sa stvarnim rasponima i poređenje kao dvije vrijednosti, be
   assert.doesNotMatch(formatirajPp(1.5, true), /p\.p\./)
   assert.equal(formatirajPp(1.5, true), '+1,5 %')
 })
+
+test('broj članica sa ispravnim padežom', async () => {
+  const { brojClanica } = await import('../src/formati.js')
+  assert.equal(brojClanica(24), '24 članice')
+  assert.equal(brojClanica(22), '22 članice')
+  assert.equal(brojClanica(25), '25 članica')
+  assert.equal(brojClanica(21), '21 članica')
+  assert.equal(brojClanica(13), '13 članica')
+  assert.equal(brojClanica(27), '27 članica')
+})

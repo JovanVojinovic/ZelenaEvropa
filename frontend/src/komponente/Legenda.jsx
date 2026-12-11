@@ -1,4 +1,4 @@
-import { formatirajBroj, intervalSata, jeUdio, kadaJe, KLASE, opisKlase, rasponKlase, ZONA_EU } from '../formati'
+import { brojClanica, formatirajBroj, intervalSata, jeUdio, kadaJe, KLASE, opisKlase, rasponKlase, ZONA_EU } from '../formati'
 import { BOJE_AQI } from '../tekstovi'
 
 // Kratki nazivi klasa za legendu na telefonu (puni opis je u title, za prelaz mišem)
@@ -159,7 +159,7 @@ export function IzvoriSada({ podaci }) {
     <>
       {!vazduh && eu && (
         <p>
-          Prosjek EU: {eu.broj_drzava} članica, ponderisan proizvodnjom. Za svaku državu posljednji potpuni sat,
+          Prosjek EU: {brojClanica(eu.broj_drzava)}, ponderisan proizvodnjom. Za svaku državu posljednji potpuni sat,
           poređen sa prosjekom EU iz istog sata (ako ga za taj sat nema, iz najbližeg). „Stariji podatak": posljednji
           sat završen prije više od 3 sata; takva država je obojena prema posljednjim potpunim podacima.
         </p>

@@ -23,6 +23,13 @@ export const godinaTxt = (g) => `${g}.`
 
 // `decimale` se zadaje kad broj treba prikazati sa fiksnim brojem decimala (npr. tokom odbrojavanja)
 // „od 41 države", „od 21 države", ali „od 11 država", „od 40 država" (broj na 1, osim 11, traži jedninu)
+// „1 članica", „24 članice", „25 članica" (2–4 osim 12–14: članice; ostalo: članica)
+export function brojClanica(n) {
+  const d = n % 10
+  const s = n % 100
+  return `${n} ${d >= 2 && d <= 4 && !(s >= 12 && s <= 14) ? 'članice' : 'članica'}`
+}
+
 export function odDrzava(n) {
   return `od ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'države' : 'država'}`
 }
