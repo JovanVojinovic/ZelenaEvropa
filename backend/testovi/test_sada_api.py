@@ -3,7 +3,8 @@
 Probni podaci (samo za test): 21 članica EU ima proizvodnju do prije 3 sata, Njemačka do prije 2 sata
 (za taj sat nema prosjeka EU), Francuska do prije 5 sati, Crna Gora do prije 26 sati.
 """
-from datetime import timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -165,3 +166,19 @@ def test_kosovo_ima_napomenu_o_nepotpunim_podacima(klijent):
     assert "Kosovo možda nisu potpuni" in klijent.get("/api/moj-dan?drzava=XKX").json()["struja"]["napomena"]
     assert "možda nisu potpuni" not in klijent.get("/api/sada/drzava/AUT").json()["struja"]["napomena"]
 
+
+
+def test_moj_dan_najzeleniji_i_najprljaviji_sat_u_istom_danu_kao_kartica(klijent):
+    for iso3 in ("AUT", "MNE", "DEU"):
+        odgovor = klijent.get(f"/api/moj-dan?drzava={iso3}").json()
+        s, tz = odgovor["struja"], ZoneInfo(odgovor["vremenska_zona"])
+        assert "ne cijena" in s["napomena_cijene"]
+        if not s["najzeleniji_sat"]:
+            continue
+
+        def lokalni_dan(v):
+            return datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(tz).date()
+
+        dan = date.fromisoformat(s["dan_perioda"])
+        assert lokalni_dan(s["najzeleniji_sat"]["vrijeme"]) == dan == lokalni_dan(s["najprljaviji_sat"]["vrijeme"])
+        assert not s["najzeleniji_sat"]["proslo"]

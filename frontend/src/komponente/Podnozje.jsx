@@ -14,7 +14,7 @@ export default function Podnozje() {
           <div>Projekat iz predmeta Savremene tehnologije (UDG)</div>
         </div>
         <div className="podnozje-izvori">
-          Izvori podataka: Our World in Data · Eurostat · Svjetska banka · ENTSO-E (struja uživo) · NESO (struja, Velika Britanija, CC BY 4.0) · Energinet (struja, Danska, CC BY 4.0) · Open-Meteo / CAMS (vazduh) · Natural Earth (granice država).
+          Izvori podataka: Our World in Data · Eurostat · Svjetska banka · ENTSO-E (struja uživo) · NESO (struja, Velika Britanija, CC BY 4.0) · Energinet (struja, Danska, CC BY 4.0) · Open-Meteo / CAMS (vazduh, model) · WAQI i Agencija za zaštitu životne sredine CG (mjerenja vazduha) · EEA (dnevni ritam vazduha) · Natural Earth (granice država).
           <br />
           Vijesti (RSS, naslov, kratak opis i link ka originalu): {IZVORI_VIJESTI.join(' · ')}.
         </div>

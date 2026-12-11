@@ -1,5 +1,5 @@
 """Pydantic modeli odgovora (prikazuju se u /docs kao API dokumentacija)."""
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -388,11 +388,18 @@ class StrujaMogDanaOdgovor(BaseModel):
                           "ako za njega nema prosjeka, iz najbližeg raspoloživog")
     prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas (i sjutra, ako ima procjenu) po lokalnom vremenu")
     zeleni_intervali: list[IntervalOdgovor] = Field(description="Uzastopni zeleni sati spojeni u intervale")
-    najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja procjene (sjutra, ako postoji)")
+    dan_perioda: date | None = Field(None, description="Dan koji gledaju kartica „Kad uključiti\" i utičnica (lokalno): "
+                                                       "danas dok ima zelenih sati od sada, inače sjutra")
+    najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Najčistiji sat u `dan_perioda`, od sadašnjeg sata")
     prljavi_intervali: list[IntervalOdgovor] = Field(description="Uzastopni najprljaviji sati spojeni u intervale")
-    najprljaviji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Najprljaviji sat današnjeg dana (cijeli lokalni dan, i sati koji su prošli)")
-    mala_razlika: bool = Field(description="Najzeleniji sat je manje od 5 % čistiji od sada: ušteda se ne prikazuje u gramima")
+    najprljaviji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Najprljaviji sat u `dan_perioda` (cijeli lokalni dan, i sati koji su prošli)")
+    mala_razlika: bool = Field(description="Najzeleniji sat je manje od 10 % čistiji od sada (medijana greške procjene "
+                                           "je ~8 %): „razlika je mala, nije vrijedno čekanja\"")
     napomena_razlike: str | None
+    objasnjenje_razlike: str | None = Field(None, description="Zašto su najprljaviji sati prljaviji, iz izmjerene "
+                                                              "proizvodnje po izvorima (posljednjih 7 dana, isti sati u "
+                                                              "danu); prazno kad podaci to jasno ne pokazuju")
+    napomena_cijene: str = Field("", description="CO₂ nije isto što i cijena struje")
     uticnica: list[UredjajOdgovor]
     pretpostavka: str
     faktor_uskladjivanja: float | None = Field(
@@ -457,6 +464,12 @@ class RitamOdgovor(BaseModel):
     napomena: str
 
 
+class MjerenjeDanasOdgovor(BaseModel):
+    vrijeme: datetime = Field(description="Vrijeme mjerenja (UTC)")
+    pm2_5: float = Field(description="PM2.5 µg/m³ (preračunato iz US AQI)")
+    european_aqi: float = Field(description="Evropski indeks iz PM2.5")
+
+
 class VazduhMogDanaOdgovor(BaseModel):
     ima_podatke: bool
     izvor_sada: str = Field("model", description="Šta se prikazuje kao trenutno stanje: 'stanica' (svježe "
@@ -472,6 +485,9 @@ class VazduhMogDanaOdgovor(BaseModel):
     najbolji_samo_prozor: bool = Field(False, description="true kad se prikazuje mjerenje stanice: prikazuje se samo "
                                                           "vremenski prozor, bez indeksa iz modela")
     napomena_najboljeg: str | None = None
+    mjerenja_danas: list[MjerenjeDanasOdgovor] = Field(
+        [], description="Današnja mjerenja stanice (od lokalne ponoći do sada), za grafik uz ritam. Samo današnji dan: "
+                        "arhiva mjerenja se ne izlaže (pravila WAQI-ja)")
     ritam: RitamOdgovor | None = Field(None, description="Uobičajeni dnevni ritam PM2.5 sa stanice za tekuću sezonu (medijana po satu); prazno za gradove bez stanice i u prelaznim mjesecima")
     izvor: str
     napomena: str

@@ -258,6 +258,8 @@ export function PanelUticnica({ podaci }) {
   const tekuciKraj = tekuci && new Date(new Date(tekuci.vrijeme).getTime() + 3600 * 1000).toISOString()
   // Tekući sat je zeleni: čekanje ne donosi mnogo, ali razlika u toku dana postoji (ne pisati „nema razlike")
   const sadaJeZeleni = tekuci?.zeleni ?? false
+  // Koliko je procenata manje CO₂ u najzelenijem satu (uz grame, da se vidi i veličina razlike)
+  const ustedaPosto = u.usteda_g && u.co2_sada_g ? Math.round((u.usteda_g / u.co2_sada_g) * 100) : null
 
   return (
     <div className="panel-md panel-md-uticnica">
@@ -275,20 +277,37 @@ export function PanelUticnica({ podaci }) {
           <span className="oznaka-procjena">procjena</span>
           <span className="usteda-tekst">
             {sadaJeNajbolje
-              ? 'Sada je najčistiji sat do kraja procjene: dobro vrijeme za uključivanje.'
+              ? 'Sada je najčistiji sat do kraja dana: dobro vrijeme za uključivanje.'
               : sadaJeZeleni && struja.mala_razlika
-                ? 'Sada je zeleni sat: dobro vrijeme za uključivanje; čekanjem se ne bi mnogo uštedjelo.'
+                ? 'Sada je zeleni sat: dobro vrijeme za uključivanje. Kasnije struja nije bitno čistija (razlika manja od 10 %).'
                 : struja.mala_razlika
                   ? struja.napomena_razlike
-                  : <>Ako sačekaš {kadaSat(zeleni.vrijeme, zona).replace(/^u /, 'do ')}, uštedićeš <b className="tekst-bolje">{formatirajBroj(u.usteda_g, 'g')} CO₂</b>.</>}
+                  : <>Ako sačekaš {kadaSat(zeleni.vrijeme, zona).replace(/^u /, 'do ')}, uštedićeš <b className="tekst-bolje">{formatirajBroj(u.usteda_g, 'g')} CO₂</b>{ustedaPosto !== null && <> ({ustedaPosto} % manje)</>}.</>}
           </span>
         </div>
+        {struja.objasnjenje_razlike && <p className="sporedno mali-tekst">{struja.objasnjenje_razlike}</p>}
+        {struja.napomena_cijene && <p className="izvor">{struja.napomena_cijene}</p>}
 
         <KakoRacunamo>
           <p>
             <b>Formula:</b> CO₂ = potrošnja uređaja × ugljenični intenzitet struje u tom satu (iz kartice „Struja sada").
-            Ušteda = CO₂ sada − CO₂ u najzelenijem satu do kraja procjene (0 ako je sada najbolje).
+            Ušteda = CO₂ sada − CO₂ u najzelenijem satu (0 ako je sada najbolje).
           </p>
+          <p>
+            <b>Period:</b> isti kao kartica „Kad uključiti": ostatak današnjeg dana dok ima najčistijih sati, inače
+            sjutrašnji dan. Najprljaviji sat je iz istog dana (i sati koji su prošli).
+          </p>
+          <p>
+            <b>„Razlika je mala":</b> kad je najzeleniji sat manje od 10 % čistiji od sadašnjeg, ne savjetujemo čekanje,
+            jer je to reda veličine greške naše procjene (medijana greške po državi oko 8 %).
+          </p>
+          {struja.objasnjenje_razlike && (
+            <p>
+              <b>Zašto su neki sati prljaviji:</b> iz izmjerene proizvodnje po izvorima (ENTSO-E) u istim satima u danu,
+              zbir posljednjih 7 dana. Rečenica se prikazuje samo kad se udio glavnog izvora razlikuje bar 10 procentnih
+              poena.
+            </p>
+          )}
           <p>
             <b>Potrošnja:</b> {u.izvor}
             {u.link && <> (<a href={u.link} target="_blank" rel="noreferrer">izvor</a>)</>}.
@@ -301,7 +320,7 @@ export function PanelUticnica({ podaci }) {
           grami={u.co2_sada_g} najvise={najvise} boja="--text-muted" />
         {zeleni && <RedUticnice naziv="Najzeleniji sat" oznaka={kadaSat(zeleni.vrijeme, zona)}
           grami={u.co2_najzeleniji_g} najvise={najvise} boja={BOJA_ZELENI} />}
-        {prljavi && <RedUticnice naziv="Najprljaviji sat danas" oznaka={satOznaka(prljavi.vrijeme, zona)}
+        {prljavi && <RedUticnice naziv={`Najprljaviji sat ${nazivDana(prljavi.vrijeme, zona)}`} oznaka={satOznaka(prljavi.vrijeme, zona)}
           grami={u.co2_najprljaviji_g} najvise={najvise} boja={BOJA_PRLJAVI} />}
         <RedUticnice naziv="U prosjeku EU" oznaka={struja.prosjek_eu ? satNaziv(struja.prosjek_eu.vrijeme, zona) : null} grami={u.co2_prosjek_eu_g} najvise={najvise} boja="--serija-1" />
       </ul>

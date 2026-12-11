@@ -52,16 +52,17 @@ export function sazetakStruje(struja) {
 }
 
 // „Kad uključiti": sljedeći najčistiji period od tekućeg sata (isti izračun kao kartica „Najčistija struja").
-// ton: 'bolje' (zeleni tekst) ili null (sivi tekst)
+// Utičnica gleda isti dan (backend: dan_perioda). Kad je najčistiji sat manje od 10 % čistiji od sada
+// (struja.mala_razlika), čekanje se ne savjetuje: „bilo kad". ton: 'bolje' (zeleni tekst) ili null (sivi tekst)
 export function sazetakKadUkljuciti(struja, zona) {
   if (!struja?.ima_podatke) return { vrijednost: null, tekst: 'nema podatka', ton: null }
   const tekuci = struja.prognoza.find((s) => !s.proslo)
   const sada = tekuci ? Date.parse(tekuci.vrijeme) : Date.now()
   const r = najcistijiPeriod({ sati: struja.prognoza, sada, zona })
   if (r.vrsta === 'period') {
-    return r.uToku
-      ? { vrijednost: `do ${r.doSata} h`, tekst: 'najčistija struja je sada', ton: 'bolje' }
-      : { vrijednost: r.period, tekst: `najčistija struja ${r.naziv}`, ton: 'bolje' }
+    if (r.uToku) return { vrijednost: `do ${r.doSata} h`, tekst: 'najčistija struja je sada', ton: 'bolje' }
+    if (struja.mala_razlika) return { vrijednost: 'bilo kad', tekst: 'razlika među satima je mala', ton: null }
+    return { vrijednost: r.period, tekst: `najčistija struja ${r.naziv}`, ton: 'bolje' }
   }
   if (r.vrsta === 'prosli') return { vrijednost: r.prosli, tekst: 'najčistiji sati danas su prošli', ton: null }
   if (r.vrsta === 'bez_razlike') return { vrijednost: 'bilo kad', tekst: `${r.dan} nema velike razlike između sati`, ton: null }
@@ -87,14 +88,16 @@ export function trenutniVazduh(vazduh) {
 }
 
 // „Vazduh · grad": indeks, EEA kategorija i najbolji vazduh do kraja dana (od tekućeg sata; raniji sati se ne gledaju).
-// Kad je prikazano mjerenje stanice, tekst počinje sa „stanica · ", a najbolji vazduh je samo vremenski prozor iz
-// prognoze modela (bez indeksa modela, da ne protivrječi mjerenju).
+// Kad je prikazano mjerenje stanice, tekst počinje sa „stanica · ". Grad sa stanicom i ritmom za tekuću sezonu:
+// umjesto prozora iz modela piše uobičajeni ritam („zimi obično najbolji 14–17 h").
 export function sazetakVazduha(vazduh, zona) {
   const t = trenutniVazduh(vazduh)
   if (!t) return { vrijednost: null, kategorija: null, naziv: null, tekst: 'nema podatka' }
   const n = vazduh.najbolji_danas
   const sadaIso = vazduh.sada?.vrijeme ?? null
-  const najbolji = !n ? 'za ostatak dana nema prognoze'
+  const r = prozorRitma(vazduh.ritam)
+  const najbolji = r ? (r.bezRazlike ? `${r.kada} bez velike razlike među satima` : `${r.kada} obično najbolji ${r.najbolji}`)
+    : !n ? 'za ostatak dana nema prognoze'
     : TEKST_OBUHVATA[obuhvatNajboljeg(n, sadaIso, zona)] ?? `najbolji vazduh do kraja dana ${intervalSati(n.od, n.do, zona)}`
   return {
     vrijednost: Math.round(t.aqi),
@@ -104,18 +107,17 @@ export function sazetakVazduha(vazduh, zona) {
   }
 }
 
-// Uobičajeni dnevni ritam sa stanice (medijana PM2.5 po satu, tekuća sezona): tekst za karticu Vazduh.
-// Sati su lokalni (0–24), npr. „13–16 h"; najbolji prozor može biti i noću. null ako ritma nema.
+// Uobičajeni dnevni ritam sa stanice (medijana PM2.5 po satu, tekuća sezona): najbolji i najgori prozor od 3 sata.
+// Sati su lokalni (0–24), npr. „14–17 h"; najbolji prozor može biti i noću. null ako ritma nema (grad bez
+// stanice ili prelazni mjesec); bezRazlike kad se sati malo razlikuju (tada se ne vraća na model).
 const dvaMjesta = (h) => String(h).padStart(2, '0')
-export function tekstRitma(ritam) {
+export function prozorRitma(ritam) {
   if (!ritam) return null
   const kada = ritam.sezona === 'zima' ? 'zimi' : 'ljeti'
-  if (ritam.mala_razlika || ritam.najbolji_od === null) {
-    return { naslov: `Uobičajeno ${kada}`, tekst: 'nema velike razlike između sati.' }
-  }
+  if (ritam.mala_razlika || ritam.najbolji_od === null) return { kada, bezRazlike: true }
   return {
-    naslov: `Uobičajeno ${kada}`,
-    tekst: `najbolji vazduh ${dvaMjesta(ritam.najbolji_od)}–${dvaMjesta(ritam.najbolji_do)} h, ` +
-      `najgori ${dvaMjesta(ritam.najgori_od)}–${dvaMjesta(ritam.najgori_do)} h.`,
+    kada, bezRazlike: false,
+    najbolji: `${dvaMjesta(ritam.najbolji_od)}–${dvaMjesta(ritam.najbolji_do)} h`,
+    najgori: `${dvaMjesta(ritam.najgori_od)}–${dvaMjesta(ritam.najgori_do)} h`,
   }
 }

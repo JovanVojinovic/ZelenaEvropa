@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
-  tekstRitma, tekstStarosti, trenutniVazduh,
+  prozorRitma, tekstStarosti, trenutniVazduh,
 } from '../src/mojDanKartice.js'
 import { obuhvatNajboljeg } from '../src/formati.js'
 
@@ -103,6 +103,14 @@ test('„Kad uključiti": period koji dolazi, period u toku i prošli period', (
   assert.equal(sazetakKadUkljuciti({ ima_podatke: false }, ZONA).vrijednost, null)
 })
 
+test('„Kad uključiti": razlika manja od 10 % → „bilo kad" (isti zaključak kao utičnica)', () => {
+  const mala = sazetakKadUkljuciti({ ima_podatke: true, prognoza: prognoza(14), mala_razlika: true }, ZONA)
+  assert.deepEqual(mala, { vrijednost: 'bilo kad', tekst: 'razlika među satima je mala', ton: null })
+  // period u toku ostaje „sada", i kad je razlika mala
+  const uToku = sazetakKadUkljuciti({ ima_podatke: true, prognoza: prognoza(17), mala_razlika: true }, ZONA)
+  assert.equal(uToku.tekst, 'najčistija struja je sada')
+})
+
 test('„Vazduh": indeks, kategorija i najbolji vazduh do kraja dana', () => {
   const v = sazetakVazduha({
     ima_podatke: true,
@@ -163,9 +171,18 @@ test('starost mjerenja: „prije manje od 1 h", „prije 3 h"', () => {
 
 test('ritam sa stanice: najbolji i najgori prozor, i noću; ljeti bez velike razlike', () => {
   const zima = { sezona: 'zima', najbolji_od: 13, najbolji_do: 16, najgori_od: 21, najgori_do: 24, mala_razlika: false }
-  assert.deepEqual(tekstRitma(zima), { naslov: 'Uobičajeno zimi', tekst: 'najbolji vazduh 13–16 h, najgori 21–24 h.' })
-  assert.equal(tekstRitma({ ...zima, najbolji_od: 4, najbolji_do: 7 }).tekst, 'najbolji vazduh 04–07 h, najgori 21–24 h.')
-  assert.deepEqual(tekstRitma({ ...zima, sezona: 'ljeto', mala_razlika: true }),
-    { naslov: 'Uobičajeno ljeti', tekst: 'nema velike razlike između sati.' })
-  assert.equal(tekstRitma(null), null)
+  assert.deepEqual(prozorRitma(zima), { kada: 'zimi', bezRazlike: false, najbolji: '13–16 h', najgori: '21–24 h' })
+  assert.equal(prozorRitma({ ...zima, najbolji_od: 4, najbolji_do: 7 }).najbolji, '04–07 h')
+  assert.deepEqual(prozorRitma({ ...zima, sezona: 'ljeto', mala_razlika: true }), { kada: 'ljeti', bezRazlike: true })
+  assert.equal(prozorRitma(null), null)
+})
+
+test('„Vazduh": grad sa ritmom prikazuje ritam, ne prozor iz modela (i kad nema velike razlike)', () => {
+  const ritam = { sezona: 'zima', najbolji_od: 14, najbolji_do: 17, najgori_od: 21, najgori_do: 24, mala_razlika: false }
+  const v = { ima_podatke: true, sada: MODEL, stanica: STANICA, ritam, najbolji_danas: { od: sat(11, 22), do: sat(12, 0) } }
+  assert.equal(sazetakVazduha(v, ZONA).tekst, 'stanica · zimi obično najbolji 14–17 h')
+  assert.equal(sazetakVazduha({ ...v, ritam: { ...ritam, sezona: 'ljeto', mala_razlika: true } }, ZONA).tekst,
+    'stanica · ljeti bez velike razlike među satima')
+  // stanica bez svježeg mjerenja: broj iz modela, ali i dalje ritam umjesto prozora iz modela
+  assert.equal(sazetakVazduha({ ...v, stanica: null }, ZONA).tekst, 'zimi obično najbolji 14–17 h')
 })

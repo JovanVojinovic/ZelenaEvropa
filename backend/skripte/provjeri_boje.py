@@ -39,6 +39,7 @@ GRUPE = {
     "Mapa: 5 koraka prema prosjeku EU": ["--mapa-k1", "--mapa-k2", "--mapa-k3", "--mapa-k4", "--mapa-k5"],
     "Mapa: statusi „Put do 2030“": ["--mapa-k1", "--mapa-k2", "--mapa-blizu", "--mapa-k4", "--mapa-k5", "--mapa-k3"],
     "Grafik struje: čisti / ostali / prljavi sati": ["--podatak-bolje", "--sati-ostali", "--podatak-losije"],
+    "Grafik vazduha sa stanicom: uobičajen dan / današnja mjerenja": ["--serija-1", "--vazduh-mjerenje"],
 }
 
 # (opis, boja, pozadina, najmanji kontrast)
@@ -61,6 +62,11 @@ KONTRAST = [
     ("stubić „ostali sat“ u sjenci prošlih sati", "--sati-ostali", "--grafik-proslo", 3.0),
     ("linija „sada“ na kartici", "--grafik-sada", "--surface", 3.0),
     ("linija „sada“ u sjenci prošlih sati", "--grafik-sada", "--grafik-proslo", 3.0),
+    # Grafik vazduha sa stanicom (Moj dan): linija = uobičajen dan, tačke = današnja mjerenja (i u sjenci prošlih sati)
+    ("vazduh: linija uobičajenog dana", "--serija-1", "--surface", 3.0),
+    ("vazduh: linija uobičajenog dana u sjenci prošlih sati", "--serija-1", "--grafik-proslo", 3.0),
+    ("vazduh: tačka današnjeg mjerenja", "--vazduh-mjerenje", "--surface", 3.0),
+    ("vazduh: tačka današnjeg mjerenja u sjenci prošlih sati", "--vazduh-mjerenje", "--grafik-proslo", 3.0),
     # Skala sitnih čestica (PM2.5) u panelu: okvir ima pozadinu --surface-2
     ("skala PM2.5: tačka „bolje“", "--skala-bolje", "--surface-2", 3.0),
     ("skala PM2.5: tačka „lošije“", "--skala-losije", "--surface-2", 3.0),

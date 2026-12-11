@@ -8,7 +8,7 @@ import pytest
 from app.preuzimanje.entsoe import Tacka
 from app.servisi.struja import (
     FAKTOR_NAJMANJE, FAKTOR_NAJVISE, POTROSNJA, PROFIL, PROGNOZA, Faktor, Mjera, ProcjenaSata, co2_grama,
-    dnevni_profil, faktor_uskladjivanja, izracunaj_mjeru, mala_razlika, najzeleniji_sat, potpuni_sati, prljavi_sati,
+    dan_perioda, dnevni_profil, faktor_uskladjivanja, intervali_lokalnih_sati, objasnjenje_razlike, izracunaj_mjeru, mala_razlika, najzeleniji_sat, potpuni_sati, prljavi_sati,
     procijeni_sate, prosjeci_eu_po_satu, prosjek_eu, prosjek_eu_za_sat, serija_mjera, u_satne_prosjeke, uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
 
@@ -343,10 +343,60 @@ def test_najzeleniji_sat_trazi_samo_od_sadasnjeg_sata():
     assert najzeleniji_sat(procjene, T0 + timedelta(hours=9)) is None
 
 
-def test_mala_razlika_ispod_5_posto():
-    assert mala_razlika(200, 191)       # 4,5 % čistije
-    assert not mala_razlika(200, 189)   # 5,5 % čistije
+def test_mala_razlika_ispod_10_posto():
+    assert mala_razlika(200, 181)       # 9,5 % čistije: unutar greške procjene, nije vrijedno čekanja
+    assert not mala_razlika(200, 179)   # 10,5 % čistije
     assert mala_razlika(200, 250)       # sada je već najbolje
+
+
+# ---------- isti period za karticu „Kad uključiti" i utičnicu ----------
+
+def test_dan_perioda_danas_dok_ima_zelenih_sati_inace_sjutra():
+    sada = datetime(2026, 12, 11, 10, 30, tzinfo=UTC)  # 11:30 po lokalnom vremenu
+    danas, sjutra = datetime(2026, 12, 11).date(), datetime(2026, 12, 12).date()
+    zeleni_danas = {datetime(2026, 12, 11, 14, tzinfo=UTC), datetime(2026, 12, 12, 13, tzinfo=UTC)}
+    assert dan_perioda(zeleni_danas, sada, CET) == danas
+    # današnji zeleni sati su prošli: gleda se sjutra (kao kartica „Kad uključiti")
+    assert dan_perioda({datetime(2026, 12, 11, 8, tzinfo=UTC), datetime(2026, 12, 12, 13, tzinfo=UTC)}, sada, CET) == sjutra
+    # tekući sat je zelen: danas
+    assert dan_perioda({datetime(2026, 12, 11, 10, tzinfo=UTC)}, sada, CET) == danas
+    assert dan_perioda(set(), sada, CET) == danas
+
+
+def test_intervali_lokalnih_sati():
+    assert intervali_lokalnih_sati({0, 1, 2, 3, 4, 5}) == "00–06 h"
+    assert intervali_lokalnih_sati({0, 1, 15, 16, 17}) == "00–02 h i 15–18 h"
+    assert intervali_lokalnih_sati({1, 5, 9}) == "01–02 h, 05–06 h i 09–10 h"
+
+
+def _sedam_dana(miks_za_sat):
+    """7 dana izmjerenih sati (UTC); miks zavisi od lokalnog sata."""
+    pocetak = datetime(2026, 12, 4, 0, tzinfo=UTC)
+    return {pocetak + timedelta(hours=k): miks_za_sat((pocetak + timedelta(hours=k)).astimezone(CET).hour)
+            for k in range(7 * 24)}
+
+
+def test_objasnjenje_kad_ugalj_nocu_daje_vise_struje():
+    # noću (00–06) lignit 800 + hidro 200 MW; popodne (15–21) lignit 500 + hidro 500 MW
+    izmjereni = _sedam_dana(lambda h: {"B02": 800.0, "B12": 200.0} if h < 6 else {"B02": 500.0, "B12": 500.0})
+    tekst = objasnjenje_razlike(izmjereni, set(range(0, 6)), set(range(15, 21)), FAKTORI, CET)
+    assert tekst.startswith("Po izmjerenoj proizvodnji u posljednjih 7 dana, u satima 00–06 h iz uglja dolazi oko 80 %")
+    assert "u satima 15–21 h oko 50 %" in tekst
+    assert "više struje dolazi iz hidroelektrana (20 % → 50 %)" in tekst
+
+
+def test_objasnjenje_se_ne_prikazuje_kad_podaci_ne_pokazuju_razliku():
+    # isti miks u svim satima: razlika među satima nije iz sastava proizvodnje
+    isti = _sedam_dana(lambda h: {"B02": 600.0, "B12": 400.0})
+    assert objasnjenje_razlike(isti, set(range(0, 6)), set(range(15, 21)), FAKTORI, CET) is None
+    # malo pomjeranje (5 p.p.): ispod praga od 10 p.p.
+    malo = _sedam_dana(lambda h: {"B02": 650.0, "B12": 350.0} if h < 6 else {"B02": 600.0, "B12": 400.0})
+    assert objasnjenje_razlike(malo, set(range(0, 6)), set(range(15, 21)), FAKTORI, CET) is None
+    # premalo izmjerenih sati (samo jedan dan)
+    jedan_dan = {k: v for k, v in _sedam_dana(lambda h: {"B02": 800.0, "B12": 200.0} if h < 6 else {"B02": 500.0, "B12": 500.0}).items()
+                 if k < datetime(2026, 12, 5, tzinfo=UTC)}
+    assert objasnjenje_razlike(jedan_dan, set(range(0, 6)), set(range(15, 21)), FAKTORI, CET) is None
+    assert objasnjenje_razlike(isti, set(), {15}, FAKTORI, CET) is None
 
 
 def test_co2_i_usteda_uticnice():

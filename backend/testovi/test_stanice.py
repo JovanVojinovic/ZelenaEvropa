@@ -24,7 +24,7 @@ from app.servisi.vazduh import (
     SVJEZE_MJERENJE, izracunaj_ritam, mala_razlika_ritma, opis_perioda, pm25_u_indeks, prozor_ritma,
     sezona_za_mjesec, stanje_stanice, us_aqi_u_pm25,
 )
-from app.vrijeme import lokalni_dan, pocetak_sata, sada_utc, zona
+from app.vrijeme import granice_dana, lokalni_dan, pocetak_sata, sada_utc, zona
 
 SADA = datetime(2026, 12, 11, 15, 30, tzinfo=timezone.utc)
 SAT = timedelta(hours=1)
@@ -425,3 +425,24 @@ def test_moj_dan_prikazuje_ritam_tekuce_sezone(klijent):
     assert not r["mala_razlika"] and len(r["sati"]) == 24
     assert "Neprovjereni podaci" in r["napomena"] and "jan–feb i nov 2026" in r["napomena"]
     assert vazduh(klijent, "Herceg Novi")["ritam"] is None
+    # uz ritam se prozor iz modela ne prikazuje, pa ni napomena o njemu
+    assert vazduh(klijent, "Pljevlja")["napomena_najboljeg"] is None
+
+
+def test_moj_dan_daje_samo_danasnja_mjerenja_stanice(klijent):
+    from app.main import app as aplikacija
+    sada = sada_utc()
+    ponoc, _ = granice_dana(lokalni_dan(sada, TZ), TZ)
+    sesija = next(aplikacija.dependency_overrides[daj_sesiju]())
+    sesija.add(VazduhStanica(iso3="MNE", grad="Pljevlja", stanica_id="12631", vrijeme=ponoc - SAT,
+                             us_aqi_pm2_5=150.0, pm2_5=55.0, izvor="stanica", preuzeto=sada))  # juče
+    sesija.add(VazduhStanica(iso3="MNE", grad="Pljevlja", stanica_id="12631", vrijeme=ponoc,
+                             us_aqi_pm2_5=100.0, pm2_5=35.0, izvor="stanica", preuzeto=sada))  # danas u ponoć
+    sesija.commit()
+    m = vazduh(klijent, "Pljevlja")["mjerenja_danas"]
+    vremena = [datetime.fromisoformat(x["vrijeme"].replace("Z", "+00:00")) for x in m]
+    assert ponoc in vremena and ponoc - SAT not in vremena
+    assert all(ponoc <= v <= sada for v in vremena)
+    prvo = m[vremena.index(ponoc)]
+    assert prvo["pm2_5"] == 35.0 and prvo["european_aqi"] == pm25_u_indeks(35.0)
+    assert vazduh(klijent, "Herceg Novi")["mjerenja_danas"] == []

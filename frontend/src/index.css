@@ -94,6 +94,8 @@
   /* Grafik: serije u fiksnom redosljedu (provjerene za daltoniste), prosjek EU neutralno */
   --serija-1: #2a78d6;
   --serija-2: #eb6834;
+  /* tačke današnjih mjerenja stanice na grafiku vazduha (tamnija od --serija-2, da i u sjenci prošlih sati ima 3:1) */
+  --vazduh-mjerenje: #c2410c;
   --serija-3: #1baf7a;
   --grafik-eu: #6b7280;
   --grafik-mreza: #eceef1;
@@ -177,6 +179,7 @@
 
   --serija-1: #3987e5;
   --serija-2: #d95926;
+  --vazduh-mjerenje: #d95926;
   --serija-3: #199e70;
   --grafik-eu: #94a3b8;
   --grafik-mreza: #1f2935;

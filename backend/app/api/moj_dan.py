@@ -13,7 +13,7 @@ from app.api.sada import (
     napomena_starijeg, napomena_struje, preuzeto_drzave, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
-    DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MjerenjeStaniceOdgovor, MojDanOdgovor, RitamOdgovor, SatRitmaOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
+    DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MjerenjeDanasOdgovor, MjerenjeStaniceOdgovor, MojDanOdgovor, RitamOdgovor, SatRitmaOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
     SavjetOdgovor, StrujaMogDanaOdgovor, UredjajOdgovor, VazduhMogDanaOdgovor,
 )
 from app.citanje_zivih import (
@@ -25,7 +25,7 @@ from app.modeli import Grad, Uredjaj
 from app.osvjezavanje import pokreni_ako_zastarjelo
 from app.servisi.struja import (
     DANA_ZA_PROFIL, IZVOR_ZA_VRSTU, MIKS, NAJSTARIJI_ZA_USKLADJIVANJE, PREFIKS_MIKSA, POTROSNJA, ProcjenaSata, co2_grama, dnevni_profil,
-    faktor_uskladjivanja, mala_razlika, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
+    dan_perioda, faktor_uskladjivanja, mala_razlika, najprljaviji_sat, objasnjenje_razlike, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
     uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
 from app import config
@@ -45,7 +45,9 @@ PRETPOSTAVKA_PROFIL = ("Procjena na osnovu uobičajenog dnevnog ritma elektrana 
                        "ENTSO-E nema prognozu vjetra i sunca).")
 USKLADJENO = " Usklađeno sa posljednjim izmjerenim satima."
 NAPOMENA_SJUTRA = "Prognoza za sjutra stiže popodne."
-NEMA_VELIKE_RAZLIKE = "Danas nema velike razlike između sati."
+NEMA_VELIKE_RAZLIKE = "Razlika među satima je mala (manje od 10 %), pa nije vrijedno čekanja."
+NAPOMENA_CIJENE = ("Ovo je CO₂, ne cijena: jeftinija tarifa (npr. noćna) ne znači da je struja u tim satima "
+                   "čistija.")
 OSJETLJIVE_GRUPE = "odrasli i djeca sa problemima disanja i odrasli sa srčanim oboljenjima"
 NAPOMENA_SAVJETA = ("Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. "
                     "Opšta smjernica, ne medicinski savjet.")
@@ -104,9 +106,11 @@ def ritam_odgovor(redovi) -> RitamOdgovor | None:
     description=(
         "Struja (nivo države): posljednji potpuni izmjereni sat (intenzitet, udio OIE), procjena intenziteta po satu "
         "za danas i sjutra (po lokalnom vremenu države; sjutra tek kad ENTSO-E objavi prognozu vjetra i sunca) sa "
-        "zelenim satima (25 % najnižeg intenziteta u danu) i najprljavijim satima (25 % najvišeg), najzeleniji sat "
-        "(od sada nadalje), najprljaviji sat današnjeg dana i „Tvoja utičnica\" (CO₂ radnje sada, u najzelenijem i "
-        "najprljavijem satu, ušteda i poređenje sa prosjekom EU). Procjena: dio miksa bez vjetra i sunca ima prosječan "
+        "zelenim satima (25 % najnižeg intenziteta u danu) i najprljavijim satima (25 % najvišeg), najzeleniji i "
+        "najprljaviji sat u istom danu koji gleda kartica „Kad uključiti\" (`dan_perioda`: danas dok ima zelenih sati "
+        "od sada, inače sjutra), „Tvoja utičnica\" (CO₂ radnje sada, u najzelenijem i najprljavijem satu, ušteda i "
+        "poređenje sa prosjekom EU; razlika ispod 10 % = „nije vrijedno čekanja\") i objašnjenje razlike iz izmjerene "
+        "proizvodnje po izvorima. Procjena: dio miksa bez vjetra i sunca ima prosječan "
         "sastav istog sata u danu iz posljednjih 7 dana; udio vjetra i sunca je iz prognoze ENTSO-E. Procjene se množe "
         "faktorom usklađivanja: prosjek (izmjereno ÷ procijenjeno) za posljednjih do 6 potpunih izmjerenih sati, "
         "ograničen na 0,7–1,3; bez usklađivanja ako je posljednji potpuni sat stariji od 12 h. Vazduh (izabrani grad): evropski indeks i PM2.5 za tekući sat, savjet EEA za "
@@ -160,9 +164,18 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     # Zeleni i najprljaviji sati se biraju prije usklađivanja (množenje ih ionako ne mijenja)
     zeleni = zeleni_sati(neuskladjene, tz)
     prljavi = prljavi_sati(neuskladjene, tz)
-    najzeleniji = najzeleniji_sat(neuskladjene, sada)
-    # najprljaviji sat cijelog današnjeg dana (i sati koji su prošli), da se razlika vidi u svako doba dana
-    najprljaviji = najprljaviji_sat(neuskladjene, od, kraj_danas)
+    # Period koji gledaju i kartica „Kad uključiti" i utičnica: dan prvog zelenog sata od sada (danas dok ima
+    # zelenih sati, inače sjutra). Najzeleniji sat je u tom danu od sadašnjeg sata, a najprljaviji u cijelom tom
+    # danu (i sati koji su prošli), da se razlika vidi u svako doba dana.
+    dan_p = dan_perioda(zeleni, sada, tz)
+    od_p, do_p = granice_dana(dan_p, tz)
+    najzeleniji = najzeleniji_sat([p for p in neuskladjene if p.vrijeme < do_p], max(sada, od_p))
+    najprljaviji = najprljaviji_sat(neuskladjene, od_p, do_p)
+    # Zašto su najprljaviji sati tog dana prljaviji: iz izmjerene proizvodnje po izvorima u istim satima u danu
+    objasnjenje = objasnjenje_razlike(
+        {s: sirovo[s] for s in serija},
+        {t.astimezone(tz).hour for t in prljavi if od_p <= t < do_p},
+        {t.astimezone(tz).hour for t in zeleni if od_p <= t < do_p}, faktori, tz)
 
     # Usklađivanje: šta bi naša metoda dala za posljednje izmjerene sate, u odnosu na izmjereno
     nedavni = [t for t in serija if t >= sada - NAJSTARIJI_ZA_USKLADJIVANJE]
@@ -223,11 +236,12 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         prosjek_eu=eu,
         prosjek_eu_izmjereni=eu_izmjereni,
         prognoza=[sat_odgovor(p, zeleni, prljavi, sada, serija) for p in procjene],
-        zeleni_intervali=u_intervale(zeleni),
+        zeleni_intervali=u_intervale(zeleni), dan_perioda=dan_p,
         najzeleniji_sat=sat_odgovor(najzeleniji, zeleni, prljavi, sada, serija) if najzeleniji else None,
         prljavi_intervali=u_intervale(prljavi),
         najprljaviji_sat=sat_odgovor(najprljaviji, zeleni, prljavi, sada, serija) if najprljaviji else None,
         mala_razlika=razlika_mala, napomena_razlike=NEMA_VELIKE_RAZLIKE if razlika_mala else None,
+        objasnjenje_razlike=objasnjenje, napomena_cijene=NAPOMENA_CIJENE,
         uticnica=uticnica,
         pretpostavka=(PRETPOSTAVKA_MIKS if ima_miks else PRETPOSTAVKA_PROGNOZA if ima_vs_prognozu else PRETPOSTAVKA_PROFIL)
         + (USKLADJENO if faktor is not None else ""),
@@ -248,8 +262,10 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     savjet = next((s for s in savjeti if k and s.kategorija == k.broj), None)
     najbolji = najbolji_vazduh([(s.vrijeme, s.european_aqi) for s in sati
                                 if pocetak_sata(sada) <= s.vrijeme < kraj_danas])
+    # Uobičajeni dnevni ritam sa stanice (tekuća sezona po mjesecu): za te gradove zamjenjuje prozor iz modela
+    ritam = ritam_odgovor(ritam_grada(sesija, d.iso3, izabrani.naziv, sezona_za_mjesec(danas.month) or ""))
     vazduh = VazduhMogDanaOdgovor(
-        ritam=ritam_odgovor(ritam_grada(sesija, d.iso3, izabrani.naziv, sezona_za_mjesec(danas.month) or "")),
+        ritam=ritam,
         ima_podatke=st is not None or any(s.european_aqi is not None for s in sati),
         izvor_sada="stanica" if st else "model",
         sada=vazduh_odgovor(tekuci, kategorije),
@@ -262,7 +278,10 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
             napomena=NAPOMENA_STANICE) if st else None,
         ima_stanicu=bool(izabrani.waqi_stanica),
         najbolji_samo_prozor=st is not None,
-        napomena_najboljeg=NAPOMENA_NAJBOLJEG_STANICA if st else None,
+        napomena_najboljeg=NAPOMENA_NAJBOLJEG_STANICA if st and ritam is None else None,
+        mjerenja_danas=[MjerenjeDanasOdgovor(vrijeme=t, pm2_5=pm25, european_aqi=pm25_u_indeks(pm25))
+                        for t, pm25, _ in mjerenja_stanice(sesija, d.iso3, izabrani.naziv, od) if t <= sada]
+        if izabrani.waqi_stanica else [],
         savjet=SavjetOdgovor(
             kategorija=savjet.kategorija, naziv=savjet.naziv, opsta_populacija=savjet.savjet_opsta_populacija,
             osjetljive_grupe=savjet.savjet_osjetljive_grupe, osjetljive_grupe_su=OSJETLJIVE_GRUPE,

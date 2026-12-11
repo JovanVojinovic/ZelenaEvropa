@@ -35,8 +35,22 @@ PERCENTIL_PRLJAVIH = 75
 NAJMANJE_SATI_ZA_DAN = 6
 # Dnevni ritam elektrana se računa iz posljednjih 7 dana izmjerenih (potpunih) sati
 DANA_ZA_PROFIL = 7
-# Ako je najzeleniji sat manje od 5 % čistiji od „sada", ne prikazuje se ušteda u gramima
-PRAG_MALE_RAZLIKE = 0.05
+# „Razlika je mala, nije vrijedno čekanja": najzeleniji sat u istom periodu je manje od 10 % čistiji od „sada".
+# 10 %, jer je medijana greške naše procjene po državi ~8 % (vidi docs/napredak.md, „Tačnost procjene"): manja
+# razlika je unutar greške, pa ne tvrdimo da je čekanje bolje.
+PRAG_MALE_RAZLIKE = 0.10
+# Objašnjenje zašto su neki sati prljaviji (iz izmjerene proizvodnje po izvorima): prikazuje se samo kad se udio
+# glavnog izvora između najprljavijih i najčistijih sati razlikuje bar 10 procentnih poena (i najprljaviji sati su
+# i u izmjerenim podacima bar 10 % prljaviji), uz bar 12 izmjerenih sati u svakoj grupi
+PRAG_OBJASNJENJA_PP = 10.0
+PRAG_DRUGOG_IZVORA_PP = 5.0
+NAJMANJE_SATI_ZA_OBJASNJENJE = 12
+# Grupe izvora (ENTSO-E šifre) za objašnjenje; naziv je u genitivu: „iz uglja", „iz hidroelektrana"
+GRUPE_ZA_OBJASNJENJE = {
+    "uglja": ("B02", "B03", "B05", "B07", "B08"), "gasa": ("B04",), "nafte": ("B06",),
+    "nuklearnih elektrana": ("B14",), "hidroelektrana": ("B11", "B12"), "vjetra": ("B18", "B19"),
+    "sunca": ("B16",), "biomase": ("B01",),
+}
 # Usklađivanje procjene sa posljednjim izmjerenim satima (vidi faktor_uskladjivanja)
 SATI_ZA_USKLADJIVANJE = 6  # koristi se do 6 posljednjih potpunih izmjerenih sati
 NAJSTARIJI_ZA_USKLADJIVANJE = timedelta(hours=12)  # stariji sati su iz drugog dijela dana, ne koriste se
@@ -412,7 +426,7 @@ def najzeleniji_sat(procjene: list[ProcjenaSata], od: datetime) -> ProcjenaSata 
 
 
 def mala_razlika(intenzitet_sada: float, intenzitet_najbolji: float) -> bool:
-    """Da li je najzeleniji sat manje od 5 % čistiji od „sada" (tada se ušteda ne prikazuje u gramima)."""
+    """Da li je najzeleniji sat manje od 10 % čistiji od „sada" (tada: „razlika je mala, nije vrijedno čekanja")."""
     if intenzitet_sada <= 0:
         return True
     return (intenzitet_sada - intenzitet_najbolji) / intenzitet_sada < PRAG_MALE_RAZLIKE
@@ -426,3 +440,61 @@ def co2_grama(kwh: float, intenzitet: float) -> float:
 def usteda_ako_se_saceka(kwh: float, intenzitet_sada: float, intenzitet_najbolji: float) -> float:
     """Koliko grama CO₂ se uštedi ako se radnja pomjeri u najzeleniji sat (0 ako je sada već najbolje)."""
     return max(0.0, co2_grama(kwh, intenzitet_sada) - co2_grama(kwh, intenzitet_najbolji))
+
+
+def dan_perioda(zeleni: set[datetime], sada: datetime, tz: ZoneInfo):
+    """Dan koji gledaju i kartica „Kad uključiti" i utičnica: dan prvog zelenog sata od tekućeg sata nadalje
+    (danas dok ima zelenih sati, inače sjutra); bez zelenih sati – danas."""
+    naredni = sorted(t for t in zeleni if t >= pocetak_sata(sada))
+    return lokalni_dan(naredni[0] if naredni else sada, tz)
+
+
+def intervali_lokalnih_sati(sati: set[int]) -> str:
+    """{0,1,2,3,15,16} -> „00–04 h i 15–17 h" (uzastopni lokalni sati u danu)."""
+    dijelovi, redom = [], sorted(sati)
+    for h in redom:
+        if dijelovi and dijelovi[-1][1] == h:
+            dijelovi[-1][1] = h + 1
+        else:
+            dijelovi.append([h, h + 1])
+    tekst = [f"{a:02d}–{b:02d} h" for a, b in dijelovi]
+    return tekst[0] if len(tekst) == 1 else ", ".join(tekst[:-1]) + " i " + tekst[-1]
+
+
+def _udjeli_grupa(sati: dict[datetime, dict[str, float]], faktori: dict[str, Faktor]) -> tuple[dict[str, float], float | None]:
+    """Udio svake grupe izvora (%) u zbiru proizvodnje datih sati i intenzitet tog zbira."""
+    zbir: dict[str, float] = defaultdict(float)
+    for miks in sati.values():
+        for izvor, mw in miks.items():
+            zbir[izvor] += mw
+    m = izracunaj_mjeru(zbir, faktori)
+    if m is None or m.ukupno_mw <= 0:
+        return {}, None
+    udjeli = {g: 100 * sum(zbir.get(s, 0.0) for s in sifre if s in faktori and faktori[s].ukljucen and zbir.get(s, 0) > 0)
+              / m.ukupno_mw for g, sifre in GRUPE_ZA_OBJASNJENJE.items()}
+    return udjeli, m.intenzitet
+
+
+def objasnjenje_razlike(izmjereni: dict[datetime, dict[str, float]], prljavi_h: set[int], cisti_h: set[int],
+                        faktori: dict[str, Faktor], tz: ZoneInfo) -> str | None:
+    """Rečenica zašto su najprljaviji sati prljaviji, iz IZMJERENE proizvodnje po izvorima (posljednjih 7 dana)
+    u istim satima u danu (lokalno vrijeme). None kad podaci to jasno ne pokazuju (vidi PRAG_OBJASNJENJA_PP)."""
+    if not prljavi_h or not cisti_h:
+        return None
+    u_prljavim = {t: m for t, m in izmjereni.items() if t.astimezone(tz).hour in prljavi_h}
+    u_cistim = {t: m for t, m in izmjereni.items() if t.astimezone(tz).hour in cisti_h}
+    if min(len(u_prljavim), len(u_cistim)) < NAJMANJE_SATI_ZA_OBJASNJENJE:
+        return None
+    (up, ip), (uc, ic) = _udjeli_grupa(u_prljavim, faktori), _udjeli_grupa(u_cistim, faktori)
+    if ip is None or ic is None or ip < ic * (1 + PRAG_OBJASNJENJA_PP / 100):
+        return None
+    glavna = max(up, key=lambda g: up[g] - uc[g])
+    if up[glavna] - uc[glavna] < PRAG_OBJASNJENJA_PP:
+        return None
+    tekst = (f"Po izmjerenoj proizvodnji u posljednjih 7 dana, u satima {intervali_lokalnih_sati(prljavi_h)} iz "
+             f"{glavna} dolazi oko {up[glavna]:.0f} % struje, a u satima {intervali_lokalnih_sati(cisti_h)} oko "
+             f"{uc[glavna]:.0f} %.")
+    druga = max(uc, key=lambda g: uc[g] - up[g])
+    if uc[druga] - up[druga] >= PRAG_DRUGOG_IZVORA_PP:
+        tekst += f" U čistijim satima više struje dolazi iz {druga} ({up[druga]:.0f} % → {uc[druga]:.0f} %)."
+    return tekst
