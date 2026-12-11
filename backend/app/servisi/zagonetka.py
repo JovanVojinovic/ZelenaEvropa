@@ -581,6 +581,32 @@ MJERE_UZIVO = {
 UVOD_UZIVO = "Uživo: u svakom od posljednja 24 sata ova država je"
 
 
+def detalj_poredjenja_24h(u: PodaciUzivo, t: str, ref: str, mjera: str, bolja: bool, naziv_ref: str) -> str:
+    """Detalj traga „u svakom od posljednja 24 sata čistija/prljavija nego X" (prikaz na kraju igre, posle naziva
+    tražene države): najgora vrijednost tražene države i najbolja države X u tih 24 h (za „bolja"), odnosno
+    obrnuto, npr. „u posljednja 24 sata najviše 70 g CO₂/kWh, Njemačka najmanje 250 g CO₂/kWh".
+    Ako se rasponi preklapaju (uslov važi sat po sat, ne ukupno), prikazuju se oba raspona."""
+    s, r = u.drzave[t], u.drzave[ref]
+    sati = [h for h in _prozor(s) if h in r.sati]
+    moje = [_vrijednost(s.sati[h], mjera) for h in sati]
+    njene = [_vrijednost(r.sati[h], mjera) for h in sati]
+    j = MJERE_UZIVO[mjera]["jedinica"]
+    if not sati:
+        return f"{MJERE_UZIVO[mjera]['naziv']}: {formatiraj_broj(_mapa(s, mjera), j)}; {naziv_ref}: {formatiraj_broj(_mapa(r, mjera), j)}."
+    # za intenzitet je manje bolje: tražena država „najviše" (najgore), X „najmanje" (najbolje); za OIE obrnuto
+    manje_je_bolje = mjera == "intenzitet"
+    moja_max = manje_je_bolje == bolja
+    moja = max(moje) if moja_max else min(moje)
+    njena = min(njene) if moja_max else max(njene)
+    if _bolje(moja, njena, mjera) == bolja and moja != njena:
+        rijec = ("najviše", "najmanje") if moja_max else ("najmanje", "najviše")
+        return (f"u posljednja {SATI_UZIVO} sata {rijec[0]} {formatiraj_broj(moja, j)}, "
+                f"{naziv_ref} {rijec[1]} {formatiraj_broj(njena, j)}.")
+    def raspon(x):
+        return f"od {formatiraj_broj(min(x))} do {formatiraj_broj(max(x), j)}"
+    return f"u posljednja {SATI_UZIVO} sata {raspon(moje)}, {naziv_ref} {raspon(njene)} (poređeno sat po sat)."
+
+
 def _uslovi_uzivo(u: PodaciUzivo, d: str, mjera: str, reference: list[str]) -> dict[str, bool]:
     """Koji uslovi uživo važe za državu d (svaki sat posljednja 24 sata + ono što mapa sada prikazuje)."""
     s = u.drzave.get(d)
@@ -700,8 +726,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                         link={**link, "drzava": ref, "poredi": ref},
                         tekst=f"{UVOD_UZIVO} imala {m[o]} nego {_naziv(c, ref)} (mapa „Sada\", {m['naziv']}).",
                         kratko=f"{m[f'k_ref_{o}']} nego {_kratak_naziv(c, ref)}",  # munja kaže da je uživo
-                        detalj=f"{vrijednost}; {_naziv(c, ref)}: "
-                               f"{formatiraj_broj(_mapa(u.drzave[ref], mjera), m['jedinica'])}."))
+                        detalj=detalj_poredjenja_24h(u, t, ref, mjera, o == "bolje", _naziv(c, ref))))
 
     # proizvodnja po izvorima (panel „Sada" kandidata)
     izvori = {d: _uslovi_izvora(u, d) for d in u.drzave}

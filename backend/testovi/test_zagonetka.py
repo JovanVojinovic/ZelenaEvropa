@@ -393,3 +393,41 @@ def test_svaki_trag_ima_kratku_verziju_do_32_znaka(c):
         assert len(f"Put do 2030: {s}") <= NAJVISE_KRATKO
     for kod, (naziv, rast, _) in KRATKO_TREND.items():
         assert len(f"Trend: {naziv} {rast} > 33 %") <= NAJVISE_KRATKO
+
+
+# ---------- detalj traga „u svakom od posljednja 24 sata čistija nego X" ----------
+
+def _uzivo_dvije(moje, njene, mjera="intenzitet"):
+    from datetime import datetime, timezone
+    from app.servisi.zagonetka import PodaciUzivo, SatStruje, StrujaDrzave
+    pocetak = datetime(2026, 12, 10, tzinfo=timezone.utc)
+
+    def drzava(vrijednosti):
+        sati = {pocetak + timedelta(hours=i): SatStruje(intenzitet=v, udio_oie=v, udjeli={})
+                for i, v in enumerate(vrijednosti)}
+        posljednji = max(sati)
+        return StrujaDrzave(sati=sati, posljednji=posljednji, mapa_intenzitet=vrijednosti[-1], mapa_oie=vrijednosti[-1])
+    return PodaciUzivo(drzave={"SWE": drzava(moje), "DEU": drzava(njene)}, eu_po_satu={}, eu_mapa=None)
+
+
+def test_detalj_cistija_najvise_trazene_najmanje_reference():
+    from app.servisi.zagonetka import detalj_poredjenja_24h
+    u = _uzivo_dvije([30 + i for i in range(24)], [250 + 10 * i for i in range(24)])
+    assert detalj_poredjenja_24h(u, "SWE", "DEU", "intenzitet", True, "Njemačka") == \
+        "u posljednja 24 sata najviše 53 g CO₂/kWh, Njemačka najmanje 250 g CO₂/kWh."
+    # OIE, „više OIE": tražena država najmanje, referenca najviše
+    u = _uzivo_dvije([60 + i for i in range(24)], [20 + i for i in range(24)])
+    assert detalj_poredjenja_24h(u, "SWE", "DEU", "oie", True, "Njemačka") == \
+        "u posljednja 24 sata najmanje 60 %, Njemačka najviše 43 %."
+    # „prljavija": tražena država najmanje, referenca najviše
+    u = _uzivo_dvije([400 + i for i in range(24)], [100 + i for i in range(24)])
+    assert detalj_poredjenja_24h(u, "SWE", "DEU", "intenzitet", False, "Njemačka") == \
+        "u posljednja 24 sata najmanje 400 g CO₂/kWh, Njemačka najviše 123 g CO₂/kWh."
+
+
+def test_detalj_rasponi_kad_se_preklapaju():
+    from app.servisi.zagonetka import detalj_poredjenja_24h
+    # svaki sat čistija, ali najgori sat tražene (300) je iznad najboljeg sata reference (250)
+    u = _uzivo_dvije([100] * 23 + [300], [250] * 23 + [400])
+    assert detalj_poredjenja_24h(u, "SWE", "DEU", "intenzitet", True, "Njemačka") == \
+        "u posljednja 24 sata od 100 do 300 g CO₂/kWh, Njemačka od 250 do 400 g CO₂/kWh (poređeno sat po sat)."
