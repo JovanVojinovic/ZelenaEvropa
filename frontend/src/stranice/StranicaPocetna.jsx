@@ -10,7 +10,7 @@ import { adresaMapeIzStare } from '../staraAdresa'
 // koriste u zagonetki i nisu na mapi, pa se ne broje. Konstante, da se početna ne bi čekala na backend.
 const BROJKE = [
   { broj: '41', opis: 'država' },
-  { broj: '8', opis: 'prikaza na mapi', title: '4 godišnja pokazatelja, Put do 2030 i 3 pokazatelja uživo' },
+  { broj: '8', opis: 'pokazatelja na mapi', title: '4 godišnja pokazatelja, Put do 2030 i 3 pokazatelja uživo' },
   { broj: 'svaki sat', opis: 'struja i vazduh uživo' },
 ]
 
