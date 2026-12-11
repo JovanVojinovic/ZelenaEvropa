@@ -147,6 +147,7 @@ def vremenska_masina_drzave(iso3: str, pokazatelj: str, sesija: Session = Depend
         return UzorOdgovor(
             iso3=u.iso3, naziv=nazivi[u.iso3], godina_nivoa=u.godina_nivoa, vrijednost_nivoa=u.vrijednost_nivoa,
             godina_kasnije=u.godina_kasnije, vrijednost_kasnije=u.vrijednost_kasnije, napredak=round(u.napredak, 3),
+            na_nivou=u.na_nivou, godina_prije=u.godina_prije, vrijednost_prije=u.vrijednost_prije,
             tacke=[TackaTrenda(godina=g, vrijednost=v) for g, v in serije[u.iso3]],
         )
 

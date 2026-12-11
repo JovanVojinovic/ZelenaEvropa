@@ -43,8 +43,16 @@ function Recenica({ vm }) {
     const u = vm.uzor
     return (
       <p>
-        {vm.naziv} danas ({vm.godina}.) ima <b>{formatirajBroj(vm.vrijednost, j)}</b>. Na tom nivou je država{' '}
-        <b>{u.naziv}</b> bila <b>{u.godina_nivoa}.</b> godine ({formatirajBroj(u.vrijednost_nivoa, j)}).
+        {vm.naziv} danas ({vm.godina}.) ima <b>{formatirajBroj(vm.vrijednost, j)}</b>.{' '}
+        {/* Na nivou (do 3 % razlike) ili „prešla" uz vrijednost prije i posle prelaska, da brojevi ne zbunjuju */}
+        {u.na_nivou || u.godina_prije == null ? (
+          <>Na tom nivou je država <b>{u.naziv}</b> bila <b>{u.godina_nivoa}.</b> godine ({formatirajBroj(u.vrijednost_nivoa, j)}).</>
+        ) : (
+          <>
+            Država <b>{u.naziv}</b> je taj nivo prešla <b>{u.godina_nivoa}.</b> godine: sa{' '}
+            {formatirajBroj(u.vrijednost_prije, j)} ({u.godina_prije}.) na {formatirajBroj(u.vrijednost_nivoa, j)}.
+          </>
+        )}
         Za {u.godina_kasnije - u.godina_nivoa} godina, do {u.godina_kasnije}., stigla je do{' '}
         <b>{formatirajBroj(u.vrijednost_kasnije, j)}</b>.
       </p>

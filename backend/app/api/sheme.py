@@ -160,6 +160,10 @@ class UzorOdgovor(BaseModel):
     godina_kasnije: int = Field(description="5–10 godina posle godina_nivoa")
     vrijednost_kasnije: float
     napredak: float = Field(description="Promjena u boljem smjeru od godina_nivoa do godina_kasnije")
+    na_nivou: bool = Field(True, description="Vrijednost uzora u godina_nivoa je najviše 3 % od današnjeg nivoa; "
+                                             "false: uzor je nivo „prešao\" (vidi godina_prije i vrijednost_prije)")
+    godina_prije: int | None = Field(None, description="Posljednja godina prije prelaska, kad je uzor bio lošiji")
+    vrijednost_prije: float | None = None
     tacke: list[TackaTrenda] = Field(description="Cijela serija uzora (za grafik pomjeren u vremenu)")
 
 

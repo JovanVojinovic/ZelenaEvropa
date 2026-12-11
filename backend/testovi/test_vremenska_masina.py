@@ -61,3 +61,21 @@ def test_nivo_dostignut_prije_2000_se_ne_racuna():
 
 def test_nema_podatka():
     assert vremenska_masina({"BBB": [(2020, 1.0)]}, "AAA", vece_je_bolje=True).status == NEMA_PODATKA
+
+
+def test_uzor_koji_je_nivo_presao_skokom_nije_na_nivou():
+    # Crna Gora 4,11 t (manje je bolje); uzor: 5,0 t (2014) pa 3,82 t (2015): razlika 7 % -> „prešla", ne „na nivou"
+    serije = {
+        "MNE": [(2023, 4.11)],
+        "MLT": [(2010, 5.2), (2014, 5.0), (2015, 3.82), (2020, 3.0)],
+    }
+    vm = vremenska_masina(serije, "MNE", vece_je_bolje=False)
+    assert vm.status == NADJENA and vm.uzor.godina_nivoa == 2015
+    assert not vm.uzor.na_nivou
+    assert (vm.uzor.godina_prije, vm.uzor.vrijednost_prije) == (2014, 5.0)
+
+
+def test_uzor_blizu_nivoa_je_na_nivou():
+    serije = {"MNE": [(2023, 4.11)], "MLT": [(2010, 5.2), (2014, 4.3), (2015, 4.05), (2020, 3.0)]}
+    vm = vremenska_masina(serije, "MNE", vece_je_bolje=False)
+    assert vm.uzor.na_nivou  # 4,05 naspram 4,11: 1,5 %

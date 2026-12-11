@@ -16,6 +16,9 @@ from dataclasses import dataclass
 OD_GODINE = 2000
 NAJMANJE_GODINA_POSLE = 5
 NAJVISE_GODINA_POSLE = 10
+# Ako se vrijednost uzora u godini prelaska razlikuje od današnjeg nivoa više od 3 %, ne piše se „na tom nivou je
+# bila", nego „taj nivo je prešla" uz vrijednosti prije i posle prelaska (npr. Malta 2015: 3,82 t, a nivo 4,11 t)
+PRAG_ISTOG_NIVOA = 0.03
 
 NADJENA = "nadjena"
 NAJBOLJA = "najbolja"      # država je bolja od svih ostalih (niko nije bio ispred nje)
@@ -31,6 +34,16 @@ class Uzor:
     godina_kasnije: int          # T + k (k između 5 i 10)
     vrijednost_kasnije: float
     napredak: float              # promjena u boljem smjeru (pozitivno = bolje), u jedinici pokazatelja
+    godina_prije: int | None = None        # posljednja godina prije T kad je uzor bio lošiji od nivoa
+    vrijednost_prije: float | None = None
+    na_nivou: bool = True                  # vrijednost u T je najviše 3 % od nivoa
+
+
+def isti_nivo(vrijednost: float, nivo: float) -> bool:
+    """Da li je vrijednost dovoljno blizu nivoa (najviše 3 % razlike) da se kaže „na tom nivou"."""
+    if nivo == 0:
+        return vrijednost == 0
+    return abs(vrijednost - nivo) / abs(nivo) <= PRAG_ISTOG_NIVOA
 
 
 @dataclass
@@ -51,11 +64,13 @@ def nadji_uzor_za_drzavu(serija: list[tuple[int, float]], nivo: float, do_godine
     """Za jednu državu B: kad je prvi put prešla nivo i koliko je napredovala posle toga."""
     serija = sorted((g, v) for g, v in serija if g >= OD_GODINE)
     bila_losija = False
+    prije = None  # posljednja lošija tačka prije prelaska
     for i, (g, v) in enumerate(serija):
         if g >= do_godine:
             return None
         if not _bolje_ili_jednako(v, nivo, vece_je_bolje):
             bila_losija = True
+            prije = (g, v)
             continue
         if not bila_losija:
             return None  # od početka podataka već bolja: ne znamo kad je dostigla nivo
@@ -65,7 +80,8 @@ def nadji_uzor_za_drzavu(serija: list[tuple[int, float]], nivo: float, do_godine
         g_k, v_k = posle[-1]
         napredak = (v_k - v) if vece_je_bolje else (v - v_k)
         return Uzor(iso3="", godina_nivoa=g, vrijednost_nivoa=v, godina_kasnije=g_k,
-                    vrijednost_kasnije=v_k, napredak=napredak)
+                    vrijednost_kasnije=v_k, napredak=napredak, godina_prije=prije[0], vrijednost_prije=prije[1],
+                    na_nivou=isti_nivo(v, nivo))
     return None
 
 
