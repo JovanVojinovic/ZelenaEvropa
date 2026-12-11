@@ -16,7 +16,7 @@
 | Kviz | izmijenjeno | zamijenjen zagonetkom koja vodi kroz podatke + režim „Vježbaj"; `/kviz` vodi na `/zagonetka` |
 | „Šta ti možeš da uradiš" | izmijenjeno | ispunjava ga „Moj dan" („Kad uključiti" i utičnica: konkretna radnja danas), bez posebne stranice |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
-| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
+| Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat (APScheduler u backendu; na Renderu stalno od prelaska na Starter), pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
 | „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan", „Vijesti" i zagonetku |
@@ -24,7 +24,7 @@
 | Izmjene E1–E3 (izvori na klik, manja legenda) | urađeno | E1 Vremeplov, E2 izvori na jedan klik (`Izvori.jsx`), E3 kompaktna legenda na desktopu |
 | Izmjena F1 (sitne čestice razumljivo) | urađeno | naziv „Sitne čestice" svuda u godišnjem režimu; u panelu okvir sa skalom 0–25 µg/m³ i orijentirima SZO (5), EU od 2030. (10) i prosjek EU; izvori na ⓘ |
 | Izmjena G1 (Moj dan: kartice-sažeci) | urađeno | zaglavlje u jednom redu, tri kartice-sažeci, izabrana kartica vodoravno; na 1536×864 bez skrolovanja; sitne popravke posle provjere na hostingu (kratka napomena bez struje, „sličan cijeli dan") |
-| Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; konačna odluka o planu na kraju |
+| Hosting (demo link) | djelimično | radi, provjereno posle D6 (9. 12. 2026): https://zelena-evropa.onrender.com (API: https://zelena-evropa-api.onrender.com); početna, /mapa i ponovno učitavanje, stari link, Moj dan, obje teme, 1536 i 375 px, konzola bez grešaka; od 11. 12. 2026 backend na plaćenom planu (Starter, 0,5 CPU, 512 MB), ne spava, pa se živi podaci osvježavaju svaki sat; frontend ostaje besplatni Static Site |
 
 ## Tim mora dopuniti
 
@@ -1385,3 +1385,22 @@
   - Zašto mapa pri otvaranju kartice ne mijenja zum, nego se pomjeri samo onoliko koliko treba, i kako se to računa.
   - Zašto backend šalje i kratku i punu verziju traga, umjesto da frontend skraćuje rečenicu.
   - Zašto pogodak leti do najvećeg dijela države, a ne do cijelog okvira države.
+
+## Hosting: backend na plaćenom planu – urađeno (2026-12-11)
+- Šta radi: backend `zelena-evropa-api` je na Renderu prebačen sa besplatnog na plaćeni plan (Starter, 0,5 CPU, 512 MB). Prebacio ga je tim preko Dashboarda; `render.yaml` je usklađen (`plan: starter`). Frontend (`zelena-evropa`, Static Site) ostaje besplatan.
+- Glavni fajlovi: `render.yaml`.
+- Endpointi: bez izmjena.
+- Odluke i zašto:
+  - **Besplatni backend spava** posle 15 minuta bez posjeta. Dok spava, APScheduler ne radi, pa se struja i vazduh ne osvježavaju. Mapa „Sada" je zato pokazivala podatke stare i po 10 sati.
+  - **Posle buđenja države su imale različite sate.** Prvi zahtjev pokreće osvježavanje u pozadini (provjera zastarjelosti), ali korisnik odmah dobija stare podatke. Upiti ka ENTSO-E traju (najviše 5 istovremeno, jedan upit i do ~20 s), pa su neke države već bile osvježene, a neke još nisu.
+  - **Plaćeni backend ne spava**, pa APScheduler u samom FastAPI procesu (`app/main.py`) radi stalno: živi podaci svakog sata u hh:20 UTC (ENTSO-E kasni ~1 h), vijesti na 3 sata u hh:40, i jednom odmah posle svakog pokretanja ili deploy-a. Spoljni okidač (cron servis, GitHub Actions) nije potreban; `POST /api/osvjezi` ostaje za ručno pokretanje i za Vercel varijantu.
+  - Starter je dovoljan: osvježavanje struje traje oko minut, a uvicorn radi sa jednim procesom, pa postoji tačno jedan raspored (nema dvostrukog osvježavanja).
+- Ograničenja i poznati problemi:
+  - Države i dalje mogu imati različit posljednji sat jer izvori kasne različito (npr. ENTSO-E za Crnu Goru ~15 h, ostali Balkan ponekad više). To je osobina izvora, ne hostinga. Razlika zbog spavanja servera nestaje.
+  - Ako ENTSO-E ne radi baš u hh:20, sljedeći automatski pokušaj je za sat (ili ranije, ako neko otvori stranicu: provjera zastarjelosti, najranije 10 min posle neuspjelog pokušaja). Propušteni sati se dopune sami jer se preuzima od posljednjeg sačuvanog sata (uz 6 h preklapanja).
+  - Godišnji podaci se i dalje ubacuju ručno skriptom `uvoz_godisnjih.py` (namjerno, pravilo 6).
+  - Plan se plaća mjesečno; posle predaje i ocjene tim odlučuje da li ga vraća na besplatni.
+- Za odbranu:
+  - Zašto je na besplatnom planu „Sada" pokazivao stare podatke i različite sate po državama.
+  - Gdje se nalazi raspored osvježavanja i zašto mu na plaćenom planu ne treba spoljni okidač.
+  - Zašto države i na plaćenom planu mogu imati različit posljednji sat.

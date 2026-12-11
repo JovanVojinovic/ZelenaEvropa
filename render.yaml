@@ -5,7 +5,7 @@ services:
   - type: web
     name: zelena-evropa-api
     runtime: python
-    plan: free            # za predaju preći na "starter" (besplatni se gasi posle 15 min neaktivnosti)
+    plan: starter         # plaćeni (0.5 CPU, 512 MB): ne gasi se, pa APScheduler osvježava svaki sat
     region: frankfurt
     rootDir: backend
     buildCommand: pip install -r requirements.txt
