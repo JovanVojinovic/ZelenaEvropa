@@ -67,7 +67,7 @@ Pravila:
 
 - Zaobljenja: kartice 16 px, dugmad i polja 12 px, pilule i oznake potpuno zaobljene.
 - Razmaci po skali 4/8/12/16/24/32/48 px; dosta praznog prostora između sekcija.
-- Širina sadržaja, centrirano: stranica sa mapom je široka, **do ~1600 px**, sa malim bočnim razmakom (16 px); stranice za čitanje (Lekcije, Vijesti) ostaju uže, **~1200 px**, a tekst lekcija **~760 px**.
+- Širina sadržaja, centrirano: stranica sa mapom je široka, **do ~1600 px**, sa malim bočnim razmakom (16 px); stranice za čitanje (Vijesti) ostaju uže, **~1200 px**, a zagonetka **~880 px**.
 - Sjenke meke i slabe u svijetloj temi; u tamnoj umjesto sjenki ivice.
 
 ## Početna stranica (D5)
