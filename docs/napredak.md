@@ -1501,3 +1501,18 @@
   - Zašto tempo oko nule nije „nazaduje" (Hrvatska).
   - Zašto se udio OIE države poredi sa EU iz istog sata, a ne sa najnovijim prosjekom.
 
+## Četiri sitnice: padež u tragu, detalj traga uživo, Kosovo, zaključani tragovi – urađeno (2026-12-11)
+- Šta radi:
+  - Trag o granici u instrumentalu: „Graniči se sa Finskom", „… sa Bosnom i Hercegovinom", „… sa Ujedinjenim Kraljevstvom". Oblici za svih 41 država su u `backend/app/padezi.py` (test provjerava da nijedna država iz `data/drzave.csv` ne fali; za nepoznatu državu ostaje „sa državom X").
+  - Kraj zagonetke („Danas si naučio"), trag uživo „u svakom od posljednja 24 sata čistija/prljavija nego X": umjesto posljednjeg sata prikazuje najgoru vrijednost tražene države i najbolju države X u tih 24 h (npr. „Švedska: u posljednja 24 sata najviše 53 g CO₂/kWh, Njemačka najmanje 250 g CO₂/kWh"; za OIE obrnuto). Uslov se provjerava sat po sat, pa se rasponi mogu preklapati; tada se prikazuju oba raspona uz „(poređeno sat po sat)".
+  - **Kosovo:** provjereno 11. 12. 2026. ENTSO-E (EIC 10Y1001C--00100H) u posljednjih 30 dana šalje samo B02 (lignit), 718 satnih tačaka, bez vjetra, hidro i sunca. Zato je intenzitet uvijek faktor lignita (820 g CO₂/kWh), a OIE 0 %. Dodata napomena „Podaci za Kosovo možda nisu potpuni…" u oblačiću mape „Sada", u ⓘ panela i u „Ograničenja" u „Moj dan" (`NAPOMENA_NEPOTPUNIH` u `backend/app/api/sada.py`).
+  - /zagonetka na telefonu (do 640 px): zaključani tragovi u jednom tankom redu („Tragovi 2–6: posle pokušaja ili pomoći"), pa je polje za odgovor bliže vrhu; na računaru kao ranije.
+- Glavni fajlovi: `backend/app/padezi.py`, `backend/app/servisi/zagonetka.py` (`detalj_poredjenja_24h`), `backend/app/api/sada.py`, `frontend/src/komponente/DijeloviZagonetke.jsx` (`ZakljucaniTragovi`), `frontend/src/stranice/StranicaZagonetka.jsx`, `frontend/src/App.css`; testovi `test_padezi.py`, `test_zagonetka.py`, `test_sada_api.py`.
+- Endpointi: bez izmjena u obliku (mijenjaju se tekstovi `detalj` i `napomena`).
+- Odluke i zašto: padeži u kodu (mala, stalna tabela), a ne u bazi. Za Kosovo ne izmišljamo proizvodnju vjetroelektrana: prikazujemo šta izvor šalje, uz jasnu napomenu.
+- Ograničenja i poznati problemi: intenzitet i OIE za Kosovo i dalje odražavaju samo lignit (dok ENTSO-E ne počne da objavljuje ostale izvore).
+- Za odbranu (2–3 stvari):
+  - Zašto Kosovo uvijek ima 820 g i 0 % OIE i kako smo to provjerili (šta stiže od ENTSO-E).
+  - Zašto se uz trag „u svakom od 24 sata čistija" prikazuju najgora vrijednost tražene i najbolja vrijednost druge države.
+  - Gdje su padežni oblici država i kako test osigurava da nijedna ne fali.
+
