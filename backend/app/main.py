@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada, vijesti, zagonetka
 from app.config import FRONTEND_URL, OSVJEZAVANJE_U_POZADINI
 from app.db import SesijaLokalna
-from app.osvjezavanje import osvjezi_vijesti, osvjezi_zive_podatke
+from app.osvjezavanje import osvjezi_vijesti, osvjezi_zive_podatke, ponovi_struju_ako_nije_uspjela
 from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele
 from app.vrijeme import sada_utc
 
@@ -38,6 +38,9 @@ async def zivotni_ciklus(app: FastAPI):
         raspored = BackgroundScheduler(timezone="UTC")
         raspored.add_job(osvjezi_zive_podatke, "cron", minute=20, id="zivi_podaci", max_instances=1, coalesce=True)
         raspored.add_job(osvjezi_zive_podatke, "date", run_date=sada_utc() + timedelta(seconds=5), id="zivi_na_startu")
+        # Struja još jednom u hh:50, samo ako posljednje osvježavanje nije uspjelo (npr. ENTSO-E nije radio u hh:20)
+        raspored.add_job(ponovi_struju_ako_nije_uspjela, "cron", minute=50, id="struja_ponovo", max_instances=1,
+                         coalesce=True)
         # Vijesti (RSS): na 3 sata i jednom posle pokretanja (brzo, ~10 s)
         raspored.add_job(osvjezi_vijesti, "cron", hour="*/3", minute=40, id="vijesti", max_instances=1, coalesce=True)
         raspored.add_job(osvjezi_vijesti, "date", run_date=sada_utc() + timedelta(seconds=10), id="vijesti_na_startu")

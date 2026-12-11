@@ -9,7 +9,7 @@ Specifikacija: [`docs/specifikacija.md`](docs/specifikacija.md) · Napredak: [`d
 - Aplikacija: https://zelena-evropa.onrender.com
 - Backend API: https://zelena-evropa-api.onrender.com (provjera: `/health`, dokumentacija: `/docs`)
 
-Besplatni Render plan: ako niko nije otvarao stranicu 15 minuta, prvo učitavanje traje do jednog minuta.
+Backend je na plaćenom Render planu (Starter): radi stalno, ne gasi se, pa se podaci uživo osvježavaju svaki sat i kad niko ne otvara stranicu.
 
 ## Šta treba instalirati (Windows)
 
@@ -91,7 +91,7 @@ python skripte\provjeri_boje.py     # kontrast (WCAG) i razlikovanje boja za dal
 
 ## Hosting (Render + Neon)
 
-Probni deploy radi od 7. 12. 2026: frontend https://zelena-evropa.onrender.com, backend https://zelena-evropa-api.onrender.com (Render, Frankfurt, besplatni plan). Oba servisa se automatski ponovo deploy-uju posle svakog push-a na `main`.
+Probni deploy radi od 7. 12. 2026: frontend https://zelena-evropa.onrender.com, backend https://zelena-evropa-api.onrender.com (Render, Frankfurt; backend od 11. 12. 2026 na plaćenom planu Starter, frontend besplatni Static Site). Oba servisa se automatski ponovo deploy-uju posle svakog push-a na `main`.
 
 - Baza: **Neon** Postgres. Backend koristi pooled adresu, a uvoz direktnu.
 - Backend i frontend: **Render**, opisani u `render.yaml` (Blueprint, region Frankfurt).
@@ -103,14 +103,14 @@ cd backend
 python skripte\uvoz_godisnjih.py --neon
 ```
 
-Podaci uživo u Neon (prvo punjenje, sa računara tima). Besplatni Render server ne može sam da preuzme 7 dana unazad, pa se oni prenesu iz lokalne baze (lokalni backend mora prethodno da ih preuzme, tj. da je `python pokreni.py` radio). Skripta pravi i tabele, proširuje kolone i upisuje ručne tabele iz `data/`; može se pokrenuti više puta:
+Podaci uživo u Neon (prvo punjenje, sa računara tima). Prvih 7 dana unazad se prenesu iz lokalne baze (lokalni backend mora prethodno da ih preuzme, tj. da je `python pokreni.py` radio). Skripta pravi i tabele, proširuje kolone i upisuje ručne tabele iz `data/`; može se pokrenuti više puta:
 
 ```powershell
 cd backend
 python skripte\prenesi_zive_na_neon.py
 ```
 
-Posle toga server na Renderu samo dopunjava sate koji fale (jednom na sat i kad stigne zahtjev, a podaci su stariji od 1 sata).
+Posle toga server na Renderu sam dopunjava sate koji fale: APScheduler u backendu svakog sata u hh:20 (struja, vazduh), struja još jednom u hh:50 ako osvježavanje u hh:20 nije uspjelo, vijesti na 3 sata, i kad stigne zahtjev, a podaci su stariji od 1 sata. Spoljni okidač nije potreban.
 
 Slike za vijesti koje su u bazi od ranije (jednom, **posle** deploy-a koji je uveo slike; nove vijesti dobijaju sliku same). Skripta doda kolonu `vijesti.slika_url` ako je nema, upiše ručne tabele iz `data/` i za svaku vijest bez slike potraži sliku u RSS-u ili `og:image` na stranici članka. Traje oko pola minuta i može se pokrenuti više puta:
 
@@ -132,7 +132,7 @@ Promjenljive na Render-u:
 
 `VITE_API_URL` se ugrađuje u frontend pri build-u. Posle svake promjene te vrijednosti frontend treba ponovo deploy-ovati.
 
-Besplatni Render plan gasi backend posle 15 minuta bez posjeta, pa prvo sljedeće učitavanje traje do jednog minuta. Za predaju preći na plaćeni plan (Starter).
+Backend je na plaćenom planu (Starter, 0,5 CPU, 512 MB), jer se besplatni gasi posle 15 minuta bez posjeta: tada raspored osvježavanja ne radi, podaci uživo zastare, a prvo učitavanje traje do jednog minuta. Frontend ostaje besplatni Static Site.
 
 ## Struktura
 

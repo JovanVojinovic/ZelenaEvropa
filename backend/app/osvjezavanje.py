@@ -3,7 +3,8 @@ Open-Meteo) i vijesti (RSS).
 
 Ovo su JEDINA mjesta gdje aplikacija zove eksterne API-je za žive podatke. Funkcije su obične, pa ih
 pozivaju (vidi CLAUDE.md, pravilo 4):
-  - APScheduler jednom na sat i pri pokretanju (app/main.py);
+  - APScheduler jednom na sat i pri pokretanju (app/main.py); struja još jednom u hh:50, samo ako osvježavanje
+    u hh:20 nije uspjelo (`ponovi_struju_ako_nije_uspjela`);
   - zaštićeni endpoint POST /api/osvjezi (spoljni okidač);
   - provjera zastarjelosti pri zahtjevu (`pokreni_ako_zastarjelo`): ako je POSLJEDNJE PREUZIMANJE starije
     od 1 sata, osvježavanje se pokreće u pozadini, a korisnik odmah dobija posljednje sačuvane podatke.
@@ -350,7 +351,10 @@ def osvjezi_struju() -> str:
                      f"bez novih podataka: {', '.join(sorted(bez_proizvodnje)) or '-'}; "
                      + (f"ENTSO-E ne odgovara: otkazano {otkazano} upita; " if otkazano else "")
                      + f"greške ({len(greske)}): {greske_kratko or '-'}; trajanje {trajanje:.0f} s")
-        _zabiljezi(STRUJA, uspjeh=sada if sa_proizvodnjom else None, poruka=izvjestaj)
+        # Uspjeh: bar jedna država je dobila novu proizvodnju, a ENTSO-E je odgovarao (prekidač nije uključen).
+        # Ako je samo NESO ili Energinet uspio, a ENTSO-E nije, to se ne računa kao uspjeh (ponavlja se u hh:50).
+        uspjelo = bool(sa_proizvodnjom) and not otkazano
+        _zabiljezi(STRUJA, uspjeh=sada if uspjelo else None, poruka=izvjestaj)
         log.info(izvjestaj)
         return izvjestaj
     except Exception as e:
@@ -676,6 +680,29 @@ def treba_osvjeziti(posljednji_uspjeh: datetime | None, posljednji_pokusaj: date
     zastarjelo = posljednji_uspjeh is None or sada - posljednji_uspjeh > granica
     nedavno_pokusano = posljednji_pokusaj is not None and sada - posljednji_pokusaj <= NE_POKUSAVAJ_PONOVO_PRIJE
     return zastarjelo and not nedavno_pokusano
+
+
+def treba_ponoviti_struju(posljednji_uspjeh: datetime | None, posljednji_pokusaj: datetime | None) -> bool:
+    """Da li je posljednje osvježavanje struje propalo: bilo je pokušaja, a uspjeh je stariji od njega (ili ga
+    nema). Kad osvježavanje uspije, uspjeh i pokušaj imaju isto vrijeme (početak osvježavanja)."""
+    if posljednji_pokusaj is None:
+        return False
+    return posljednji_uspjeh is None or utc(posljednji_uspjeh) < utc(posljednji_pokusaj)
+
+
+def ponovi_struju_ako_nije_uspjela() -> str:
+    """Ponovni pokušaj u hh:50 (APScheduler): osvježava struju samo ako posljednje osvježavanje (ono u hh:20 ili
+    ono koje je pokrenuo zahtjev) nije uspjelo i ako trenutno ne traje. Inače ne radi ništa."""
+    if u_toku(STRUJA):
+        return "struja: osvježavanje već radi"
+    with SesijaLokalna() as s:
+        r = s.get(Osvjezavanje, STRUJA)
+        uspjeh = r.posljednji_uspjeh if r else None
+        pokusaj = r.posljednji_pokusaj if r else None
+    if not treba_ponoviti_struju(uspjeh, pokusaj):
+        return "struja: posljednje osvježavanje je uspjelo, ponovni pokušaj nije potreban"
+    log.info("Posljednje osvježavanje struje nije uspjelo: ponovni pokušaj")
+    return osvjezi_struju()
 
 
 def pokreni_ako_zastarjelo(sesija: Session) -> None:

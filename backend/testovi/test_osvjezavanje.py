@@ -128,3 +128,45 @@ def test_pojedinacne_greske_ne_zaustavljaju_ostale_drzave(baza, monkeypatch):
     monkeypatch.setattr(o, "_izvrsi_upit", svaki_treci_pada)
     izvjestaj = o.osvjezi_struju()
     assert len(pozvani) == 20 and "ENTSO-E ne odgovara" not in izvjestaj
+
+
+# ---------- ponovni pokušaj u hh:50 ----------
+
+def test_ponovni_pokusaj_samo_posle_neuspjeha():
+    pocetak = SADA - timedelta(minutes=30)
+    assert not o.treba_ponoviti_struju(None, None)  # još nije bilo osvježavanja
+    assert not o.treba_ponoviti_struju(pocetak, pocetak)  # hh:20 je uspio
+    assert o.treba_ponoviti_struju(None, pocetak)  # nikad nije uspjelo
+    assert o.treba_ponoviti_struju(pocetak - timedelta(hours=1), pocetak)  # hh:20 nije uspio, prethodno jeste
+
+
+def test_ponovni_pokusaj_pokrece_osvjezavanje_samo_kad_treba(baza, monkeypatch):
+    pozivi = []
+    monkeypatch.setattr(o, "osvjezi_struju", lambda: pozivi.append(1) or "struja: ok")
+    # uspjelo u hh:20 -> ništa
+    o._zabiljezi(o.STRUJA, pocetak=SADA, uspjeh=SADA)
+    assert "nije potreban" in o.ponovi_struju_ako_nije_uspjela() and pozivi == []
+    # novi pokušaj nije uspio -> ponovo
+    o._zabiljezi(o.STRUJA, pocetak=SADA + timedelta(hours=1))
+    assert o.ponovi_struju_ako_nije_uspjela() == "struja: ok" and pozivi == [1]
+
+
+def test_ponovni_pokusaj_se_ne_pokrece_dok_osvjezavanje_traje(baza, monkeypatch):
+    monkeypatch.setattr(o, "osvjezi_struju", lambda: pytest.fail("ne smije se pokrenuti"))
+    o._zabiljezi(o.STRUJA, pocetak=SADA)
+    assert o._brave[o.STRUJA].acquire(blocking=False)
+    try:
+        assert o.ponovi_struju_ako_nije_uspjela() == "struja: osvježavanje već radi"
+    finally:
+        o._brave[o.STRUJA].release()
+
+
+def test_samo_neso_bez_entsoe_nije_uspjeh(baza, monkeypatch):
+    # ENTSO-E ne odgovara (prekidač), a NESO je dao Veliku Britaniju: osvježavanje se ne računa kao uspjelo
+    monkeypatch.setattr(o, "_napravi_upite", lambda s, sada: lazni_upiti(20))
+    monkeypatch.setattr(o, "_izvrsi_upit", lambda iso3, upit, eic, od, do: (iso3, upit, None, f"{o.PRIVREMENA} (HTTP 503)"))
+    monkeypatch.setattr(o, "_osvjezi_neso", lambda sada: (["GBR"], []))
+    assert "ENTSO-E ne odgovara" in o.osvjezi_struju()
+    with baza() as s:
+        red = s.get(o.Osvjezavanje, o.STRUJA)
+        assert o.treba_ponoviti_struju(red.posljednji_uspjeh, red.posljednji_pokusaj)
