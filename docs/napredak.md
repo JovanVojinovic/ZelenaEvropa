@@ -11,7 +11,7 @@
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati, filter tema, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike; ponovni pokušaj za vijesti bez slike iz posljednja 24 h) |
-| Zagonetka „Pogodi državu" | urađeno | korak 7: dnevna (ista za sve, broj 1 = 11. 12. 2026) i „Vježbaj"; 6 tragova od najšireg ka najužem iz istih podataka kao mapa (do 2 uživo), 6. uvijek susjed; listići, „Pomoć", km i smjer, „Traži na sajtu →", traka na mapi, „Danas si naučio", „Podijeli", statistika i kolekcija u pregledaču |
+| Zagonetka „Pogodi državu" | urađeno | korak 7: dnevna (ista za sve, broj 1 = 11. 12. 2026) i „Vježbaj"; 6 tragova od najšireg ka najužem iz istih podataka kao mapa (do 2 uživo), 6. uvijek susjed; listići, „Pomoć", km i smjer, „Traži na sajtu →", kartica na mapi (telefon: donji list), „Danas si naučio", „Podijeli", statistika i kolekcija u pregledaču |
 | Lekcije (5) | uklonjeno | objašnjenja su u panelu (rečenice, ⓘ, Izvori); zagonetka uči kroz podatke; `/lekcije` vodi na početnu |
 | Kviz | izmijenjeno | zamijenjen zagonetkom koja vodi kroz podatke + režim „Vježbaj"; `/kviz` vodi na `/zagonetka` |
 | „Šta ti možeš da uradiš" | izmijenjeno | ispunjava ga „Moj dan" („Kad uključiti" i utičnica: konkretna radnja danas), bez posebne stranice |
@@ -1350,3 +1350,37 @@
 - Za odbranu:
   - Zašto pravilo o prvom tragu ne gleda jučerašnji plan, nego grupe pokazatelja po danima.
   - Zašto je trag „iz uglja više od polovine struje" bolji od traga „bez nuklearnih elektrana".
+
+## Zagonetka na mapi – kompaktna kartica sa svim tragovima – urađeno (2026-12-11)
+- Šta radi:
+  - **Računar:** dok je zagonetka u toku (dnevna ili „Vježbaj"), na `/mapa` umjesto trake ispod mape stoji **kartica gore lijevo preko mape** (14 px od ivica, 290 px). U njoj: zaglavlje („Zagonetka", „Odgovara X od 41", dugme za skupljanje), 6 listića (18 px), **6 redova tragova** u jednom redu (broj u krugu, ikonica vrste, kratka verzija traga, „…" ako je duža), pogrešni pokušaji (strelica + km), polje „Upiši državu…", „Pogodi" i „Pomoć".
+  - Ikonice vrste: mapa (godišnji pokazatelj, Put do 2030), munja (uživo), tabela (rang), panel države (Trend, Vremeplov, poređenje sa imenovanom državom), globus (odnos prema EU, prvo slovo), pribadača (susjed); neotkriven trag: katanac, isprekidan okvir i tekst „posle promašaja ili Pomoći" (6.: „susjed – posljednji trag"). Najnoviji trag ima tirkiznu ivicu.
+  - **Klik na red** ga otvori: cijela rečenica i „Traži na sajtu →" (ista odredišta kao ranije); otvoren je najviše jedan red, drugi klik ga zatvara.
+  - **Skupljanje:** kartica postane pilula „Zagonetka · trag N/6 · K listića"; klik je otvara. Stanje se pamti u pregledaču (`zagonetka_skupljena` u `ze_v1`, samo preko `lib/lokalno.js`).
+  - Kartica **nikad ne prelazi legendu**: mapa mjeri gornju ivicu legende (`--vrh-legende`), a lista tragova dobija svoj skrol kad ne staje (npr. 1366×768 uz legendu „Put do 2030").
+  - **Mapa računa karticu:** „Cijela Evropa", „Zapadni Balkan", let do države (klik) i let pri pogotku koriste `paddingTopLeft` = 14 + 290 + 16 = 320 px, pa ništa važno ne završi ispod kartice. Pri otvaranju i skupljanju kartice mapa se glatko pomjeri (0,6 s), **isti zum**; uz smanjen pokret odmah.
+  - **Zum (+/−)** je sada desno, ispod „Cijela Evropa" / „Zapadni Balkan" (uvijek, ne samo u zagonetki); ranije su bili Leaflet-ovi gore lijevo.
+  - **Telefon (do 768 px):** donji list umjesto kartice. Skupljen: ručka, listići i „Odgovara X od 41", posljednji trag punom rečenicom, polje i „Pogodi", dugme „Svi tragovi (N) i pokušaji". Izvučen (ručkom, povlačenjem gore ili dugmetom, ~70 % visine): svi tragovi punom rečenicom sa meta-redom (vrsta · odgovara · Traži →), zaključani tragovi, pokušaji; polje (i „Pomoć") ostaje dolje. Povlačenje dolje ili dodir na mapu ga skuplja. Pri izvlačenju se stranica pomjeri tako da je mapa odmah ispod gornje trake, pa ostaje vidljiva iznad lista.
+  - **Backend: kratka verzija traga.** Uz svaki trag generator vraća i `kratko` (najviše 32 znaka), npr. „Više OIE nego Italija", „Prljavija nego Švedska", „Sitne čestice: 11.–20. mjesto", „Trend: CO₂ pao > 25 %", „Put do 2030: kasni", „Iz uglja > ½ struje", „Članica EU", „Susjedna država: Španija", „Bez kopnene granice".
+- Glavni fajlovi: `frontend/src/komponente/ZagonetkaNaMapi.jsx` (kartica i donji list), `Mapa.jsx` (razmak za karticu, pomjeranje, zum, mjerenje legende, let pri pogotku), `stranice/StranicaMapa.jsx`, `pogledMape.js` (`RAZMAK_KARTICE_ZAGONETKE`, `pomakZaKarticu`), `zagonetka.js` (`grupaTraga`, `brojListica`, `kratkiTrag`), `useIgra.js` (`igraUToku`), `lib/lokalno.js`, `App.css`, `index.css` (`--ivica-jaca`); `backend/app/servisi/zagonetka.py` (`kratko`), `app/api/sheme.py`, `app/api/zagonetka.py`; testovi `test_zagonetka.py`, `pogledMape.test.js`, `zagonetka.test.js`; `backend/skripte/provjeri_boje.py`. Skice: `docs/dizajn/skice/zagonetka-mapa-kartica.html`, `zagonetka-telefon.html`.
+- Endpointi: `POST /api/zagonetka/stanje` i `/pokusaj` – svaki trag ima novo polje `kratko`.
+- Odluke i zašto:
+  - **Koliko se mapa pomjeri:** pri otvaranju kartice mapa se pomjeri udesno samo onoliko koliko treba da zapadna ivica Evrope (Island) ne bude ispod kartice: pomak = 320 px − udaljenost Islanda od lijeve ivice (ništa ako je već dalje od 320 px). Ako je korisnik zumirao pa je Evropa odsječena s lijeva, pomak je cijelih 320 px: ono što se vidjelo uz lijevu ivicu ode desno od kartice. Zum se ne mijenja. Pri skupljanju mapa se vrati za isti pomak; ako je kartica bila otvorena od učitavanja (ili posle novog pogleda), Evropa se vrati na sredinu. Na hostingu je izmjereno ~200 px slobodno lijevo od Islanda (pomak ~120 px); lokalno, u „Cijela Evropa" bez kartice, Island je na ~287 px, pa je pomak 33 px. Pravilo je isto, a broj zavisi od veličine mape.
+  - **Novi pogled sa otvorenom karticom** („Cijela Evropa", država, pogodak) koristi `paddingTopLeft`, pa Leaflet sam smjesti Evropu ili državu u slobodan dio mape.
+  - **Let pri pogotku** ide do najvećeg dijela države (kopna), ne do okvira sa ostrvima: Portugal sa Azorima je ranije završavao u okeanu, a listići su izlijetali iz mora. Klik na državu ostaje kao ranije.
+  - **Kratka verzija bez padeža:** „nego Italija" (nominativ) umjesto „od Italije", jer tabela država nema padeže. Za dugačke nazive (Ujedinjeno Kraljevstvo, Bosna i Hercegovina, Sjeverna Makedonija) koriste se „UK", „BiH", „S. Makedonija". Uz munju „Prljavija nego X" ne ponavlja „struja".
+  - **Stari zapis u pregledaču** (igra započeta prije ove izmjene) nema `kratko`: tada se prikazuje puna rečenica, skraćena sa „…".
+  - **Boje:** samo postojeće promjenljive i nova `--ivica-jaca` (okvir kartice i pilule, isprekidani zaključani tragovi), provjereno u `provjeri_boje.py` u obje teme.
+- Ograničenja i poznati problemi:
+  - `TrakaZagonetke.jsx` i stilovi `.traka-zagonetke` se više ne koriste. Nisu obrisani jer se fajlovi ne brišu bez pitanja tima.
+  - Između 769 i 900 px kartica stoji preko mape, a panel države je ispod mape.
+- Provjera (11. 12. 2026):
+  - Backend: 407 testova (novi: svaka vrsta traga ima `kratko` do 32 znaka, i sa svim državama kao imenovanim). Na pravim podacima je 9129 kratkih tragova, najduži ima 32 znaka.
+  - Frontend: 64 testa i build.
+  - `provjeri_boje.py`: sve prolazi u obje teme.
+  - Pregledač 1536×864 i 1366×768, obje teme: kartica ne prelazi legendu (i uz „Put do 2030"), Leaflet-ovog zuma nema, a zum je desno. Otvoren je najviše jedan red, skupljanje se pamti. Pomak mape je 33 px tamo i nazad. Uz smanjen pokret se mapa pomjeri odmah. Vježbaj do kraja: listići izlijeću na x = 673 px, u sredini slobodnog dijela desno od kartice (provjereno za Portugal, Španiju, Norvešku, Grčku i Crnu Goru).
+  - Pregledač 375 px: skupljen list, izvlačenje, dodir na mapu ga skuplja, povlačenje ručke gore ga izvlači. Konzola bez grešaka.
+- Za odbranu:
+  - Zašto mapa pri otvaranju kartice ne mijenja zum, nego se pomjeri samo onoliko koliko treba, i kako se to računa.
+  - Zašto backend šalje i kratku i punu verziju traga, umjesto da frontend skraćuje rečenicu.
+  - Zašto pogodak leti do najvećeg dijela države, a ne do cijelog okvira države.
