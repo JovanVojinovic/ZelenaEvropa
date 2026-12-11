@@ -55,6 +55,23 @@ export function Trag({ trag, ukupno = NAJVISE_LISTICA, otvoren = true, igra = nu
     </li>
   )
 }
+// Zaključani tragovi: na računaru svaki u svom redu; na telefonu (do 640 px) jedan tanak red, da polje za odgovor
+// bude bliže vrhu (CSS prikazuje jedno ili drugo)
+export function ZakljucaniTragovi({ od, do: doRednog }) {
+  if (doRednog < od) return null
+  const broj = doRednog - od + 1
+  const naziv = broj === 1 ? `Trag ${od}` : `Tragovi ${od}–${doRednog}`
+  return (
+    <>
+      {Array.from({ length: broj }, (_, i) => <ZakljucanTrag key={od + i} redni={od + i} />)}
+      <li className="trag zakljucan zakljucani-kratko">
+        <Lock size={13} strokeWidth={2} aria-hidden="true" />
+        <span>{naziv}: posle pokušaja ili pomoći</span>
+      </li>
+    </>
+  )
+}
+
 export function ZakljucanTrag({ redni }) {
   return (
     <li className="trag zakljucan">

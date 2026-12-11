@@ -3244,6 +3244,22 @@ select {
 .trag.zakljucan .trag-broj {
   color: var(--text-muted);
 }
+/* Telefon: zaključani tragovi u jednom tankom redu (polje za odgovor bliže vrhu); na računaru svaki u svom redu */
+.trag.zakljucani-kratko {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+@media (max-width: 640px) {
+  .trag.zakljucan:not(.zakljucani-kratko) {
+    display: none;
+  }
+  .trag.zakljucani-kratko {
+    display: flex;
+  }
+}
 .igra-unos {
   display: flex;
   gap: 12px;

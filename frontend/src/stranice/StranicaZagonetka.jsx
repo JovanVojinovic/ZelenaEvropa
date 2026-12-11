@@ -11,7 +11,7 @@ import {
 import Pojava from '../komponente/Pojava'
 import PoljePogadjanja from '../komponente/PoljePogadjanja'
 import { MapaKolekcije, MapaRjesenja } from '../komponente/MapeZagonetke'
-import { Listici, Odbrojavanje, Odgovara, Pokusaj, Trag, ZakljucanTrag } from '../komponente/DijeloviZagonetke'
+import { Listici, Odbrojavanje, Odgovara, Pokusaj, Trag, ZakljucaniTragovi } from '../komponente/DijeloviZagonetke'
 
 function Podijeli({ zapis }) {
   const [poruka, setPoruka] = useState(null)
@@ -101,7 +101,6 @@ function Igra({ vrsta, drzave, naKraj }) {
   }
   const pogadjane = zapis.pokusaji.map((p) => p.iso3)
   const naPokusaj = async (iso3) => setPosljednji(await pogadjaj(iso3))
-  const zakljucani = Array.from({ length: NAJVISE_LISTICA - s.tragovi.length }, (_, i) => s.tragovi.length + i + 1)
 
   return (
     <>
@@ -114,7 +113,7 @@ function Igra({ vrsta, drzave, naKraj }) {
         </div>
         <ol className="tragovi">
           {s.tragovi.map((t) => <Trag key={t.redni} trag={t} ukupno={s.najvise_listica} igra={s.kraj ? null : vrsta} />)}
-          {!s.kraj && zakljucani.map((r) => <ZakljucanTrag key={r} redni={r} />)}
+          {!s.kraj && <ZakljucaniTragovi od={s.tragovi.length + 1} do={NAJVISE_LISTICA} />}
         </ol>
 
         {!s.kraj && (
