@@ -36,7 +36,7 @@ export default function TabelaSada({ podaci, naKlik }) {
             <td>{i + 1}</td>
             <td>{v.naziv}</td>
             <td className="broj">{formatirajBroj(v.vrijednost)}</td>
-            <td>{kadaJe(v.vrijeme, v.vremenska_zona)}{v.kasni ? ' (kasni)' : ''}</td>
+            <td>{kadaJe(v.vrijeme, v.vremenska_zona)}{v.stariji_podatak ? ' (stariji podatak)' : ''}</td>
           </tr>
         ))}
       </tbody>

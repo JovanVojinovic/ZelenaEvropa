@@ -20,8 +20,9 @@ export function VelikaBrojka({ vrijednost, jedinica, decimale = null }) {
   )
 }
 
-// Država kasni: informacija (ne greška), sa vremenom posljednjih potpunih podataka po lokalnom vremenu
-export function Kasnjenje({ vrijeme, zona, napomena }) {
+// Stariji podatak (posljednji sat završen prije više od 3 h): informacija (ne greška), sa vremenom posljednjih
+// potpunih podataka po lokalnom vremenu
+export function StarijiPodatak({ vrijeme, zona, napomena }) {
   return (
     <p className="napomena-info">
       <Clock size={15} strokeWidth={2} aria-hidden="true" />

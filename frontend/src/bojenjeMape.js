@@ -89,7 +89,8 @@ export function bojenjePuta(put, nazivi = {}) {
 // Struja (udio OIE ili intenzitet): ista divergentna skala prema prosjeku EU kao u godišnjem režimu.
 // Svaka država se poredi sa prosjekom EU iz sata kome pripada njen podatak (v.prosjek_eu); ako za taj sat
 // prosjeka nema, backend daje najbliži raspoloživi (isti_sat = false), a tooltip kaže iz kog je sata.
-// Država koja kasni boji se prema posljednjim potpunim podacima, uz napomenu u tooltipu.
+// Država sa starijim podatkom (posljednji sat završen prije više od 3 h) boji se prema posljednjim potpunim
+// podacima, uz napomenu u tooltipu.
 export function bojenjeSada(podaci, nazivi = {}) {
   const { pokazatelj, vrijednosti, razlozi_bez_podatka: razlozi = [] } = podaci
   const drzave = bezPodatka(nazivi)
@@ -102,8 +103,8 @@ export function bojenjeSada(podaci, nazivi = {}) {
     const euDrugiSat = eu && !eu.isti_sat
       ? `<br><span class="tooltip-sporedno">prosjek EU za taj sat još ne postoji; poređeno sa prosjekom iz ${nazivDana(eu.vrijeme, v.vremenska_zona)} ${intervalSata(eu.vrijeme, v.vremenska_zona)}</span>`
       : ''
-    const kada = v.kasni
-      ? `<br>posljednji potpuni podaci: ${kadaJe(v.vrijeme, v.vremenska_zona)}`
+    const kada = v.stariji_podatak
+      ? `<br>stariji podatak, posljednji potpuni sat: ${kadaJe(v.vrijeme, v.vremenska_zona)}`
         + `<br><span class="tooltip-sporedno">${NAPOMENA_KASNJENJA_KRATKO}</span>`
       : `<br>${nazivDana(v.vrijeme, v.vremenska_zona)} ${intervalSata(v.vrijeme, v.vremenska_zona)} (lokalno)`
     drzave[v.iso3] = {

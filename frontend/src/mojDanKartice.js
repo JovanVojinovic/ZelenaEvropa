@@ -33,9 +33,10 @@ export function prikazanaKartica(kartica, imaStruju) {
   return imaStruju ? kartica : 'vazduh'
 }
 
-// „Sada" za strujni dio: izmjereni posljednji sat, a ako država kasni, procjena za tekući sat (kao u kartici Struja)
+// „Sada" za strujni dio: izmjereni posljednji sat, a ako je podatak stariji (sat završen prije više od 3 h),
+// procjena za tekući sat (kao u kartici Struja)
 export function intenzitetSada(struja) {
-  return struja.kasni ? struja.intenzitet_sada : struja.sada?.intenzitet ?? null
+  return struja.stariji_podatak ? struja.intenzitet_sada : struja.sada?.intenzitet ?? null
 }
 
 // „Struja sada": intenzitet i red „66 % iznad EU · lošije" (ista logika kao čip u kartici Struja)

@@ -148,8 +148,9 @@ export function IzvoriSada({ podaci }) {
     <>
       {!vazduh && eu && (
         <p>
-          Prosjek EU: {eu.broj_drzava} članica, ponderisan proizvodnjom. Za svaku državu posljednji potpuni sat;
-          države koje kasne obojene su prema posljednjim potpunim podacima.
+          Prosjek EU: {eu.broj_drzava} članica, ponderisan proizvodnjom. Za svaku državu posljednji potpuni sat,
+          poređen sa prosjekom EU iz istog sata (ako ga za taj sat nema, iz najbližeg). „Stariji podatak": posljednji
+          sat završen prije više od 3 sata; takva država je obojena prema posljednjim potpunim podacima.
         </p>
       )}
       {vazduh && <p>Vrijednosti za tekući sat u glavnom gradu; procjena modela (CAMS, ~11 km), ne mjerenje stanice.</p>}

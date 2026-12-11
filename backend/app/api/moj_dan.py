@@ -17,7 +17,7 @@ from app.api.sheme import (
     SavjetOdgovor, StrujaMogDanaOdgovor, UredjajOdgovor, VazduhMogDanaOdgovor,
 )
 from app.citanje_zivih import (
-    KASNI_POSLE_SATI, NAPOMENA_KASNJENJA, kasni, prognoza_drzave, sati_proizvodnje, u_kategorije,
+    NAPOMENA_STARIJEG_PODATKA, STARIJI_PODATAK_POSLE_SATI, prognoza_drzave, stariji_podatak, sati_proizvodnje, u_kategorije,
     ucitaj_faktore, ucitaj_kategorije, vazduh_grada,
 )
 from app.db import daj_sesiju
@@ -154,7 +154,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     po_vremenu = {p.vrijeme: p for p in procjene}
     najzeleniji = po_vremenu[najzeleniji.vrijeme] if najzeleniji else None
     najprljaviji = po_vremenu[najprljaviji.vrijeme] if najprljaviji else None
-    d_kasni = bool(serija) and kasni(posljednji)
+    d_stariji = bool(serija) and stariji_podatak(posljednji)
 
     # Intenzitet „sada" za utičnicu: procjena za tekući sat, istom metodom kao najzeleniji i najprljaviji sat,
     # da se porede iste stvari (izmjereni sat je često star nekoliko sati, a procjena može imati stalno
@@ -169,7 +169,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
                     and mala_razlika(intenzitet_sada, najzeleniji.intenzitet))
     # Prosjek EU iz istog sata kao vrijednost „sada" koja se prikazuje: izmjereni posljednji sat, a kad država ima
     # stariji podatak, procjena za tekući sat (za njega prosjeka EU još nema, pa se uzima najbliži raspoloživi)
-    sat_sada = (pocetak_sata(sada) if d_kasni and je_procjena else posljednji) if posljednji else None
+    sat_sada = (pocetak_sata(sada) if d_stariji and je_procjena else posljednji) if posljednji else None
     eu = (prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, sat_sada)), sat_sada)
           if sat_sada else None)
 
@@ -193,7 +193,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         ima_podatke=bool(serija), ima_prognozu=ima_vs_prognozu, ima_prognozu_za_sjutra=ima_sjutra,
         napomena_sjutra=NAPOMENA_SJUTRA if serija and not ima_sjutra else None,
         sada=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
-        kasni=d_kasni, napomena_kasnjenja=NAPOMENA_KASNJENJA if d_kasni else None,
+        stariji_podatak=d_stariji, napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA if d_stariji else None,
         preuzeto=preuzeto_drzave(sesija, d.iso3),
         intenzitet_sada=zaokruzi(intenzitet_sada), intenzitet_sada_je_procjena=je_procjena,
         prosjek_eu=eu,
@@ -235,5 +235,5 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     return MojDanOdgovor(
         drzava=DrzavaOdgovor.model_validate(d, from_attributes=True), vremenska_zona=str(tz),
         grad=GradOdgovor.model_validate(izabrani, from_attributes=True), struja=struja, vazduh=vazduh,
-        kategorije=kategorije_odgovor(savjeti), granica_kasnjenja_h=KASNI_POSLE_SATI, azurirano=azurirano(sesija),
+        kategorije=kategorije_odgovor(savjeti), granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI, azurirano=azurirano(sesija),
     )

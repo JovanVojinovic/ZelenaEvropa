@@ -239,7 +239,8 @@ class VrijednostSadaOdgovor(BaseModel):
     vrijednost: float
     vrijeme: datetime = Field(description="Sat na koji se vrijednost odnosi (UTC)")
     vremenska_zona: str = Field(description="IANA zona države, za prikaz vremena po lokalnom vremenu")
-    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice: ENTSO-E za državu objavljuje sa zakašnjenjem")
+    stariji_podatak: bool = Field(description="Posljednji potpuni sat se završio prije više od 3 sata: izvor za državu "
+                                              "objavljuje sa zakašnjenjem")
     napomena: str | None = Field(None, description="Npr. „Velika Britanija, bez Sjeverne Irske.\" (izvor NESO)")
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(None, description="Prosjek EU iz istog sata kao vrijednost države "
                                                                      "(ili najbližeg raspoloživog), za poređenje")
@@ -264,8 +265,8 @@ class SadaMapaOdgovor(BaseModel):
                                                          description="Struja: zašto država nema podatke")
     tacke: list[TackaVazduhaOdgovor] = Field(description="Vazduh: tačka na glavnom gradu svake države")
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_kasnjenja_h: int
-    napomena_kasnjenja: str
+    granica_starijeg_podatka_h: int = Field(description="Posle koliko sati (od kraja posljednjeg sata) je podatak stariji")
+    napomena_starijeg_podatka: str
     napomena: str
     azurirano: AzuriranoOdgovor
 
@@ -284,8 +285,10 @@ class IzvorStrujeOdgovor(BaseModel):
 class StrujaDrzaveOdgovor(BaseModel):
     ima_podatke: bool
     posljednji_sat: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
-    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
-    napomena_kasnjenja: str | None = Field(description="Tekst za prikaz kad država kasni")
+    stariji_podatak: bool = Field(description="Posljednji potpuni sat se završio prije više od 3 sata")
+    stariji_od_dana: bool = Field(False, description="Posljednji potpuni sat se završio prije više od 24 sata: "
+                                                     "panel umjesto „Uživo\" pokazuje „Stariji podatak\"")
+    napomena_starijeg_podatka: str | None = Field(description="Tekst za prikaz kad je podatak stariji")
     po_izvorima: list[IzvorStrujeOdgovor] = Field(description="Proizvodnja po izvorima u posljednjem satu")
     serija: list[MjeraStrujeOdgovor] = Field(description="Posljednjih 7 dana, po satu")
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU iz istog sata kao posljednji potpuni sat "
@@ -311,7 +314,7 @@ class SadaDrzavaOdgovor(BaseModel):
     struja: StrujaDrzaveOdgovor
     vazduh: VazduhDrzaveOdgovor
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_kasnjenja_h: int
+    granica_starijeg_podatka_h: int
     azurirano: AzuriranoOdgovor
 
 
@@ -354,8 +357,9 @@ class StrujaMogDanaOdgovor(BaseModel):
     ima_prognozu_za_sjutra: bool = Field(description="Procjena postoji i za sjutrašnji dan")
     napomena_sjutra: str | None = Field(description="Tekst kad sjutrašnja prognoza još nije stigla")
     sada: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
-    kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
-    napomena_kasnjenja: str | None
+    stariji_podatak: bool = Field(description="Posljednji potpuni sat se završio prije više od 3 sata (tada je "
+                                              "„sada\" procjena za tekući sat)")
+    napomena_starijeg_podatka: str | None
     preuzeto: datetime | None = Field(None, description="Kad je proizvodnja ove države posljednji put preuzeta (UTC)")
     intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: procjena za tekući sat (ista metoda kao za "
                                                       "najzeleniji sat); ako procjene nema, posljednji izmjereni sat")
@@ -413,7 +417,7 @@ class MojDanOdgovor(BaseModel):
     struja: StrujaMogDanaOdgovor
     vazduh: VazduhMogDanaOdgovor
     kategorije: list[KategorijaVazduhaOdgovor]
-    granica_kasnjenja_h: int
+    granica_starijeg_podatka_h: int
     azurirano: AzuriranoOdgovor
 
 

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Radio, X } from 'lucide-react'
+import { Clock, Radio, X } from 'lucide-react'
 import { preuzmi } from '../api'
 import { formatirajBroj, intervalSata, kadaJe, nazivDana } from '../formati'
 import { BOJE_AQI, POKAZATELJI_SADA } from '../tekstovi'
 import GrafikSata from './GrafikSata'
 import Izvori from './Izvori'
-import { Kasnjenje, PoredjenjeSaEu, VelikaBrojka } from './Uzivo'
+import { PoredjenjeSaEu, StarijiPodatak, VelikaBrojka } from './Uzivo'
 
 const JEDINICE = { oie: '%', intenzitet: 'g CO₂/kWh', vazduh: 'EAQI' }
 const NAZIVI = {
@@ -78,7 +78,7 @@ function Struja({ podaci, pokazatelj }) {
           {NAZIVI[pokazatelj]} · {nazivDana(sat.vrijeme, zona)} {intervalSata(sat.vrijeme, zona)} (lokalno vrijeme)
         </div>
         <VelikaBrojka key={`${pokazatelj}-${sat.vrijeme}`} vrijednost={sat[kljuc]} jedinica={jedinica} />
-        {struja.kasni && <Kasnjenje vrijeme={sat.vrijeme} zona={zona} napomena={struja.napomena_kasnjenja} />}
+        {struja.stariji_podatak && <StarijiPodatak vrijeme={sat.vrijeme} zona={zona} napomena={struja.napomena_starijeg_podatka} />}
         <div className="podkartice">
           <div className="podkartica">
             <small>vs. prosjek EU{eu ? ` (${formatirajBroj(eu[kljuc], jedinica)})` : ''}</small>
@@ -244,9 +244,16 @@ export default function PanelSada({ iso3, pokazatelj, naIzbor, naZatvori }) {
         <div className="panel-zaglavlje">
           <div className="naziv-red">
             <h2 className="naziv-drzave">{podaci.naziv}</h2>
-            <span className="oznaka oznaka-akcenat">
-              <Radio size={13} strokeWidth={2.25} aria-hidden="true" /> Uživo
-            </span>
+            {/* Struja starija od 24 h (npr. Crna Gora): ne piše „Uživo", nego „Stariji podatak" (vrijeme je u napomeni) */}
+            {pokazatelj !== 'vazduh' && podaci.struja.stariji_od_dana ? (
+              <span className="oznaka" title="Posljednji potpuni podaci o struji stariji su od 24 sata">
+                <Clock size={13} strokeWidth={2.25} aria-hidden="true" /> Stariji podatak
+              </span>
+            ) : (
+              <span className="oznaka oznaka-akcenat">
+                <Radio size={13} strokeWidth={2.25} aria-hidden="true" /> Uživo
+              </span>
+            )}
           </div>
           <button type="button" className="dugme-ikona" onClick={naZatvori} aria-label="Zatvori panel">
             <X size={18} strokeWidth={2} />

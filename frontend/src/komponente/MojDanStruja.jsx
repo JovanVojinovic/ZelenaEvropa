@@ -91,8 +91,8 @@ export function PanelStruja({ podaci }) {
   const sadaVrijednost = intenzitetSada(struja)
   // Tekući sat (po vremenu servera): prvi sat procjene koji još nije prošao
   const tekuci = struja.prognoza.find((s) => !s.proslo)
-  const satPrikaza = struja.kasni && tekuci ? tekuci.vrijeme : sat.vrijeme
-  const kadaPrikaz = struja.kasni ? `sada, ${satNaziv(satPrikaza, zona)}` : satNaziv(satPrikaza, zona)
+  const satPrikaza = struja.stariji_podatak && tekuci ? tekuci.vrijeme : sat.vrijeme
+  const kadaPrikaz = struja.stariji_podatak ? `sada, ${satNaziv(satPrikaza, zona)}` : satNaziv(satPrikaza, zona)
   const razlikaEu = eu ? ((sadaVrijednost - eu.intenzitet) / Math.abs(eu.intenzitet)) * 100 : null
   const satiDana = struja.prognoza.filter((s) => danZa(s.vrijeme, zona) === dan)
   const zaGrafik = satiDana.map((s) => ({
@@ -112,7 +112,7 @@ export function PanelStruja({ podaci }) {
       <div className="md-kolona">
         <div className="md-mjesto">
           <span className="sporedno">{podaci.drzava.naziv} · {kadaPrikaz}</span>
-          {struja.kasni && <span className="oznaka-procjena">procjena</span>}
+          {struja.stariji_podatak && <span className="oznaka-procjena">procjena</span>}
         </div>
 
         {/* Velika vrijednost i čip prema prosjeku EU (manje CO₂ je bolje) */}
@@ -146,7 +146,7 @@ export function PanelStruja({ podaci }) {
           <div className="podkartica">
             <small>Posljednji izmjereni sat</small>
             <b>{nazivDana(sat.vrijeme, zona)} {intervalSati(sat.vrijeme, new Date(new Date(sat.vrijeme).getTime() + 3600 * 1000).toISOString(), zona)}</b>
-            {struja.kasni && <small>ENTSO-E kasni</small>}
+            {struja.stariji_podatak && <small>stariji podatak</small>}
           </div>
         </div>
 
@@ -154,8 +154,8 @@ export function PanelStruja({ podaci }) {
         <KakoRacunamo>
           <p>
             <b>Zašto procjena?</b>{' '}
-            {struja.kasni
-              ? <>Posljednji potpuni podaci su od {kadaJe(sat.vrijeme, zona)}. {struja.napomena_kasnjenja} Sate koji fale procjenjujemo. </>
+            {struja.stariji_podatak
+              ? <>Posljednji potpuni podaci su od {kadaJe(sat.vrijeme, zona)}. {struja.napomena_starijeg_podatka} Sate koji fale procjenjujemo. </>
               : <>Sati koji još nisu izmjereni su procjena. </>}
             {struja.pretpostavka}
           </p>

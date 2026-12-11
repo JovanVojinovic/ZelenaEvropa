@@ -18,7 +18,7 @@ from app.api.sheme import (
     StrujaDrzaveOdgovor, TackaVazduhaOdgovor, VazduhDrzaveOdgovor, VazduhSataOdgovor, VrijednostSadaOdgovor,
 )
 from app.citanje_zivih import (
-    KASNI_POSLE_SATI, NAPOMENA_KASNJENJA, SatVazduha, kasni, mjere_svih, nazivi_izvora, sati_proizvodnje,
+    NAPOMENA_STARIJEG_PODATKA, STARIJI_PODATAK_POSLE_SATI, SatVazduha, mjere_svih, stariji_od_dana, stariji_podatak, nazivi_izvora, sati_proizvodnje,
     u_kategorije, ucitaj_faktore, ucitaj_kategorije, vazduh_grada, vazduh_u_satu,
 )
 from app.db import daj_sesiju
@@ -150,7 +150,7 @@ def prosjek_eu_odgovor(po_satu: dict, sat: datetime | None = None) -> ProsjekEuS
 
 def mjere_za_poredjenje(sesija: Session, faktori, sat: datetime | None):
     """Mjere svih država za prosjek EU: posljednjih 48 sati, a ako je sat države stariji, do tog sata
-    (najviše 7 dana), da prosjek EU postoji i za sat države koja kasni (npr. Crna Gora)."""
+    (najviše 7 dana), da prosjek EU postoji i za sat države sa starijim podatkom (npr. Crna Gora)."""
     sati = 48
     if sat is not None:
         sati = min(7 * 24, max(sati, math.ceil((sada_utc() - utc(sat)) / timedelta(hours=1)) + 2))
@@ -164,7 +164,8 @@ def mjere_za_poredjenje(sesija: Session, faktori, sat: datetime | None):
     description="`pokazatelj=oie` ili `intenzitet`: posljednji potpuni izmjereni sat po državi (ENTSO-E) i prosjek "
                 "članica EU ponderisan proizvodnjom. `pokazatelj=vazduh`: evropski indeks kvaliteta vazduha u glavnom "
                 "gradu svake države za tekući sat (procjena modela CAMS). Vrijednost starija od "
-                f"{KASNI_POSLE_SATI} sati ima `kasni=true` (ENTSO-E za tu državu objavljuje sa zakašnjenjem). Vremena "
+                f"{STARIJI_PODATAK_POSLE_SATI} sata (od kraja sata) ima `stariji_podatak=true` (izvor za tu državu objavljuje sa "
+                "zakašnjenjem). Vremena "
                 "su u UTC; `vremenska_zona` služi za prikaz po lokalnom vremenu. Čita samo iz baze; ako je posljednje "
                 "preuzimanje starije od 1 sata, osvježavanje se pokreće u pozadini.",
 )
@@ -200,7 +201,7 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
             sat = max(serija)
             m = serija[sat]
             vrijednosti.append(VrijednostSadaOdgovor(
-                iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], kasni=kasni(sat),
+                iso3=iso3, naziv=naziv, vrijeme=sat, vremenska_zona=zone[iso3], stariji_podatak=stariji_podatak(sat),
                 napomena=neso.NAPOMENA if po_iso3[iso3].izvor_struje == NESO else None,
                 prosjek_eu=prosjek_eu_odgovor(po_satu, sat),
                 vrijednost=round(m.udio_oie if pokazatelj == PokazateljSada.oie else m.intenzitet, 1)))
@@ -209,7 +210,7 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
     return SadaMapaOdgovor(
         pokazatelj=POKAZATELJI_SADA[pokazatelj], vrijednosti=vrijednosti, prosjek_eu=prosjek,
         bez_podatka=sorted(bez_podatka), razlozi_bez_podatka=sorted(razlozi, key=lambda r: r.naziv), tacke=tacke, kategorije=kategorije_odgovor(savjeti),
-        granica_kasnjenja_h=KASNI_POSLE_SATI, napomena_kasnjenja=NAPOMENA_KASNJENJA,
+        granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI, napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA,
         napomena=NAPOMENA_VAZDUHA if pokazatelj == PokazateljSada.vazduh else NAPOMENA_STRUJE,
         azurirano=azurirano(sesija),
     )
@@ -252,8 +253,10 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
     struja = StrujaDrzaveOdgovor(
         ima_podatke=bool(serija),
         posljednji_sat=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
-        kasni=kasni(posljednji) and bool(serija),
-        napomena_kasnjenja=NAPOMENA_KASNJENJA if serija and kasni(posljednji) else None, po_izvorima=po_izvorima,
+        stariji_podatak=stariji_podatak(posljednji) and bool(serija),
+        stariji_od_dana=stariji_od_dana(posljednji),
+        napomena_starijeg_podatka=NAPOMENA_STARIJEG_PODATKA if serija and stariji_podatak(posljednji) else None,
+        po_izvorima=po_izvorima,
         serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
         prosjek_eu=prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, posljednji)), posljednji)
         if posljednji else None,
@@ -275,7 +278,7 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
     return SadaDrzavaOdgovor(
         iso3=drzava.iso3, naziv=drzava.naziv, vremenska_zona=drzava.vremenska_zona or "Europe/Podgorica",
         struja=struja, vazduh=vazduh, kategorije=kategorije_odgovor(savjeti),
-        granica_kasnjenja_h=KASNI_POSLE_SATI, azurirano=azurirano(sesija),
+        granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI, azurirano=azurirano(sesija),
     )
 
 

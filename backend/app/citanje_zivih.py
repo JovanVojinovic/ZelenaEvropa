@@ -11,11 +11,15 @@ from app.servisi.struja import Faktor, Mjera, serija_mjera
 from app.servisi.vazduh import Kategorija
 from app.vrijeme import sada_utc, utc
 
-# Ako je posljednji potpuni izmjereni sat stariji od ovoga, država „kasni": ENTSO-E za nju objavljuje
-# podatke sa zakašnjenjem (npr. Albanija i Sj. Makedonija jednom dnevno, Crna Gora hidro i lignit ~15 h).
-# Prikazuje se kao informacija („Posljednji potpuni podaci: juče u 23:00"), ne kao greška.
-KASNI_POSLE_SATI = 6
-NAPOMENA_KASNJENJA = "ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem."
+# „Stariji podatak": posljednji potpuni izmjereni sat se završio prije više od 3 sata (npr. ENTSO-E za Albaniju i
+# Sj. Makedoniju objavljuje jednom dnevno, za Crnu Goru hidro i lignit ~15 h kasnije). Prikazuje se kao informacija
+# („Posljednji potpuni podaci: juče u 23:00"), ne kao greška. Riječ „kasni" se ne koristi, jer u „Put do 2030" znači
+# da država kasni za ciljem. Uobičajeno: ENTSO-E objavi sat ~1 h posle njegovog kraja, a osvježavamo jednom na sat
+# (hh:20), pa je posljednji sat najviše ~2,5 h star; 3 h znači da izvor stvarno kasni.
+STARIJI_PODATAK_POSLE_SATI = 3
+# Podatak stariji od jednog dana: u panelu umjesto „Uživo" stoji „Stariji podatak"
+STARIJI_OD_DANA_SATI = 24
+NAPOMENA_STARIJEG_PODATKA = "ENTSO-E za ovu državu objavljuje podatke sa zakašnjenjem."
 
 
 def ucitaj_faktore(sesija: Session) -> dict[str, Faktor]:
@@ -88,5 +92,15 @@ def vazduh_u_satu(sesija: Session, sat: datetime) -> dict[tuple[str, str], SatVa
     )}
 
 
-def kasni(vrijeme: datetime | None) -> bool:
-    return vrijeme is None or sada_utc() - utc(vrijeme) > timedelta(hours=KASNI_POSLE_SATI)
+def starost_sati(vrijeme: datetime) -> float:
+    """Koliko je sati prošlo od KRAJA sata `vrijeme` (vrijeme je početak sata, UTC)."""
+    return (sada_utc() - (utc(vrijeme) + timedelta(hours=1))) / timedelta(hours=1)
+
+
+def stariji_podatak(vrijeme: datetime | None) -> bool:
+    """Posljednji potpuni sat se završio prije više od 3 sata (ili podatka nema)."""
+    return vrijeme is None or starost_sati(vrijeme) > STARIJI_PODATAK_POSLE_SATI
+
+
+def stariji_od_dana(vrijeme: datetime | None) -> bool:
+    return vrijeme is not None and starost_sati(vrijeme) > STARIJI_OD_DANA_SATI

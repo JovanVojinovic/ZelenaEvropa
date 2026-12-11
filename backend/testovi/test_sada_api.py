@@ -96,3 +96,29 @@ def test_panel_pokazuje_kad_je_preuzeta_bas_ta_drzava(klijent):
     assert klijent.get("/api/sada/drzava/FRA").json()["struja"]["preuzeto"] == PREUZETO_FRA.isoformat().replace("+00:00", "Z")
     # za državu bez zapisa (stari podaci): nema vremena, frontend tada pokazuje opšte vrijeme ažuriranja
     assert klijent.get("/api/sada/drzava/AUT").json()["struja"]["preuzeto"] is None
+
+
+def test_stariji_podatak_tek_kad_je_sat_zavrsen_prije_vise_od_3_sata(klijent):
+    v = {x["iso3"]: x for x in klijent.get("/api/sada/mapa?pokazatelj=oie").json()["vrijednosti"]}
+    # sat koji je počeo prije 3 h završio se prije 2 h: uobičajeno kašnjenje izvora, bez oznake
+    assert not v["AUT"]["stariji_podatak"] and not v["DEU"]["stariji_podatak"]
+    # završen prije 4 h (Francuska) i prije 25 h (Crna Gora): stariji podatak
+    assert v["FRA"]["stariji_podatak"] and v["MNE"]["stariji_podatak"]
+
+
+def test_panel_za_podatak_stariji_od_dana(klijent):
+    mne = klijent.get("/api/sada/drzava/MNE").json()["struja"]
+    assert mne["stariji_podatak"] and mne["stariji_od_dana"] and mne["napomena_starijeg_podatka"]
+    fra = klijent.get("/api/sada/drzava/FRA").json()["struja"]
+    assert fra["stariji_podatak"] and not fra["stariji_od_dana"]
+    aut = klijent.get("/api/sada/drzava/AUT").json()["struja"]
+    assert not aut["stariji_podatak"] and not aut["stariji_od_dana"] and aut["napomena_starijeg_podatka"] is None
+
+
+def test_moj_dan_stariji_podatak_i_prosjek_eu(klijent):
+    odgovor = klijent.get("/api/moj-dan?drzava=AUT")
+    assert odgovor.status_code == 200
+    s = odgovor.json()["struja"]
+    assert not s["stariji_podatak"]
+    # „sada" je izmjereni sat (prije 3 h), pa je i prosjek EU iz tog sata
+    assert s["sada"]["vrijeme"] == iso(3) and s["prosjek_eu"]["vrijeme"] == iso(3) and s["prosjek_eu"]["isti_sat"]

@@ -69,9 +69,9 @@ test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa �
   assert.equal(lokalno.procitajKarticuMojDan(), null)
 })
 
-test('„Struja sada": kad država kasni, uzima se procjena za tekući sat; tekst kao čip', () => {
+test('„Struja sada": kad je podatak stariji, uzima se procjena za tekući sat; tekst kao čip', () => {
   const struja = {
-    ima_podatke: true, kasni: true, intenzitet_sada: 454.5, sada: { intenzitet: 400 },
+    ima_podatke: true, stariji_podatak: true, intenzitet_sada: 454.5, sada: { intenzitet: 400 },
     prosjek_eu: { intenzitet: 257.6 }, prognoza: [],
   }
   const s = sazetakStruje(struja)

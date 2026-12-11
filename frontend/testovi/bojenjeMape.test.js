@@ -83,3 +83,16 @@ test('režim „Sada": država se poredi sa prosjekom EU iz svog sata, ne sa naj
   // Srbija: za njen sat prosjeka nema, tooltip kaže iz kog je sata uzet
   assert.match(drzave.SRB.tooltip, /poređeno sa prosjekom iz .*12:00–13:00/)
 })
+
+test('režim „Sada": stariji podatak se tako i zove, bez riječi „kasni"', () => {
+  const sada = {
+    pokazatelj: { kod: 'oie', naziv: 'OIE', jedinica: '%', vece_je_bolje: true },
+    prosjek_eu: null,
+    vrijednosti: [{ iso3: 'MNE', naziv: 'Crna Gora', vrijednost: 40, vrijeme: '2026-12-09T22:00:00Z',
+      vremenska_zona: 'Europe/Podgorica', stariji_podatak: true, prosjek_eu: null }],
+    razlozi_bez_podatka: [],
+  }
+  const { drzave } = bojenjeSada(sada, { MNE: 'Crna Gora' })
+  assert.match(drzave.MNE.tooltip, /stariji podatak, posljednji potpuni sat: 9\. 12\. u 23:00/)
+  assert.doesNotMatch(drzave.MNE.tooltip, /kasni/)
+})
