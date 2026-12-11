@@ -17,7 +17,7 @@
 | „Šta ti možeš da uradiš" | izmijenjeno | ispunjava ga „Moj dan" („Kad uključiti" i utičnica: konkretna radnja danas), bez posebne stranice |
 | Korisnički nalozi | izmijenjeno | bez naloga: država i grad se čuvaju u pregledaču (`localStorage`); nema ličnih podataka ni lozinki; mana: podešavanja se ne prenose između uređaja |
 | Automatsko ažuriranje podataka | djelimično | živi podaci (struja, vazduh): jednom na sat (APScheduler u backendu; na Renderu stalno od prelaska na Starter), struja ponovo u hh:50 ako hh:20 nije uspio, pri pokretanju, provjera zastarjelosti i `POST /api/osvjezi` (radi i na Renderu); prvih 7 dana na Neon skriptom; vijesti na 3 h i pri pokretanju (isti princip); godišnji podaci ručno skriptom |
-| „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; od 11. 12. rečenica sa osnovom statusa (tempo, potreban tempo, procjena) i kolona u tabeli; reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
+| „Put do 2030" | urađeno | kartica u panelu + režim bojenja mape po statusu; od 11. 12. rečenica sa osnovom statusa (tempo, potreban tempo, procjena) i kolona u tabeli; procjena = posljednja vrijednost + tempo × godine do 2030 (status objašnjiv iz kolone); reciklaža (EU cilj 60 %) je moguće proširenje, sada se ne radi |
 | „Vremenska mašina" | urađeno | za sve godišnje pokazatelje osim zbirnih; grafik sa uzornom državom pomjerenom u vremenu |
 | Dizajn (`docs/dizajn.md`), tamna tema, animacije | urađeno | primijenjeno na traku, mapu (oba režima), panel, grafik i poređenje, „Moj dan", „Vijesti" i zagonetku |
 | Izmjene dizajna (D1–D6, `docs/dizajn/izmjene-dizajna.md`) | urađeno | D1 boje i font, D2 ponašanje mape, D3 panel sa karticama, D4 Moj dan (Struja, „Kako računamo?"), D5 početna stranica, D6 završna provjera (obje teme, 1536 i 375 px, sve stranice, konzola); blijeđenje mape 0,9 je prihvaćen izuzetak |
@@ -1482,4 +1482,21 @@
   - Zašto je UK izgledao „sat iza" iako su podaci bili tačni (UTC u bazi, prikaz po zoni države).
   - Zašto je UK često sat ispred drugih država po posljednjem satu (NESO objavljuje brže od ENTSO-E) i šta tada piše za prosjek EU.
   - Zašto se ćirilica preskače samo u jednom izvoru (makedonske verzije istih vijesti), a ne svuda.
+
+## Druga provjera na hostingu: Put do 2030, Vremeplov, panel, zagonetka na telefonu, Moj dan – urađeno (2026-12-11)
+- Šta radi:
+  - **Put do 2030 – nova procjena:** vrijednost 2030. = posljednja vrijednost + stvarni tempo × broj godina od posljednje godine do 2030. Ranije je procjena bila vrijednost linije trenda u 2030., pa se status nije slagao sa kolonom „Tempo udjela" (Slovačka: „raste 0,7 %, treba 1,7 %" bila je „blizu cilja", jer je posljednja vrijednost 2025. bila ispod linije). Pragovi su isti: „na putu" kad procjena dostiže cilj, „blizu cilja" kad je najviše 3 % ispod. Tempo između −0,05 i 0,05 piše se „ne raste" i ne računa se kao nazadovanje. Rečenica u panelu je kraća: „Od 2016. raste oko 0,7 % godišnje, a do cilja treba 1,7 % godišnje. Tim tempom bi 2030. bio oko 19,7 % – kasni." Na grafiku isprekidana linija ide od posljednje vrijednosti do 2030. („Procjena (dosadašnji tempo)"). U legendi nema duplih zagrada.
+  - **Promjene statusa** (lokalna baza, ista kao Neon): **Slovačka** blizu cilja → **kasni**; **Hrvatska** nazaduje → **kasni** (tempo −0,02 je sada „ne raste"). Ostale države su zadržale status (Belgija ostaje „blizu cilja": 0,8/1,4, procjena 18,8 %).
+  - Vremeplov: razmak između rečenica („…na 3,82 t. Za 10 godina…").
+  - Panel države uz Obnovljive izvore: „Put do 2030" se prikazuje samo jednom (ispod brojke); ćelija u „Ostali pokazatelji" se tada ne ponavlja.
+  - Zagonetka na telefonu: kad se dođe sa izabranom državom (npr. `?drzava=ITA&zagonetka=vjezba`), mapa se pri otvaranju pomjeri (bez zuma) da država bude u vidljivom dijelu iznad donjeg lista. Čip u listu je kratak („9 od 41"; riječ „Odgovara" ostaje za čitač ekrana) i ne lomi se.
+  - Moj dan, struja: udio OIE (iz posljednjeg izmjerenog sata) se poredi sa prosjekom EU iz istog sata (novo polje `prosjek_eu_izmjereni`); ako za taj sat nema prosjeka, uz „EU" piše sat. Npr. Crna Gora juče 23 h: 59,1 % naspram EU 42,8 % iz istog sata (ranije 48,6 % iz tekućeg sata).
+- Glavni fajlovi: `backend/app/servisi/put_do_2030.py`, `backend/app/api/put_i_masina.py`, `backend/app/api/moj_dan.py`, `backend/app/api/sheme.py`, `frontend/src/komponente/LegendaPuta.jsx`, `PutDo2030.jsx`, `VremenskaMasina.jsx`, `PanelDrzave.jsx`, `Mapa.jsx`, `DijeloviZagonetke.jsx`, `ZagonetkaNaMapi.jsx`, `MojDanStruja.jsx`.
+- Endpointi: `GET /api/moj-dan` ima novo polje `struja.prosjek_eu_izmjereni`; ostali bez izmjena u obliku.
+- Odluke i zašto: procjena od posljednje vrijednosti je jednostavna za objasniti (dva broja u tabeli daju status) i ne zavisi od toga koliko je posljednja godina iznad ili ispod linije. Tempo ostaje nagib regresije za do 10 godina, da jedna neobična godina ne odredi tempo. Poređenje sa EU uvijek iz istog sata, jer se udio OIE mijenja tokom dana (noću nema sunca).
+- Ograničenja i poznati problemi: procjena sada jače zavisi od posljednje godine (ako je ona neobično loša ili dobra, procjena je niža ili viša); pretpostavka „tempo se nastavlja" ostaje.
+- Za odbranu (2–3 stvari):
+  - Kako se računa procjena za 2030. i zašto je status sada uvijek objašnjiv iz kolone „Tempo udjela" (primjer Slovačke).
+  - Zašto tempo oko nule nije „nazaduje" (Hrvatska).
+  - Zašto se udio OIE države poredi sa EU iz istog sata, a ne sa najnovijim prosjekom.
 
