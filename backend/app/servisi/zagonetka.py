@@ -20,6 +20,7 @@ import random
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
+from app.padezi import instrumental
 from app.servisi.poredjenje import ocjena_prema_eu
 from app.servisi.vremenska_masina import NADJENA, NAJBOLJA, VremenskaMasina
 
@@ -761,7 +762,7 @@ def trag_susjed(c: Cinjenice, t: str, maska_prije: int) -> Trag:
             najbolji = (broj, s, maska)
     _, s, maska = najbolji
     return Trag(kljuc=f"susjed:{s}", vrsta=SUSJED, referenca=None, maska=maska, link={"rezim": "godisnje"},
-                tekst=f"Graniči se sa državom {_naziv(c, s)}.", detalj=f"Susjedi sa mape: {imena}.",
+                tekst=f"Graniči se sa {instrumental(s, _naziv(c, s))}.", detalj=f"Susjedi sa mape: {imena}.",
                 kratko=f"Susjedna država: {_kratak_naziv(c, s)}")
 
 
