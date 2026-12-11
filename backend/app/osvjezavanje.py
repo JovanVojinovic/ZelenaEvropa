@@ -24,15 +24,17 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
+from app import config
 from app.db import SesijaLokalna
 from app.modeli import (
-    Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPreuzimanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest,
+    Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPreuzimanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, VazduhStanica, Vijest,
     VijestDrzava,
     VijestKljucnaRijec, VijestPreskok, VijestTema,
 )
-from app.preuzimanje import energinet, entsoe, neso, openmeteo, prevodi, rss, slike
+from app.preuzimanje import energinet, entsoe, neso, openmeteo, prevodi, rss, slike, waqi
 from app.servisi import vijesti as sv
 from app.servisi.struja import PREFIKS_MIKSA, POTROSNJA, VRSTE_PROGNOZE, u_satne_prosjeke
+from app.servisi.vazduh import us_aqi_u_pm25
 from app.vrijeme import pocetak_sata, sada_utc, utc
 
 log = logging.getLogger(__name__)
@@ -53,6 +55,7 @@ ZASTARJELO_POSLE = timedelta(hours=1)
 # Vijesti se osvježavaju na 3 h, pa su zastarjele tek posle 3 h
 ZASTARJELO_PO_IZVORU = {VIJESTI: timedelta(hours=3)}
 NAJVISE_NITI_RSS = 5
+NAJVISE_NITI_WAQI = 5  # 5 stanica: svi upiti istovremeno (svaki sa rokom od 15 s)
 # og:image sa stranica članaka: najviše 4 stranice istovremeno (ne opterećujemo sajtove izvora), svaka sa
 # rokom od 5 s (app/preuzimanje/slike.py); posle 90 s se nove stranice više ne otvaraju (vijesti ostaju bez slike)
 NAJVISE_NITI_SLIKE = 4
@@ -64,6 +67,7 @@ PONOVI_SLIKE_NAJVISE = 20
 NE_POKUSAVAJ_PONOVO_PRIJE = timedelta(minutes=10)  # ako izvor ne radi, ne pokušavaj pri svakom zahtjevu
 
 _brave = {STRUJA: threading.Lock(), VAZDUH: threading.Lock(), VIJESTI: threading.Lock()}
+_brava_stanica = threading.Lock()  # stanice se preuzimaju i van osvježavanja vazduha (na 20 min)
 PRIVREMENA = "privremena greška"
 OTKAZAN = "otkazan"  # upit nije poslat jer je prekidač uključen
 
@@ -375,48 +379,148 @@ def osvjezi_struju() -> str:
 # ---------- Vazduh (Open-Meteo) ----------
 
 def osvjezi_vazduh() -> str:
-    """Preuzima vazduh po satu za sve gradove iz data/gradovi.csv (jedan ili dva grupna poziva)."""
+    """Vazduh: model za sve gradove iz data/gradovi.csv (Open-Meteo, jedan ili dva grupna poziva), pa mjerenja
+    stanica (WAQI) za gradove sa ručno uparenom stanicom. Greška jednog izvora ne zaustavlja drugi; „uspjeh"
+    osvježavanja se bilježi po modelu (on pokriva sve gradove)."""
     if not _brave[VAZDUH].acquire(blocking=False):
         return "vazduh: osvježavanje već radi"
     try:
         sada = sada_utc()
         _zabiljezi(VAZDUH, pocetak=sada)
-        with SesijaLokalna() as s:
-            gradovi = s.execute(select(Grad.iso3, Grad.naziv, Grad.lat, Grad.lon).order_by(Grad.iso3, Grad.naziv)).all()
-            posljednji = s.scalar(select(func.max(VazduhPoSatu.vrijeme)).where(VazduhPoSatu.vrijeme <= sada))
-
-        # Prošli dani: koliko fali od posljednjeg sačuvanog sata (najmanje 1, najviše 7)
-        if posljednji is None:
-            prosli_dani = DOPUNA_DANA
-        else:
-            prosli_dani = min(DOPUNA_DANA, max(1, math.ceil((sada - utc(posljednji)) / timedelta(days=1))))
-        rezultati = openmeteo.preuzmi_vazduh([(g.lat, g.lon) for g in gradovi], prosli_dani=prosli_dani)
-
-        with SesijaLokalna() as s:
-            for g, sati in zip(gradovi, rezultati):
-                if not sati:
-                    continue
-                _zameni_redove(
-                    s, VazduhPoSatu,
-                    (VazduhPoSatu.iso3 == g.iso3, VazduhPoSatu.grad == g.naziv,
-                     VazduhPoSatu.vrijeme >= sati[0].vrijeme, VazduhPoSatu.vrijeme <= sati[-1].vrijeme),
-                    [dict(iso3=g.iso3, grad=g.naziv, vrijeme=h.vrijeme, european_aqi=h.european_aqi,
-                          pm2_5=h.pm2_5, pm10=h.pm10, glavni_zagadjivac=h.glavni_zagadjivac) for h in sati],
-                )
-            _obrisi_stare(s, VazduhPoSatu)
-            s.commit()
-
-        izvjestaj = (f"vazduh: {len(gradovi)} gradova, {prosli_dani} prošlih dana + prognoza; "
+        try:
+            izvjestaj_modela, uspjeh = _osvjezi_model_vazduha(sada), True
+        except Exception as e:
+            log.exception("Osvježavanje vazduha (model) nije uspjelo")
+            izvjestaj_modela, uspjeh = f"greška ({e})", False
+        izvjestaj = (f"vazduh: {izvjestaj_modela}; stanice: {osvjezi_stanice(sada)}; "
                      f"trajanje {(sada_utc() - sada).total_seconds():.0f} s")
-        _zabiljezi(VAZDUH, uspjeh=sada, poruka=izvjestaj)
+        _zabiljezi(VAZDUH, uspjeh=sada if uspjeh else None, poruka=izvjestaj)
         log.info(izvjestaj)
         return izvjestaj
-    except Exception as e:
-        log.exception("Osvježavanje vazduha nije uspjelo")
-        _zabiljezi(VAZDUH, poruka=f"greška: {e}")
-        return f"vazduh: greška ({e})"
     finally:
         _brave[VAZDUH].release()
+
+
+def _osvjezi_model_vazduha(sada: datetime) -> str:
+    """Model (Open-Meteo) za sve gradove; greška se prosljeđuje (osvjezi_vazduh je bilježi)."""
+    with SesijaLokalna() as s:
+        gradovi = s.execute(select(Grad.iso3, Grad.naziv, Grad.lat, Grad.lon).order_by(Grad.iso3, Grad.naziv)).all()
+        posljednji = s.scalar(select(func.max(VazduhPoSatu.vrijeme)).where(VazduhPoSatu.vrijeme <= sada))
+
+    # Prošli dani: koliko fali od posljednjeg sačuvanog sata (najmanje 1, najviše 7)
+    if posljednji is None:
+        prosli_dani = DOPUNA_DANA
+    else:
+        prosli_dani = min(DOPUNA_DANA, max(1, math.ceil((sada - utc(posljednji)) / timedelta(days=1))))
+    rezultati = openmeteo.preuzmi_vazduh([(g.lat, g.lon) for g in gradovi], prosli_dani=prosli_dani)
+
+    with SesijaLokalna() as s:
+        for g, sati in zip(gradovi, rezultati):
+            if not sati:
+                continue
+            _zameni_redove(
+                s, VazduhPoSatu,
+                (VazduhPoSatu.iso3 == g.iso3, VazduhPoSatu.grad == g.naziv,
+                 VazduhPoSatu.vrijeme >= sati[0].vrijeme, VazduhPoSatu.vrijeme <= sati[-1].vrijeme),
+                [dict(iso3=g.iso3, grad=g.naziv, vrijeme=h.vrijeme, european_aqi=h.european_aqi,
+                      pm2_5=h.pm2_5, pm10=h.pm10, glavni_zagadjivac=h.glavni_zagadjivac) for h in sati],
+            )
+        _obrisi_stare(s, VazduhPoSatu)
+        s.commit()
+    return f"model {len(gradovi)} gradova, {prosli_dani} prošlih dana + prognoza"
+
+
+# Posljednje vrijeme mjerenja po stanici (WAQI uid) koje je već u bazi, i spisak uparenih stanica: drže se u
+# memoriji procesa, da preuzimanje na 20 minuta ne budi bazu kad WAQI vrati isto mjerenje kao prošli put.
+_posljednje_mjerenje: dict[str, datetime] = {}
+_stanice: list | None = None
+
+
+def _uparene_stanice() -> list:
+    """Gradovi sa uparenom stanicom (iso3, naziv, waqi_stanica): iz baze samo prvi put, posle iz memorije
+    (spisak se mijenja samo sa data/gradovi.csv, tj. pri novom pokretanju)."""
+    global _stanice
+    if _stanice is None:
+        with SesijaLokalna() as s:
+            gradovi = s.execute(select(Grad.iso3, Grad.naziv, Grad.waqi_stanica)
+                                .where(Grad.waqi_stanica.is_not(None))).all()
+        if gradovi:
+            _stanice = list(gradovi)
+        return list(gradovi)
+    return _stanice
+
+
+def osvjezi_samo_stanice() -> str:
+    """Samo stanice (raspored na 20 minuta, app/main.py); model i struja ostaju na jednom na sat."""
+    izvjestaj = f"stanice: {osvjezi_stanice(sada_utc())}"
+    log.info(izvjestaj)
+    return izvjestaj
+
+
+def osvjezi_stanice(sada: datetime, preuzmi=None) -> str:
+    """Posljednja mjerenja PM2.5 stanica (WAQI) za gradove sa ručno uparenom stanicom; dopisuje se u
+    vazduh_stanica. Isto mjerenje (stanica + vrijeme mjerenja) se ne upisuje dvaput, ni kad stigne u više
+    osvježavanja; dva osvježavanja stanica ne rade istovremeno (brava). Nikad ne baca grešku: bez tokena ili kad
+    WAQI ne radi samo se vrati izvještaj, a „Moj dan" prikazuje model. `preuzmi` je zamjena za testove."""
+    if not _brava_stanica.acquire(blocking=False):
+        return "osvježavanje stanica već radi"
+    try:
+        return _osvjezi_stanice(sada, preuzmi)
+    finally:
+        _brava_stanica.release()
+
+
+def _osvjezi_stanice(sada: datetime, preuzmi) -> str:
+    try:
+        preuzmi = preuzmi or waqi.preuzmi_stanicu
+        if preuzmi is waqi.preuzmi_stanicu and not config.WAQI_TOKEN:
+            return "preskočeno (nema WAQI_TOKEN)"
+        gradovi = _uparene_stanice()
+        if not gradovi:
+            return "nema uparenih stanica"
+
+        def jedna(uid):
+            try:
+                return preuzmi(uid, config.WAQI_TOKEN), None
+            except Exception as e:  # jedna stanica koja ne radi ne zaustavlja ostale
+                return None, str(e)[:150]
+
+        with ThreadPoolExecutor(max_workers=NAJVISE_NITI_WAQI) as izvrsilac:
+            rezultati = list(izvrsilac.map(jedna, [g.waqi_stanica for g in gradovi]))
+
+        greske, bez_pm25, nova = [], [], []
+        for g, (m, greska) in zip(gradovi, rezultati):
+            if greska:
+                greske.append(greska)
+            elif m is None:
+                bez_pm25.append(g.naziv)
+            elif _posljednje_mjerenje.get(m.stanica_id) != m.vrijeme:
+                nova.append((g, m))
+
+        # Baza se dira samo kad stigne mjerenje koje nismo već vidjeli (Neon se tako ne budi svakih 20 minuta)
+        novih = 0
+        if nova:
+            with SesijaLokalna() as s:
+                for g, m in nova:
+                    pm25 = us_aqi_u_pm25(m.us_aqi_pm2_5, config.EPA_TABELA_PM25)
+                    postoji = s.scalar(select(VazduhStanica.id).where(VazduhStanica.stanica_id == m.stanica_id,
+                                                                      VazduhStanica.vrijeme == m.vrijeme))
+                    if postoji is None and pm25 is not None:
+                        s.add(VazduhStanica(iso3=g.iso3, grad=g.naziv, stanica_id=m.stanica_id, vrijeme=m.vrijeme,
+                                            us_aqi_pm2_5=m.us_aqi_pm2_5, pm2_5=pm25, izvor="stanica", preuzeto=sada))
+                        novih += 1
+                s.commit()  # mjerenja stanica se ne brišu posle 10 dana (dnevni ritam, vidi modeli.py)
+            for _, m in nova:
+                _posljednje_mjerenje[m.stanica_id] = m.vrijeme
+        izvjestaj = f"{len(gradovi)} stanica, novih mjerenja {novih}" + ("" if nova else " (baza nije dirana)")
+        if bez_pm25:
+            izvjestaj += f", bez PM2.5: {', '.join(bez_pm25)}"
+        if greske:
+            izvjestaj += f", greške ({len(greske)}): {'; '.join(greske)}"
+        return izvjestaj
+    except Exception as e:
+        log.exception("Osvježavanje stanica nije uspjelo")
+        return f"greška ({str(e)[:200]})"
 
 
 # ---------- Vijesti (RSS) ----------

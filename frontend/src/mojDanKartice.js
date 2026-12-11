@@ -68,18 +68,54 @@ export function sazetakKadUkljuciti(struja, zona) {
   return { vrijednost: '–', tekst: 'za naredne sate još nema procjene', ton: null }
 }
 
-// „Vazduh · grad": indeks, EEA kategorija i najbolji vazduh do kraja dana (od tekućeg sata; raniji sati se ne gledaju)
-export function sazetakVazduha(vazduh, zona) {
-  const s = vazduh?.sada
-  if (!vazduh?.ima_podatke || !s || s.european_aqi === null) {
-    return { vrijednost: null, kategorija: null, naziv: null, tekst: 'nema podatka' }
+// Starost mjerenja stanice: „prije manje od 1 h", „prije 3 h"
+export function tekstStarosti(sati) {
+  if (sati === null || sati === undefined) return ''
+  return sati < 1 ? 'prije manje od 1 h' : `prije ${Math.round(sati)} h`
+}
+
+// Trenutno stanje vazduha koje se prikazuje: svježe mjerenje stanice (najviše 4 h staro, odlučuje backend), inače
+// model za tekući sat. null ako nema ni jednog ni drugog.
+export function trenutniVazduh(vazduh) {
+  const st = vazduh?.stanica
+  if (st) {
+    return { izvor: 'stanica', aqi: st.european_aqi, kategorija: st.kategorija, naziv: st.naziv_kategorije, pm2_5: st.pm2_5 }
   }
+  const s = vazduh?.sada
+  if (!vazduh?.ima_podatke || !s || s.european_aqi === null) return null
+  return { izvor: 'model', aqi: s.european_aqi, kategorija: s.kategorija, naziv: s.naziv_kategorije, pm2_5: s.pm2_5 }
+}
+
+// „Vazduh · grad": indeks, EEA kategorija i najbolji vazduh do kraja dana (od tekućeg sata; raniji sati se ne gledaju).
+// Kad je prikazano mjerenje stanice, tekst počinje sa „stanica · ", a najbolji vazduh je samo vremenski prozor iz
+// prognoze modela (bez indeksa modela, da ne protivrječi mjerenju).
+export function sazetakVazduha(vazduh, zona) {
+  const t = trenutniVazduh(vazduh)
+  if (!t) return { vrijednost: null, kategorija: null, naziv: null, tekst: 'nema podatka' }
   const n = vazduh.najbolji_danas
+  const sadaIso = vazduh.sada?.vrijeme ?? null
+  const najbolji = !n ? 'za ostatak dana nema prognoze'
+    : TEKST_OBUHVATA[obuhvatNajboljeg(n, sadaIso, zona)] ?? `najbolji vazduh do kraja dana ${intervalSati(n.od, n.do, zona)}`
   return {
-    vrijednost: Math.round(s.european_aqi),
-    kategorija: s.kategorija,
-    naziv: s.naziv_kategorije,
-    tekst: !n ? 'za ostatak dana nema prognoze'
-      : TEKST_OBUHVATA[obuhvatNajboljeg(n, s.vrijeme, zona)] ?? `najbolji vazduh do kraja dana ${intervalSati(n.od, n.do, zona)}`,
+    vrijednost: Math.round(t.aqi),
+    kategorija: t.kategorija,
+    naziv: t.naziv,
+    tekst: t.izvor === 'stanica' ? `stanica · ${najbolji}` : najbolji,
+  }
+}
+
+// Uobičajeni dnevni ritam sa stanice (medijana PM2.5 po satu, tekuća sezona): tekst za karticu Vazduh.
+// Sati su lokalni (0–24), npr. „13–16 h"; najbolji prozor može biti i noću. null ako ritma nema.
+const dvaMjesta = (h) => String(h).padStart(2, '0')
+export function tekstRitma(ritam) {
+  if (!ritam) return null
+  const kada = ritam.sezona === 'zima' ? 'zimi' : 'ljeti'
+  if (ritam.mala_razlika || ritam.najbolji_od === null) {
+    return { naslov: `Uobičajeno ${kada}`, tekst: 'nema velike razlike između sati.' }
+  }
+  return {
+    naslov: `Uobičajeno ${kada}`,
+    tekst: `najbolji vazduh ${dvaMjesta(ritam.najbolji_od)}–${dvaMjesta(ritam.najbolji_do)} h, ` +
+      `najgori ${dvaMjesta(ritam.najgori_od)}–${dvaMjesta(ritam.najgori_do)} h.`,
   }
 }

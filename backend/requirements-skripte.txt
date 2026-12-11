@@ -1,0 +1,3 @@
+# Biblioteke samo za skripte koje tim pokreće sa svog računara (ne instaliraju se na Renderu)
+-r requirements.txt
+pyarrow>=15

@@ -9,6 +9,7 @@
 | Panel države i poređenje država | djelimično | vrh sa brojkom, čipom prema EU i rangom; kartice Pregled / Trend / Vremeplov / Vijesti (D3): ostali pokazatelji 2×2, trend i poređenje do 2 države, „Put do 2030", „Vremenska mašina", posljednje 3 vijesti; dugme za kviz uklonjeno (korak 7) |
 | Režim „Sada" (podaci uživo) | urađeno | prekidač Godišnje/Sada na mapi; OIE u struji, intenzitet struje i vazduh (kružić na glavnom gradu); panel sa vrijednostima, proizvodnjom po izvorima i grafikom za 7 dana; tabela; Velika Britanija preko NESO-a, Danska preko Energinet-a; za Maltu, Ukrajinu, Island i Tursku piše zašto nema podataka; od 11. 12. 2026 poređenje sa prosjekom EU iz istog sata, vrijeme preuzimanja po državi, oznaka „stariji podatak" (više od 3 h) sa stvarnim izvorom; sva vremena na mapi „Sada" po srednjoevropskom vremenu |
 | „Moj dan" (Struja, Vazduh, vijesti) | urađeno | izbor države i grada (pamti se u pregledaču); od G1 tri kartice-sažeci (Struja sada, Kad uključiti, Vazduh) i izabrana kartica preko cijele širine, pamti se u linku i pregledaču; izvori i metode iza „Kako računamo?"; red „[Država]: N novih vijesti u posljednjih 7 dana →" |
+| Vazduh: mjerenja stanica (Crna Gora) | urađeno | od 11. 12. 2026: za Podgoricu, Nikšić, Pljevlja, Bijelo Polje i Bar „Moj dan" prikazuje mjerenje stanice Agencije (preko WAQI) kad nije starije od 4 h, inače model CAMS; ostali gradovi i mapa „Sada" i dalje model, uz napomenu o kotlinama; za tih 5 gradova i „uobičajeni dnevni ritam" (najbolji i najgori sati zimi / ljeti, iz satnih EEA mjerenja 2026) |
 | „Tvoja utičnica sada" | urađeno | 6 uređaja iz `data/uredjaji.csv`: CO₂ sada, u najzelenijem i najprljavijem satu i u prosjeku EU, ušteda ako se sačeka; procjena usklađena sa posljednjim izmjerenim satima |
 | Vijesti (RSS) | urađeno | 9 RSS izvora (4 crnogorska), preuzimanje na 3 h, duplikati (od 11. 12. i ista vijest na engleskom i srpskom: ostaje srpska), filter tema sa izuzecima, označavanje po državi (ključne riječi), stranica sa filterom po državi, u panelu države i u „Moj dan"; od 10. 12. 2026 slika za pregled linka na kartici (iz RSS-a ili `og:image`, učitava se sa sajta izvora, „Foto: izvor"; Komisija i Agencija bez slike; ponovni pokušaj za vijesti bez slike iz posljednja 24 h) |
 | Zagonetka „Pogodi državu" | urađeno | korak 7: dnevna (ista za sve, broj 1 = 11. 12. 2026) i „Vježbaj"; 6 tragova od najšireg ka najužem iz istih podataka kao mapa (do 2 uživo), 6. uvijek susjed; listići, „Pomoć", km i smjer, „Traži na sajtu →", kartica na mapi samo kad se dođe iz igre (telefon: donji list koji se spušta u tanku traku), trag uživo vodi na grafik sa linijom za poređenje, „Danas si naučio", „Podijeli", statistika i kolekcija u pregledaču |
@@ -28,6 +29,11 @@
 
 ## Tim mora dopuniti
 
+- **Koju EPA tabelu koristi WAQI (2012 ili 2024)?** Aplikacija preračunava US AQI u µg/m³ po tabeli iz 2024 (`EPA_TABELA_PM25` u `.env`, podrazumijevano 2024). Kad EEA ponovo počne da objavljuje (od 10. 12. 2026. u prekidu), uporediti za isti sat i stanicu EEA vrijednost u µg/m³ sa našim preračunom WAQI vrijednosti i po potrebi prebaciti na 2012. Razlika je mala do US AQI 100 (najviše 2,4 µg/m³), a velika iznad 150 (npr. 178: 94,0 ili 107,8 µg/m³).
+- **Vremenska zona EEA satnih podataka (UTC ili UTC+1)?** Skripta `uvoz_ritma_vazduha.py` pretpostavlja UTC (`EEA_POMAK_OD_UTC_SATI = 0`), jer se EEA vrijednosti poklapaju sa OpenAQ vrijednostima pomjerenim za 1 h, a OpenAQ sat označava krajem. Kad EEA ponovo počne da objavljuje, uporediti isti sat i stanicu sa WAQI mjerenjima iz `vazduh_stanica`; ako je UTC+1, upisati 1 i ponovo pokrenuti skriptu (lokalno i `--neon`). Greška bi pomjerila ritam za 1 h.
+- **Pratiti Neon CU-sate** (Neon konzola, Usage / Compute): procjena je ~45–65 CU-sati mjesečno od 100 (vidi unos „Dnevni ritam vazduha sa stanica i štednja Neon baze"). Ako sredinom mjeseca bude preko 50, prebaciti stanice nazad na jednom na sat.
+- **Na Neonu pokrenuti `python skripte\uvoz_ritma_vazduha.py --neon`** (poslije push-a i deploy-a), inače hosting nema ritam.
+- **Na Renderu dodati `WAQI_TOKEN`** (Environment backenda). Bez njega hosting radi, ali prikazuje samo model.
 - **Vijesti za Njemačku:** oko 22. 12. 2026. provjeriti `/api/vijesti?drzava=DEU`; ako je i dalje skoro nula, razmotriti njemačko izdanje Euractiv-a (traži njemačke riječi u filteru tema).
 - **Provjeriti emisione faktore u originalnom IPCC PDF-u.** Vrijednosti u `data/emisioni_faktori.csv` (medijane životnog ciklusa) su prepisane iz reprodukcije tabele IPCC AR5 WGIII, Annex III, Tabela A.III.2 (str. 1335) na Wikipediji, jer se originalni PDF nije mogao automatski pročitati. Tim treba da uporedi brojeve sa PDF-om: https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf
 
@@ -1516,3 +1522,85 @@
   - Zašto se uz trag „u svakom od 24 sata čistija" prikazuju najgora vrijednost tražene i najbolja vrijednost druge države.
   - Gdje su padežni oblici država i kako test osigurava da nijedna ne fali.
 
+## Vazduh: mjerenja stanica u Crnoj Gori (WAQI) uz model – urađeno (2026-12-11)
+- Šta radi:
+  - Povod: model CAMS (~11 km) je Podgorici stalno davao lošiji vazduh nego Pljevljima. Kod je bio ispravan (baza = Open-Meteo), ali model ne vidi inverziju u kotlini i lokalne izvore (termoelektrana, grijanje na ugalj i drva). Stanica u Pljevljima je 10. 12. u 09–10 h izmjerila 333 µg/m³ PM2.5, a model je istog jutra davao 20–70.
+  - Za 5 crnogorskih gradova sa stanicom Agencije za zaštitu životne sredine (Podgorica UB, Nikšić, Pljevlja, Bijelo Polje, Bar) backend **svakih 20 minuta** (hh:00 i hh:40 poseban posao u APScheduler-u, hh:20 uz osvježavanje vazduha) preuzima posljednje mjerenje PM2.5 preko WAQI-ja i čuva ga u bazi (tabela `vazduh_stanica`, odvojeno od modela, `izvor = 'stanica'`, vrijeme mjerenja u UTC). Tako se skuplja niz po satu (WAQI daje samo posljednje mjerenje).
+  - „Moj dan" > Vazduh: ako je mjerenje staro najviše 4 h, prikazuje se mjerenje (indeks, kategorija, PM2.5, prosjek 24 h, „Mjerenje: Agencija za zaštitu životne sredine CG, preko WAQI (aqicn.org), prije 3 h") i savjet prema kategoriji stanice; ispod sitno „Procjena modela za ovaj sat: …". Inače se prikazuje model sa napomenom da je procjena i da ne prikazuje dobro zagađenje u kotlinama (i rečenica da stanica trenutno nema svježe mjerenje).
+  - „Najbolji vazduh do kraja dana" za grad sa svježim mjerenjem: samo vremenski prozor iz prognoze modela (npr. „13–16 h"), bez indeksa modela, uz napomenu „Najbolji sati po prognozi modela. Model dobro prati kad se vazduh popravlja tokom dana, ali može potcijeniti nivo zagađenja." Grafik po satu je označen kao model. Za gradove bez stanice sve ostaje kao ranije.
+  - Herceg Novi nema stanicu (najbliži je privatni senzor u Donjoj Lastvi, 12 km, s druge strane zaliva): model + napomena.
+- Preračun (sve u `backend/app/servisi/vazduh.py`):
+  1. WAQI za PM2.5 objavljuje **US AQI** (`iaqi.pm25`), ne µg/m³. Čita se samo `iaqi.pm25`, ne ukupni indeks (`aqi`), jer ukupni može biti od drugog zagađivača (Bar 11. 12.: ukupni 17 od ozona, PM2.5 21).
+  2. US AQI -> µg/m³: linearno unutar pojasa EPA tabele prelomnih tačaka. Koristi se tabela iz **2024** (granica „Good" 9,0 umjesto 12,0); tabela iz 2012 je u kodu iza podešavanja `EPA_TABELA_PM25`. Koju koristi WAQI nije potvrđeno (vidi „Tim mora dopuniti").
+  3. µg/m³ -> evropski indeks 0–100: **iste granice kao Open-Meteo** za `european_aqi_pm2_5` (EEA pojasevi iz 2024: 0–5–15–50–90–140 µg/m³ -> 0–20–40–60–80–100, linearno; iznad 140 nagib 0,4 po µg/m³). Izvor: https://open-meteo.com/en/docs/air-quality-api. Zato savjeti, kategorije i boje rade bez izmjena, a stanica i model su uporedivi.
+  4. Indeks stanice je iz **posljednjeg sata**, kao kod modela. Prosjek 24 h se prikazuje samo kao dodatni podatak, kad ima bar 18 od 24 sata.
+- **Ispravka ranije pretpostavke:** mislili smo da Open-Meteo indeks za PM računa iz prosjeka 24 h. Provjera 11. 12. 2026: za Pljevlja i Podgoricu, 144 sata (72 + 72), indeks izračunat iz **satne** koncentracije po granicama iznad odstupa od `european_aqi_pm2_5` najviše 0,5 (zaokruživanje), a iz prosjeka 24 h i do 30. Nagib iznad 140 µg/m³ provjeren na 6 sati iz baze (Sarajevo, Priština, 144–176 µg/m³). Dokumentacija Open-Meteo to i kaže („hourly concentrations"); prosjek 24 h je kod njih samo za US AQI.
+- Model vs. stanica, 11. 12. 2026, isti sat (mjerenje 16:00 UTC = 17 h po našem vremenu; WAQI ne kaže da li je to početak ili kraj sata, pa poređenje može biti pomjereno za 1 h):
+
+  | Grad | Model: PM2.5 (µg/m³) | Model: indeks | Stanica: US AQI | Stanica: PM2.5 (µg/m³, EPA 2024) | Stanica: indeks |
+  |---|---|---|---|---|---|
+  | Podgorica | 27,9 | 47 (Umjeren) | 85 | 27,3 | 47 (Umjeren) |
+  | Nikšić | 13,3 | 37 (Prihvatljiv) | 63 | 15,5 | 40 (Umjeren) |
+  | Pljevlja | 7,2 | 24 (Prihvatljiv) | 73 | 20,9 | 43 (Umjeren) |
+  | Bijelo Polje | 13,2 | 36 (Prihvatljiv) | 222 | 146,7 | 103 (Izuzetno loš) |
+  | Bar | 3,3 | 27 (Prihvatljiv, od ozona) | 21 | 3,8 | 15 (Dobar, samo PM2.5) |
+
+  Popodne je razlika manja nego ujutru (Pljevlja 10. 12. u 9 h: stanica 333 µg/m³), ali Bijelo Polje pokazuje isti problem: model 13, stanica 147 µg/m³.
+- Kako smo izabrali izvor (provjera 11. 12. 2026): OpenAQ (v3) ima iste stanice, ali posljednje mjerenje im je 12.–23. 11. (zastao dotok iz EEA za cijeli region), pa je izbačen. EEA direktno (servis za preuzimanje, parquet) ima podatke do 10. 12. u 10 h, objavljuje sa 12–25 h kašnjenja i trenutno je u prekidu („Temporary disruption"); nije implementiran (traži i `pyarrow`). WAQI ima mjerenja Agencije stara ~2,5 h. Kodovi stanica su potvrđeni poređenjem vrijednosti (na 4 decimale) između EEA i OpenAQ.
+- Glavni fajlovi: `backend/app/preuzimanje/waqi.py`, `backend/app/servisi/vazduh.py` (`us_aqi_u_pm25`, `pm25_u_indeks`, `stanje_stanice`), `backend/app/osvjezavanje.py` (`osvjezi_stanice`), `backend/app/modeli.py` (`VazduhStanica`, `Grad.waqi_stanica`), `backend/app/api/moj_dan.py`, `backend/app/api/sada.py` (napomene), `data/gradovi.csv` (kolone `waqi_stanica`, `stanica`), `frontend/src/komponente/MojDanVazduh.jsx`, `frontend/src/mojDanKartice.js`; testovi `backend/testovi/test_stanice.py` (26), `frontend/testovi/mojDanKartice.test.js` (4 nova).
+- Endpointi: `GET /api/moj-dan` – u `vazduh` nova polja `izvor_sada` (`stanica`/`model`), `stanica` (mjerenje, starost, PM2.5, US AQI, indeks, kategorija, prosjek 24 h, EPA tabela, izvor), `ima_stanicu`, `najbolji_samo_prozor`, `napomena_najboljeg`. `sada` i `prognoza` su i dalje model.
+- Odluke i zašto:
+  - Stanice su **ručno uparene** po WAQI ID-u u `data/gradovi.csv`, ne „najbliža": stanica u drugoj dolini ne valja. Senzori građana (sensor.community) se ne koriste.
+  - Granica svježine **4 h** (ne 3): Agencija kasni ~2,5 h, a sa osvježavanjem jednom na sat prikaz bi skakao između stanice i modela.
+  - Mjerenja u **posebnoj tabeli**: postojeća `vazduh_po_satu` ima jedinstvenost (grad, sat), pa stanica i model ne mogu u isti red; nova tabela se na Neonu pravi sama pri pokretanju (bez ručne migracije).
+  - Stanice na **20 minuta**, a ne jednom na sat: Agencija objavljuje jednom na sat, ali ne uvijek u isto vrijeme, pa bi preuzimanje jednom na sat moglo propustiti poneki sat (a niz po satu nam treba za dnevni ritam). Isto mjerenje stigne 2–3 puta, ali se upisuje samo jednom (provjera stanica + vrijeme mjerenja i jedinstveni ključ u bazi); dva preuzimanja stanica ne rade istovremeno (brava). To ima smisla jer je **backend na Renderu od 11. 12. 2026. na plaćenom planu (Starter)** i ne spava, pa APScheduler stvarno radi svakih 20 minuta (na besplatnom planu bi backend spavao).
+  - Tihi povratak na model: bez tokena se stanice preskaču; greška jedne stanice ne zaustavlja ostale; greška Open-Meteo ne zaustavlja stanice i obrnuto. Token se nikad ne upisuje u log ni u poruke grešaka.
+- Ograničenja i poznati problemi:
+  - Indeks stanice je **samo iz PM2.5**; indeks modela je najveći od 5 zagađivača (ozon, NO₂…), pa stanica može pokazati bolji indeks od modela kad indeks modela određuje gas (Bar).
+  - Preračun US AQI -> µg/m³ zavisi od EPA tabele koju WAQI koristi (otvoreno pitanje); WAQI objavljuje cijele brojeve, pa je preračun približan (oko ±0,5 µg/m³ u nižim pojasevima, više u višim).
+  - Podaci stanica nisu provjereni (objavljuju se uživo). Stanica nema prognozu, pa je „najbolji vazduh" i dalje iz modela.
+  - Mapa „Sada", panel države i zagonetka i dalje koriste model (za glavni grad); stanice su samo u „Moj dan".
+  - WAQI besplatni token je za nekomercijalnu upotrebu, uz navođenje izvora (WAQI i Agencija).
+- Za odbranu (2–3 stvari):
+  - Zašto je model za Pljevlja davao bolji vazduh od Podgorice i kako smo dokazali da greška nije u kodu (baza = API, oba CAMS modela isto, mjerenja stanica drugačije).
+  - Lanac preračuna US AQI -> µg/m³ -> evropski indeks i kako smo provjerili da računamo isto kao Open-Meteo (144 sata, odstupanje do 0,5; ranija pretpostavka o 24 h je bila pogrešna).
+  - Zašto 4 h, zašto ručno uparivanje i šta se dešava kad WAQI ne radi.
+
+## Dnevni ritam vazduha sa stanica i štednja Neon baze – urađeno (2026-12-11)
+- Šta radi:
+  - „Moj dan" > Vazduh, za 5 gradova sa stanicom (Podgorica, Nikšić, Pljevlja, Bijelo Polje, Bar): red „Uobičajeno zimi (mjerenja stanice): najbolji vazduh 13–16 h, najgori 21–24 h." (Pljevlja), uz napomenu „Neprovjereni podaci, jedna zima (jan–feb i nov 2026)." i izvor. Ljeti, kad se sati malo razlikuju: „nema velike razlike između sati". U prelaznim mjesecima (mar–maj, sep–okt) ritam se ne prikazuje.
+  - Ritam = **medijana PM2.5 po satu u danu** (lokalno vrijeme), po sezoni: zima nov–feb, ljeto jun–avg. Najbolji / najgori prozor = 3 uzastopna sata sa najnižim / najvišim prosjekom medijana, traži se **u svim satima 0–23** (i noću; npr. Nikšić zimi 04–07 h). „Nema velike razlike": najbolji i najgori sat se razlikuju za manje od 10 bodova evropskog indeksa. Mjesec ulazi u ritam samo ako ima bar 7 dana mjerenja (zato decembar 2026 nije u ritmu).
+  - Ritam pravi jednokratna skripta `backend/skripte/uvoz_ritma_vazduha.py` (kao `uvoz_godisnjih.py`, i sa `--neon`). U bazu ide samo gotov ritam: tabela `vazduh_ritam`, 5 gradova × 2 sezone × 24 sata = 240 redova, sa medijanom, brojem sati, periodom, EEA kodom stanice i izvorom. `pyarrow` (za parquet fajlove) je samo u `backend/requirements-skripte.txt`, ne instalira se na Renderu.
+  - Rezultat uvoza (11. 12. 2026), zima: Podgorica najbolje 14–17 h / najgore 21–24 h (1473 sata), Nikšić 04–07 / 20–23 (1850), Pljevlja 13–16 / 21–24 (1945), Bijelo Polje 13–16 / 20–23 (1951), Bar bez velike razlike (1847). Ljeto (jun–avg 2026): Pljevlja 16–19 / 09–12 (2190 sati), ostali bez velike razlike.
+- Izvor: EEA Air Quality Download Service (https://eeadmz1-downloads-api-appservice.azurewebsites.net/), skup „Up-To-Date" (UTD): **neprovjereni** satni podaci za 2026 (1. 1. – 10. 12.). Provjereni podaci (E1a, 2020–2025) za Crnu Goru imaju **samo dnevne** vrijednosti (PM2.5 i PM10), a 2023. i 2024. potpuno fale, pa za ritam unutar dana ne služe. Starije satne istorije za ove stanice nema. EEA kodovi stanica su u `data/gradovi.csv` (kolona `eea_stanica`), potvrđeni poređenjem vrijednosti sa OpenAQ.
+- Štednja Neon baze (besplatni plan: 100 CU-sati mjesečno, uspavljuje se posle 5 min bez aktivnosti; ako se limit pređe, baza staje do sljedećeg mjeseca):
+  - Stanice (na 20 min) **ne diraju bazu** kad WAQI vrati isto vrijeme mjerenja kao prošli put: posljednje vrijeme po stanici i spisak stanica drže se u memoriji procesa. Baza se budi samo kad stigne novo mjerenje (~jednom na sat, sve stanice obično zajedno).
+  - SQLAlchemy pool ne drži bazu budnom: po Neon dokumentaciji (Scale to zero) budnom je drži samo konekcija „idle in transaction", a pool pri vraćanju konekcije radi rollback. Provjereno da nijedno osvježavanje ne drži sesiju otvorenu dok čeka eksterni API. (Probali smo i `NullPool`: radi, ali bi svaki zahtjev otvarao novu konekciju, ~0,7 s sa našeg računara; vraćeno, jer nije potrebno.)
+  - `GET /health` ne dira bazu (Renderova provjera ne budi Neon).
+  - **Procjena CU-sati** (računato sa 0,25 CU; trajanja izmjerena 11. 12.: struja ~155 s, vazduh ~5 s, vijesti ~5 s; posle posljednjeg upita baza ostaje budna 5 min):
+
+    | Posao | Budno po satu (prosjek) |
+    |---|---|
+    | hh:20 vazduh + struja (~3 min + 5) | ~8 min |
+    | stanice: novo mjerenje u hh:00 ili hh:40 (u hh:20 je baza ionako budna; 2/3 × ~5 min) | ~3,3 min |
+    | vijesti na 3 h ((~1 min + 5) / 3) | ~2 min |
+    | ponovni pokušaj struje u hh:50 (samo kad hh:20 ne uspije) | ~1 min |
+    | **Ukupno bez posjetilaca** | **~14 min/h, tj. ~175 h budno, tj. ~44 CU-sata mjesečno** |
+
+    Bez stanica bi bilo ~33 CU-sata, a stanice na 20 min bez provjere u memoriji ~64. Posjetioci dodaju ~5 min po posjeti kad baza spava (npr. 30 razbacanih posjeta dnevno ≈ +19 CU-sati). Očekivano **~45–65 od 100 CU-sati**; ako Neon poveća compute iznad 0,25 CU, potrošnja raste srazmjerno. Pratiti u Neon konzoli (Usage, Compute) i krajem mjeseca upisati stvarnu potrošnju.
+- Glavni fajlovi: `backend/skripte/uvoz_ritma_vazduha.py`, `backend/requirements-skripte.txt`, `backend/app/servisi/vazduh.py` (`izracunaj_ritam`, `prozor_ritma`, `mala_razlika_ritma`, `opis_perioda`), `backend/app/modeli.py` (`VazduhRitam`), `backend/app/api/moj_dan.py` (`ritam_odgovor`), `backend/app/osvjezavanje.py` (`_posljednje_mjerenje`, `_uparene_stanice`), `backend/app/db.py` (komentar o pool-u), `data/gradovi.csv` (`eea_stanica`), `frontend/src/mojDanKartice.js` (`tekstRitma`), `frontend/src/komponente/MojDanVazduh.jsx`; testovi `backend/testovi/test_stanice.py` (38), `frontend/testovi/mojDanKartice.test.js`.
+- Endpointi: `GET /api/moj-dan` – novo polje `vazduh.ritam` (sezona, najbolji i najgori prozor, `mala_razlika`, 24 sata sa medijanom i indeksom, period, stanica, izvor, napomena). Sirova WAQI istorija nema endpoint.
+- Odluke i zašto:
+  - EEA satni podaci 2026 umjesto čekanja 2 sedmice na WAQI: ritam odmah, iz ~1500–2200 sati po sezoni i gradu. Medijana, a ne prosjek: jedna večer sa 300 µg/m³ ne pomjera „uobičajeno".
+  - U bazi gotov ritam, ne sirovi sati (240 redova umjesto ~39.000; manje za Neon).
+  - WAQI mjerenja (`vazduh_stanica`) se **više ne brišu posle 10 dana**, da kasnije možemo dopunjavati ritam (~44.000 redova godišnje za 5 stanica).
+  - Najbolji prozor u svim satima, i noću: to je podatak o vazduhu, a ne savjet za aktivnost.
+- Ograničenja i poznati problemi:
+  - **Jedna zima** (jan–feb i nov 2026) i jedno ljeto; **neprovjereni podaci**; **samo 5 gradova sa stanicom**.
+  - Vremenska zona EEA podataka nije potvrđena (pretpostavka UTC; vidi „Tim mora dopuniti"); greška bi pomjerila ritam za 1 h.
+  - Ritam je „uobičajeno", ne prognoza za danas: vjetar ili kiša mogu promijeniti dan. Zato ostaje i prozor iz prognoze modela.
+  - **WAQI podaci se koriste samo interno**: pravila WAQI-ja ne dozvoljavaju dijeljenje arhiviranih podataka, pa sirova istorija mjerenja (`vazduh_stanica`) nema endpoint ni tabelu na sajtu. Prikazuje se samo posljednje mjerenje (uz navođenje WAQI-ja i Agencije) i iz njega izveden prosjek 24 h. Ritam na sajtu je iz EEA podataka.
+- Za odbranu (2–3 stvari):
+  - Zašto medijana po satu i zašto zima i ljeto posebno (zimi grijanje i inverzija: Pljevlja ~14 µg/m³ u 13 h, ~62 u 22 h; ljeti skoro ravno).
+  - Zašto EEA provjereni podaci (2020–2025) nisu mogli da se iskoriste (samo dnevne vrijednosti) i šta znači „neprovjereni podaci".
+  - Kako preuzimanje na 20 minuta ne troši Neon limit (memorija posljednjeg mjerenja, baza se budi samo za novo mjerenje) i kako smo procijenili ~45–65 CU-sati mjesečno.

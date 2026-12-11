@@ -9,16 +9,16 @@ from sqlalchemy.orm import Session
 
 from app.api.drzave import nadji_drzavu
 from app.api.sada import (
-    IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, mjere_za_poredjenje,
+    IZVOR_VAZDUHA, NAPOMENA_NAJBOLJEG_STANICA, NAPOMENA_RITMA, NAPOMENA_STANICE, NAPOMENA_VAZDUHA, OPERATER_STANICA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, mjere_za_poredjenje,
     napomena_starijeg, napomena_struje, preuzeto_drzave, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
-    DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MojDanOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
+    DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MjerenjeStaniceOdgovor, MojDanOdgovor, RitamOdgovor, SatRitmaOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
     SavjetOdgovor, StrujaMogDanaOdgovor, UredjajOdgovor, VazduhMogDanaOdgovor,
 )
 from app.citanje_zivih import (
     STARIJI_PODATAK_POSLE_SATI, prognoza_drzave, stariji_podatak, sati_proizvodnje, u_kategorije,
-    ucitaj_faktore, ucitaj_kategorije, vazduh_grada,
+    mjerenja_stanice, ritam_grada, ucitaj_faktore, ucitaj_kategorije, vazduh_grada,
 )
 from app.db import daj_sesiju
 from app.modeli import Grad, Uredjaj
@@ -28,7 +28,11 @@ from app.servisi.struja import (
     faktor_uskladjivanja, mala_razlika, najprljaviji_sat, najzeleniji_sat, prljavi_sati, procijeni_sate, serija_mjera,
     uskladi, usteda_ako_se_saceka, zeleni_sati,
 )
-from app.servisi.vazduh import TOLERANCIJA_AQI, kategorija_za, najbolji_vazduh
+from app import config
+from app.servisi.vazduh import (
+    PROZOR_PROSJEKA, TOLERANCIJA_AQI, kategorija_za, mala_razlika_ritma, najbolji_vazduh, pm25_u_indeks, prozor_ritma,
+    sezona_za_mjesec, stanje_stanice,
+)
 from app.vrijeme import SAT, granice_dana, lokalni_dan, pocetak_sata, sada_utc, zona
 
 ruter = APIRouter(prefix="/api", tags=["Moj dan"])
@@ -74,6 +78,23 @@ def sat_odgovor(p: ProcjenaSata, zeleni: set, prljavi: set, sada, izmjereno: dic
         udio_vjetra_i_sunca=round(p.udio_vjetra_i_sunca, 1) if p.udio_vjetra_i_sunca is not None else None,
         metoda=p.metoda, izmjereno=round(m.intenzitet, 1) if m else None,
         zeleni=p.vrijeme in zeleni, prljavi=p.vrijeme in prljavi, proslo=p.vrijeme + SAT <= sada)
+
+
+def ritam_odgovor(redovi) -> RitamOdgovor | None:
+    """Ritam iz baze (24 reda jedne sezone) -> odgovor sa najboljim i najgorim prozorom od 3 sata (svi sati 0–23)."""
+    if len(redovi) != 24:
+        return None
+    medijane = {r.sat: r.medijana_pm2_5 for r in redovi}
+    najbolji, najgori = prozor_ritma(medijane), prozor_ritma(medijane, najbolji=False)
+    r0 = redovi[0]
+    return RitamOdgovor(
+        sezona=r0.sezona, najbolji_od=najbolji[0] if najbolji else None, najbolji_do=najbolji[1] if najbolji else None,
+        najgori_od=najgori[0] if najgori else None, najgori_do=najgori[1] if najgori else None,
+        mala_razlika=mala_razlika_ritma(medijane),
+        sati=[SatRitmaOdgovor(sat=r.sat, medijana_pm2_5=r.medijana_pm2_5, european_aqi=pm25_u_indeks(r.medijana_pm2_5))
+              for r in redovi],
+        opis_perioda=r0.opis_perioda, stanica=r0.stanica, izvor=r0.izvor,
+        napomena=NAPOMENA_RITMA.get(r0.sezona, "Neprovjereni podaci ({period}).").format(period=r0.opis_perioda))
 
 
 @ruter.get(
@@ -219,13 +240,29 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     # ---------- Vazduh ----------
     sati = vazduh_grada(sesija, d.iso3, izabrani.naziv, od, do)
     tekuci = next((s for s in sati if s.vrijeme == pocetak_sata(sada)), None)
-    k = kategorija_za(tekuci.european_aqi, kategorije) if tekuci else None
+    # Stanica (WAQI) ako grad ima uparenu stanicu i mjerenje nije starije od 4 h; inače model
+    st = (stanje_stanice(mjerenja_stanice(sesija, d.iso3, izabrani.naziv, sada - 2 * PROZOR_PROSJEKA), sada)
+          if izabrani.waqi_stanica else None)
+    k_st = kategorija_za(st.indeks, kategorije) if st else None
+    k = k_st if st else (kategorija_za(tekuci.european_aqi, kategorije) if tekuci else None)
     savjet = next((s for s in savjeti if k and s.kategorija == k.broj), None)
     najbolji = najbolji_vazduh([(s.vrijeme, s.european_aqi) for s in sati
                                 if pocetak_sata(sada) <= s.vrijeme < kraj_danas])
     vazduh = VazduhMogDanaOdgovor(
-        ima_podatke=any(s.european_aqi is not None for s in sati),
+        ritam=ritam_odgovor(ritam_grada(sesija, d.iso3, izabrani.naziv, sezona_za_mjesec(danas.month) or "")),
+        ima_podatke=st is not None or any(s.european_aqi is not None for s in sati),
+        izvor_sada="stanica" if st else "model",
         sada=vazduh_odgovor(tekuci, kategorije),
+        stanica=MjerenjeStaniceOdgovor(
+            stanica=izabrani.stanica or izabrani.naziv, stanica_id=izabrani.waqi_stanica, vrijeme=st.vrijeme,
+            starost_h=st.starost_h, pm2_5=st.pm2_5, us_aqi_pm2_5=st.us_aqi_pm2_5, european_aqi=st.indeks,
+            kategorija=k_st.broj if k_st else None, naziv_kategorije=k_st.naziv if k_st else None,
+            prosjek_24h_pm2_5=st.prosjek_24h, sati_u_prosjeku=st.sati_u_prosjeku, epa_tabela=config.EPA_TABELA_PM25,
+            izvor=f"Mjerenje: {OPERATER_STANICA.get(d.iso3, 'operater stanice')}, preko WAQI (aqicn.org)",
+            napomena=NAPOMENA_STANICE) if st else None,
+        ima_stanicu=bool(izabrani.waqi_stanica),
+        najbolji_samo_prozor=st is not None,
+        napomena_najboljeg=NAPOMENA_NAJBOLJEG_STANICA if st else None,
         savjet=SavjetOdgovor(
             kategorija=savjet.kategorija, naziv=savjet.naziv, opsta_populacija=savjet.savjet_opsta_populacija,
             osjetljive_grupe=savjet.savjet_osjetljive_grupe, osjetljive_grupe_su=OSJETLJIVE_GRUPE,

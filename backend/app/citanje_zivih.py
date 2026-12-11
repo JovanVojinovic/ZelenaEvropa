@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modeli import AqiSavjet, EmisioniFaktor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu
+from app.modeli import AqiSavjet, EmisioniFaktor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, VazduhRitam, VazduhStanica
 from app.servisi.struja import Faktor, Mjera, serija_mjera
 from app.servisi.vazduh import Kategorija
 from app.vrijeme import sada_utc, utc
@@ -84,6 +84,21 @@ def vazduh_grada(sesija: Session, iso3: str, grad: str, od: datetime, do: dateti
                VazduhPoSatu.vrijeme >= od, VazduhPoSatu.vrijeme < do)
         .order_by(VazduhPoSatu.vrijeme)
     )]
+
+
+def mjerenja_stanice(sesija: Session, iso3: str, grad: str, od: datetime) -> list[tuple[datetime, float, float]]:
+    """Mjerenja stanice grada od `od`: (vrijeme UTC, pm2_5 µg/m³, us_aqi)."""
+    return [(utc(t), pm25, aqi) for t, pm25, aqi in sesija.execute(
+        select(VazduhStanica.vrijeme, VazduhStanica.pm2_5, VazduhStanica.us_aqi_pm2_5)
+        .where(VazduhStanica.iso3 == iso3, VazduhStanica.grad == grad, VazduhStanica.vrijeme >= od)
+        .order_by(VazduhStanica.vrijeme)
+    )]
+
+
+def ritam_grada(sesija: Session, iso3: str, grad: str, sezona: str) -> list[VazduhRitam]:
+    """Uobičajeni dnevni ritam grada za sezonu (24 reda, po satu); prazno ako ga nema."""
+    return list(sesija.scalars(select(VazduhRitam).where(VazduhRitam.iso3 == iso3, VazduhRitam.grad == grad,
+                                                         VazduhRitam.sezona == sezona).order_by(VazduhRitam.sat)))
 
 
 def vazduh_u_satu(sesija: Session, sat: datetime) -> dict[tuple[str, str], SatVazduha]:

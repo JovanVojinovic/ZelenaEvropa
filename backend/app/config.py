@@ -33,6 +33,12 @@ def _sqlite_od_korijena(url: str) -> str:
 DATABASE_URL = _sqlite_od_korijena(os.getenv("DATABASE_URL") or _PODRAZUMIJEVANA_BAZA)
 ENTSOE_TOKEN = os.getenv("ENTSOE_TOKEN", "")
 OSVJEZI_KLJUC = os.getenv("OSVJEZI_KLJUC", "")
+# Token za WAQI (api.waqi.info): mjerenja stanica Agencije za zaštitu životne sredine CG. Bez tokena se
+# stanice preskaču i prikazuje se samo model (aplikacija radi i bez njega).
+WAQI_TOKEN = os.getenv("WAQI_TOKEN", "").strip()
+# EPA tabela prelomnih tačaka za preračun US AQI -> PM2.5 µg/m³: "2024" (važeća) ili "2012" (stara).
+# Otvoreno pitanje: koju tabelu WAQI koristi (provjera kad EEA ponovo objavljuje, vidi docs/napredak.md).
+EPA_TABELA_PM25 = os.getenv("EPA_TABELA_PM25", "2024").strip()
 # Da li backend sam osvježava žive podatke (APScheduler jednom na sat i pri pokretanju).
 # Isključiti (ne) ako osvježavanje radi samo spoljni okidač (POST /api/osvjezi).
 OSVJEZAVANJE_U_POZADINI = os.getenv("OSVJEZAVANJE_U_POZADINI", "da").strip().lower() in ("da", "1", "true")

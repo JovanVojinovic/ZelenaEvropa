@@ -12,7 +12,9 @@ from pydantic import BaseModel
 from app.api import drzave, moj_dan, osvjezi, pokazatelji, put_i_masina, sada, vijesti, zagonetka
 from app.config import FRONTEND_URL, OSVJEZAVANJE_U_POZADINI
 from app.db import SesijaLokalna
-from app.osvjezavanje import osvjezi_vijesti, osvjezi_zive_podatke, ponovi_struju_ako_nije_uspjela
+from app.osvjezavanje import (
+    osvjezi_samo_stanice, osvjezi_vijesti, osvjezi_zive_podatke, ponovi_struju_ako_nije_uspjela,
+)
 from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele
 from app.vrijeme import sada_utc
 
@@ -42,6 +44,9 @@ async def zivotni_ciklus(app: FastAPI):
         raspored.add_job(ponovi_struju_ako_nije_uspjela, "cron", minute=50, id="struja_ponovo", max_instances=1,
                          coalesce=True)
         # Vijesti (RSS): na 3 sata i jednom posle pokretanja (brzo, ~10 s)
+        # Stanice (WAQI) na 20 minuta: u hh:20 ih preuzima osvježavanje vazduha, a u hh:00 i hh:40 ovaj posao
+        # (Agencija objavljuje jednom na sat, ali u različito vrijeme; ovako se ne propušta nijedan sat)
+        raspored.add_job(osvjezi_samo_stanice, "cron", minute="0,40", id="stanice", max_instances=1, coalesce=True)
         raspored.add_job(osvjezi_vijesti, "cron", hour="*/3", minute=40, id="vijesti", max_instances=1, coalesce=True)
         raspored.add_job(osvjezi_vijesti, "date", run_date=sada_utc() + timedelta(seconds=10), id="vijesti_na_startu")
         raspored.start()

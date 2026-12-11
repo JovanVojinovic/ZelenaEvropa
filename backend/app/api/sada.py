@@ -66,8 +66,17 @@ NEMA_TRENUTNO_PO_IZVORU = {
     ENERGINET: "Energinet trenutno nema podataka o proizvodnji struje za Dansku.",
 }
 IZVOR_VAZDUHA = "Open-Meteo Air Quality API, model CAMS European Air Quality Forecast (Copernicus)"
-NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice; lokalno zagađenje, npr. od grijanja, "
-                    "može biti potcijenjeno.")
+NAPOMENA_VAZDUHA = ("Procjena modela (CAMS, ~11 km), ne mjerenje stanice. Model ne prikazuje dobro zagađenje u "
+                    "kotlinama (npr. Pljevlja) i lokalno zagađenje od grijanja, pa stvarne vrijednosti mogu biti "
+                    "znatno veće.")
+# Mjerenja stanica (WAQI); operater stanica po državi (samo Crna Gora ima uparene stanice)
+OPERATER_STANICA = {"MNE": "Agencija za zaštitu životne sredine CG"}
+NAPOMENA_STANICE = ("Mjerenje stanice: WAQI objavljuje US AQI za PM2.5, koji preračunavamo u µg/m³ (EPA tabela) i u "
+                    "evropski indeks (iste granice kao model). Indeks je samo iz PM2.5. Podaci nisu provjereni "
+                    "(objavljuju se uživo).")
+NAPOMENA_RITMA = {"zima": "Neprovjereni podaci, jedna zima ({period}).", "ljeto": "Neprovjereni podaci, jedno ljeto ({period})."}
+NAPOMENA_NAJBOLJEG_STANICA = ("Najbolji sati po prognozi modela. Model dobro prati kad se vazduh popravlja tokom "
+                              "dana, ali može potcijeniti nivo zagađenja.")
 
 
 # Napomena uz stariji podatak, po izvoru (ENTSO-E za Balkan objavljuje kasnije; NESO i Energinet obično objavljuju

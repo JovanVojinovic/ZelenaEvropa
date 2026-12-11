@@ -46,6 +46,17 @@ cd ..
 Uvoz godišnjih podataka ponovi kad želiš svježe podatke (izvori se ažuriraju nekoliko puta godišnje).
 Za Neon bazu se `DATABASE_URL` ne mijenja: pokreni istu skriptu sa `--neon` (`python skripte\uvoz_godisnjih.py --neon`), a ona sama uzme `NEON_DATABASE_URL_DIRECT` iz `.env` (vidi „Hosting" ispod).
 
+Dnevni ritam vazduha za gradove sa stanicom (Crna Gora, iz satnih EEA podataka) se uvozi posebnom skriptom; treba joj `pyarrow`, koji je samo u `requirements-skripte.txt` (ne ide na Render):
+
+```powershell
+cd backend
+pip install -r requirements-skripte.txt
+python skripte\uvoz_ritma_vazduha.py          # lokalna baza
+python skripte\uvoz_ritma_vazduha.py --neon   # Neon
+```
+
+Za mjerenja stanica u „Moj dan" u `.env` treba `WAQI_TOKEN` (besplatan, aqicn.org/data-platform/token); bez njega se prikazuje samo model.
+
 Lokalna baza je uvijek `zelena_evropa.db` u korijenu projekta. Relativna putanja iz `.env` (`sqlite:///./zelena_evropa.db`) računa se od korijena, a ne od foldera iz kog se pokreće komanda, pa `pokreni.py`, uvoz i skripte koriste istu bazu bez obzira da li ih pokrećeš iz korijena ili iz `backend\`.
 
 Ako PowerShell ne dozvoljava aktivaciju (`Activate.ps1 cannot be loaded`), jednom pokreni:

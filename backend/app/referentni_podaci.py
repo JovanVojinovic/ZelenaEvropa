@@ -44,9 +44,12 @@ def ucitaj_drzave_iz_csv() -> list[dict]:
 
 
 def ucitaj_gradove_iz_csv() -> list[dict]:
-    """Gradovi za vazduh: iso3, naziv, lat, lon, glavni_grad, izvor."""
+    """Gradovi za vazduh: iso3, naziv, lat, lon, glavni_grad, izvor i (ako postoji) ručno uparena stanica
+    (waqi_stanica = WAQI uid, stanica = naziv); prazno = grad nema stanicu."""
     return [dict(iso3=r["iso3"], naziv=r["grad"], lat=float(r["lat"]), lon=float(r["lon"]),
-                 glavni_grad=_da(r["glavni_grad"]), izvor=r["izvor"]) for r in _procitaj("gradovi.csv")]
+                 glavni_grad=_da(r["glavni_grad"]), izvor=r["izvor"],
+                 waqi_stanica=(r.get("waqi_stanica") or "").strip() or None,
+                 stanica=(r.get("stanica") or "").strip() or None) for r in _procitaj("gradovi.csv")]
 
 
 def ucitaj_susjede_iz_csv() -> list[dict]:

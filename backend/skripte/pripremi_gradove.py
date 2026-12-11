@@ -71,6 +71,12 @@ def main() -> None:
     with open(PUTANJA_DATA / "drzave.csv", encoding="utf-8", newline="") as f:
         iso2_za = {r["iso3"]: r["iso2"] for r in csv.DictReader(f)}
 
+    # Ručno uparene stanice (waqi_stanica, stanica, eea_stanica) se čuvaju iz postojećeg fajla, da ih ponovno pokretanje ne obriše
+    postojece = {}
+    if (PUTANJA_DATA / "gradovi.csv").exists():
+        with open(PUTANJA_DATA / "gradovi.csv", encoding="utf-8", newline="") as f:
+            postojece = {(r["iso3"], r["grad"]): r for r in csv.DictReader(f)}
+
     redovi = []
     for iso3, naziv, pretraga, glavni in GRADOVI:
         r = nadji(pretraga, iso2_za[iso3])
@@ -80,11 +86,15 @@ def main() -> None:
             "iso3": iso3, "grad": naziv, "lat": round(r["latitude"], 4), "lon": round(r["longitude"], 4),
             "glavni_grad": "da" if glavni else "ne",
             "izvor": f"GeoNames (geonameid {r['id']}) preko Open-Meteo Geocoding API",
+            "waqi_stanica": postojece.get((iso3, naziv), {}).get("waqi_stanica", ""),
+            "stanica": postojece.get((iso3, naziv), {}).get("stanica", ""),
+            "eea_stanica": postojece.get((iso3, naziv), {}).get("eea_stanica", ""),
         })
         time.sleep(0.2)
 
     with open(PUTANJA_DATA / "gradovi.csv", "w", encoding="utf-8", newline="") as f:
-        pisac = csv.DictWriter(f, fieldnames=["iso3", "grad", "lat", "lon", "glavni_grad", "izvor"])
+        pisac = csv.DictWriter(f, fieldnames=["iso3", "grad", "lat", "lon", "glavni_grad", "izvor",
+                                               "waqi_stanica", "stanica", "eea_stanica"])
         pisac.writeheader()
         pisac.writerows(redovi)
     print(f"\nUpisano {len(redovi)} gradova u data/gradovi.csv")

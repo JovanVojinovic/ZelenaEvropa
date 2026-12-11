@@ -23,6 +23,9 @@ else:
         _url,
         # Neon pooled adresa ide preko PgBouncer-a (transaction mode): bez pripremljenih upita
         connect_args={"prepare_threshold": None},
+        # Konekcija u pool-u ne drži Neon budnim: pri vraćanju u pool SQLAlchemy radi rollback, pa konekcija miruje
+        # van transakcije, a Neon budnim drži samo „idle in transaction" (docs: Scale to zero). Zato se sesije uvijek
+        # zatvaraju (with / daj_sesiju) i nijedna ne ostaje otvorena dok se čeka eksterni API.
         pool_pre_ping=True,  # Neon gasi neaktivne konekcije; provjera prije upotrebe
         pool_recycle=300,
         pool_size=3,  # mala baza (0,25 CU) i mali server: malo konekcija je dovoljno

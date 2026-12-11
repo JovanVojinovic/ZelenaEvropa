@@ -419,12 +419,60 @@ class NajboljiVazduhOdgovor(BaseModel):
     najnizi_aqi: float
 
 
+class MjerenjeStaniceOdgovor(BaseModel):
+    stanica: str = Field(description="Naziv stanice, npr. Podgorica UB")
+    stanica_id: str = Field(description="WAQI uid stanice (ručno upareno u data/gradovi.csv)")
+    vrijeme: datetime = Field(description="Vrijeme posljednjeg mjerenja kako ga stanica objavi (UTC)")
+    starost_h: float = Field(description="Koliko je sati prošlo od mjerenja (najviše 4, inače se prikazuje model)")
+    pm2_5: float = Field(description="PM2.5 u µg/m³, preračunato iz US AQI (EPA tabela)")
+    us_aqi_pm2_5: float = Field(description="US AQI za PM2.5 kako ga objavljuje WAQI")
+    european_aqi: float = Field(description="Evropski indeks iz PM2.5 posljednjeg sata (iste granice kao model)")
+    kategorija: int | None
+    naziv_kategorije: str | None
+    prosjek_24h_pm2_5: float | None = Field(description="Prosjek PM2.5 za 24 h do posljednjeg mjerenja (µg/m³); "
+                                                        "prazno dok nema bar 18 od 24 sata")
+    sati_u_prosjeku: int = Field(description="Broj izmjerenih sati u posljednja 24 h")
+    epa_tabela: str = Field(description="EPA tabela za preračun US AQI -> µg/m³ (2024 ili 2012)")
+    izvor: str
+    napomena: str
+
+
+class SatRitmaOdgovor(BaseModel):
+    sat: int = Field(description="Lokalni sat u danu (0–23, početak sata)")
+    medijana_pm2_5: float = Field(description="Medijana PM2.5 u tom satu (µg/m³)")
+    european_aqi: float = Field(description="Evropski indeks iz medijane (iste granice kao model)")
+
+
+class RitamOdgovor(BaseModel):
+    sezona: str = Field(description="zima (nov–feb) ili ljeto (jun–avg)")
+    najbolji_od: int | None = Field(description="Početak najboljeg prozora od 3 sata (lokalni sat, 0–23)")
+    najbolji_do: int | None = Field(description="Kraj najboljeg prozora (lokalni sat, 3–24)")
+    najgori_od: int | None
+    najgori_do: int | None
+    mala_razlika: bool = Field(description="Najbolji i najgori sat se razlikuju za manje od 10 bodova indeksa")
+    sati: list[SatRitmaOdgovor]
+    opis_perioda: str = Field(description="Period mjerenja, npr. „jan–feb i nov 2026\"")
+    stanica: str = Field(description="EEA kod stanice")
+    izvor: str
+    napomena: str
+
+
 class VazduhMogDanaOdgovor(BaseModel):
     ima_podatke: bool
-    sada: VazduhSataOdgovor | None
-    savjet: SavjetOdgovor | None
-    prognoza: list[VazduhSataOdgovor] = Field(description="Danas i sjutra po lokalnom vremenu")
-    najbolji_danas: NajboljiVazduhOdgovor | None = Field(description="Uzastopni sati sa najnižim indeksom u ostatku dana")
+    izvor_sada: str = Field("model", description="Šta se prikazuje kao trenutno stanje: 'stanica' (svježe "
+                                                 "mjerenje, najviše 4 h staro) ili 'model'")
+    sada: VazduhSataOdgovor | None = Field(description="Model za tekući sat (uvijek model; mjerenje je u `stanica`)")
+    stanica: MjerenjeStaniceOdgovor | None = Field(None, description="Svježe mjerenje stanice; prazno ako grad nema "
+                                                                     "stanicu ili je mjerenje starije od 4 h")
+    ima_stanicu: bool = Field(False, description="Grad ima ručno uparenu stanicu (i kad mjerenje trenutno nije svježe)")
+    savjet: SavjetOdgovor | None = Field(description="Savjet za kategoriju koja se prikazuje (stanica ili model)")
+    prognoza: list[VazduhSataOdgovor] = Field(description="Model, danas i sjutra po lokalnom vremenu")
+    najbolji_danas: NajboljiVazduhOdgovor | None = Field(description="Uzastopni sati sa najnižim indeksom u ostatku "
+                                                                     "dana, po prognozi modela")
+    najbolji_samo_prozor: bool = Field(False, description="true kad se prikazuje mjerenje stanice: prikazuje se samo "
+                                                          "vremenski prozor, bez indeksa iz modela")
+    napomena_najboljeg: str | None = None
+    ritam: RitamOdgovor | None = Field(None, description="Uobičajeni dnevni ritam PM2.5 sa stanice za tekuću sezonu (medijana po satu); prazno za gradove bez stanice i u prelaznim mjesecima")
     izvor: str
     napomena: str
 

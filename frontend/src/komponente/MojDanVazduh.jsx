@@ -1,7 +1,10 @@
 // „Moj dan": sadržaj kartice „Vazduh" za izabrani grad (G1: tri kolone preko cijele širine).
 // Lijevo evropski indeks (EEA), kategorija, PM2.5 i PM10; sredina savjeti i najbolji vazduh do kraja dana; desno grafik po satu.
-import { Sun, Users } from 'lucide-react'
+// Gradovi sa uparenom stanicom (Crna Gora): ako je mjerenje svježe (najviše 4 h), lijevo se prikazuje mjerenje stanice;
+// grafik i najbolji vazduh su i dalje iz prognoze modela (stanica nema prognozu).
+import { Clock, Sun, Users } from 'lucide-react'
 import { danZa, formatirajBroj, intervalSata, intervalSati, obuhvatNajboljeg, kadaJe, nazivDana } from '../formati'
+import { tekstRitma, tekstStarosti } from '../mojDanKartice'
 import { BOJE_AQI, tekstGlavnogZagadjivaca } from '../tekstovi'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import KakoRacunamo from './KakoRacunamo'
@@ -20,8 +23,10 @@ export function OznakaKategorije({ kategorija, naziv }) {
 export function PanelVazduh({ podaci }) {
   const { vazduh, vremenska_zona: zona, azurirano, grad } = podaci
   const sada = vazduh.sada
+  const st = vazduh.stanica
+  const imaModel = Boolean(vazduh.ima_podatke && sada && sada.european_aqi !== null)
 
-  if (!vazduh.ima_podatke || !sada || sada.european_aqi === null) {
+  if (!st && !imaModel) {
     return (
       <div className="nema-podataka-blok">
         <div className="nema-podatka">nema podatka</div>
@@ -32,10 +37,13 @@ export function PanelVazduh({ podaci }) {
   }
 
   // Današnji sati po lokalnom vremenu; prošli i tekući sat po vremenu iz podataka (ne po satu uređaja)
-  const danas = danZa(sada.vrijeme, zona)
+  const sadaIso = sada?.vrijeme ?? st.vrijeme
+  const danas = danZa(sadaIso, zona)
   const najbolji = vazduh.najbolji_danas
+  // Kad se prikazuje mjerenje stanice: samo vremenski prozor najboljeg vazduha, bez indeksa iz modela
+  const samoProzor = vazduh.najbolji_samo_prozor
   // Najbolji period pokriva cijeli (ostatak) dana: vazduh je sličan svaki sat, pa se nijedan sat ne ističe
-  const obuhvat = obuhvatNajboljeg(najbolji, sada.vrijeme, zona)
+  const obuhvat = obuhvatNajboljeg(najbolji, sada?.vrijeme, zona)
   const uNajboljem = (t) => najbolji && !obuhvat && t >= najbolji.od && t < najbolji.do
   const sati = vazduh.prognoza
     .filter((s) => danZa(s.vrijeme, zona) === danas && s.european_aqi !== null)
@@ -43,43 +51,88 @@ export function PanelVazduh({ podaci }) {
       vrijeme: s.vrijeme,
       vrijednost: Math.round(s.european_aqi),
       boja: BOJE_AQI[s.kategorija],
-      proslo: s.vrijeme < sada.vrijeme,
-      tekuci: s.vrijeme === sada.vrijeme,
+      proslo: s.vrijeme < sadaIso,
+      tekuci: s.vrijeme === sadaIso,
       dodatno: [s.naziv_kategorije, `PM2.5: ${formatirajBroj(s.pm2_5, JEDINICA_PM)}`,
         uNajboljem(s.vrijeme) ? 'najbolji vazduh do kraja dana' : null].filter(Boolean).join(' · '),
     }))
   const savjet = vazduh.savjet
+  // Uobičajeni dnevni ritam sa stanice (EEA, tekuća sezona); samo gradovi sa stanicom
+  const ritam = tekstRitma(vazduh.ritam)
   // Link ka EEA tabeli preporuka, iz teksta izvora u bazi (data/aqi_savjeti.csv)
   const linkEea = savjet?.izvor.match(/https?:\/\/[^\s)]+/)?.[0]
 
   return (
     <div className="panel-md panel-md-vazduh">
       <div className="md-kolona">
-        <div className="glavna-brojka">
-          <div className="sporedno">Evropski indeks kvaliteta vazduha · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}</div>
-          <div className="vazduh-red">
-            <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
-            <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />
-          </div>
-        </div>
-        <p className="izvor"><span className="oznaka-procjena">procjena</span>modela (CAMS, ~11 km), ne mjerenje stanice</p>
-        {tekstGlavnogZagadjivaca(sada.glavni_zagadjivac) && (
-          <p className="sporedno mali-tekst">{tekstGlavnogZagadjivaca(sada.glavni_zagadjivac)}</p>
+        {st ? (
+          <>
+            <div className="glavna-brojka">
+              <div className="sporedno">Evropski indeks (iz PM2.5) · mjerenje {kadaJe(st.vrijeme, zona)}</div>
+              <div className="vazduh-red">
+                <VelikaBrojka key={`${grad.naziv}-st-${st.vrijeme}`} vrijednost={Math.round(st.european_aqi)} jedinica="" decimale={0} />
+                {st.kategorija && <OznakaKategorije kategorija={st.kategorija} naziv={st.naziv_kategorije} />}
+              </div>
+            </div>
+            <p className="izvor">{st.izvor}, {tekstStarosti(st.starost_h)}</p>
+            {imaModel && (
+              <p className="sporedno mali-tekst">
+                Procjena modela za ovaj sat: {Math.round(sada.european_aqi)} ({sada.naziv_kategorije}).
+              </p>
+            )}
+            <div className="podkartice">
+              <div className="podkartica">
+                <small>Sitne čestice PM2.5</small>
+                <b>{formatirajBroj(st.pm2_5, JEDINICA_PM)}</b>
+              </div>
+              <div className="podkartica">
+                <small>PM2.5, prosjek 24 h</small>
+                <b>{st.prosjek_24h_pm2_5 !== null ? formatirajBroj(st.prosjek_24h_pm2_5, JEDINICA_PM) : 'još nema'}</b>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="glavna-brojka">
+              <div className="sporedno">Evropski indeks kvaliteta vazduha · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}</div>
+              <div className="vazduh-red">
+                <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
+                <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />
+              </div>
+            </div>
+            <p className="izvor">
+              <span className="oznaka-procjena">procjena</span>modela (CAMS, ~11 km), ne mjerenje stanice; ne prikazuje
+              dobro zagađenje u kotlinama
+            </p>
+            {vazduh.ima_stanicu && (
+              <p className="sporedno mali-tekst">Stanica u ovom gradu trenutno nema mjerenje mlađe od 4 h, pa se prikazuje model.</p>
+            )}
+            {tekstGlavnogZagadjivaca(sada.glavni_zagadjivac) && (
+              <p className="sporedno mali-tekst">{tekstGlavnogZagadjivaca(sada.glavni_zagadjivac)}</p>
+            )}
+            <div className="podkartice">
+              <div className="podkartica">
+                <small>Sitne čestice PM2.5</small>
+                <b>{formatirajBroj(sada.pm2_5, JEDINICA_PM)}</b>
+              </div>
+              <div className="podkartica">
+                <small>PM10</small>
+                <b>{formatirajBroj(sada.pm10, JEDINICA_PM)}</b>
+              </div>
+            </div>
+          </>
         )}
-        <div className="podkartice">
-          <div className="podkartica">
-            <small>Sitne čestice PM2.5</small>
-            <b>{formatirajBroj(sada.pm2_5, JEDINICA_PM)}</b>
-          </div>
-          <div className="podkartica">
-            <small>PM10</small>
-            <b>{formatirajBroj(sada.pm10, JEDINICA_PM)}</b>
-          </div>
-        </div>
 
         {/* Izvori i metode: ništa se ne briše, samo se otvara na klik */}
         <KakoRacunamo>
-          <p><b>Zašto procjena?</b> {vazduh.napomena}</p>
+          {st && (
+            <p>
+              <b>Mjerenje stanice:</b> {st.napomena} Stanica {st.stanica} (WAQI {st.stanica_id}): US AQI za PM2.5{' '}
+              {formatirajBroj(st.us_aqi_pm2_5)}, preračunato po EPA tabeli iz {st.epa_tabela}. Prosjek 24 h se
+              prikazuje kad ima bar 18 od 24 izmjerena sata (sada {st.sati_u_prosjeku}).
+            </p>
+          )}
+          <p><b>{st ? 'Model (grafik i najbolji vazduh):' : 'Zašto procjena?'}</b> {vazduh.napomena}</p>
           <p>
             <b>Indeks i savjet:</b> evropski indeks kvaliteta vazduha (EEA) iz modela, po satu. Indeks je najveći od
             podindeksa pet zagađivača (PM2.5, PM10, NO₂, ozon, SO₂), pa ga ponekad određuje gas, a ne čestice; „najbolji vazduh do kraja dana" je najduži niz
@@ -111,13 +164,29 @@ export function PanelVazduh({ podaci }) {
         <div className="istaknuto istaknuto-zeleno usteda">
           <Sun size={18} strokeWidth={2} aria-hidden="true" className="najcistije-ikona" />
           <span>
-            {najbolji && obuhvat
+            {najbolji && samoProzor
+              ? (obuhvat
+                ? <>Po prognozi modela vazduh je {obuhvat === 'cijeli_dan' ? 'danas ' : ''}<b className="tekst-bolje">{obuhvat === 'cijeli_dan' ? 'sličan cijeli dan' : 'sličan do kraja dana'}</b>.</>
+                : <>Najbolji vazduh do kraja dana: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b>.</>)
+              : najbolji && obuhvat
               ? <>Vazduh je {obuhvat === 'cijeli_dan' ? 'danas ' : ''}<b className="tekst-bolje">{obuhvat === 'cijeli_dan' ? 'sličan cijeli dan' : 'sličan do kraja dana'}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
               : najbolji
               ? <>Najbolji vazduh do kraja dana: <b className="tekst-bolje">{intervalSati(najbolji.od, najbolji.do, zona)}</b> (indeks oko {formatirajBroj(Math.round(najbolji.najnizi_aqi))}).</>
               : 'Za ostatak dana nema prognoze.'}
           </span>
         </div>
+        {najbolji && vazduh.napomena_najboljeg && <p className="izvor">{vazduh.napomena_najboljeg}</p>}
+        {ritam && (
+          <div className="savjet-red savjet-kutija">
+            <Clock size={16} strokeWidth={2} aria-hidden="true" />
+            <div>
+              <b>{ritam.naslov} (mjerenja stanice):</b> {ritam.tekst}
+              <div className="sporedno mali-tekst">
+                Medijana PM2.5 po satu u danu, po lokalnom vremenu. {vazduh.ritam.napomena} Izvor: {vazduh.ritam.izvor}.
+              </div>
+            </div>
+          </div>
+        )}
         {savjet && (
           <p className="izvor">
             {savjet.napomena}
@@ -128,7 +197,7 @@ export function PanelVazduh({ podaci }) {
 
       {sati.length > 0 && (
         <section className="md-kolona grafik-blok md-grafik">
-          <h3>Indeks po satu, danas (lokalno vrijeme)</h3>
+          <h3>{st ? 'Indeks po satu po modelu (procjena), danas' : 'Indeks po satu, danas'} (lokalno vrijeme)</h3>
           <GrafikDana sati={sati} zona={zona} jedinica="EAQI" naziv="Indeks" osaY={{ beginAtZero: true, title: { display: false } }} />
           <div className="legenda-grafika">
             {podaci.kategorije.map((k) => (

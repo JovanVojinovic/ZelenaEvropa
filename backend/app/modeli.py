@@ -101,6 +101,9 @@ class Grad(Baza):
     lon: Mapped[float] = mapped_column(Float)
     glavni_grad: Mapped[bool] = mapped_column(Boolean)
     izvor: Mapped[str] = mapped_column(String(256))
+    # Stanica za mjerenje vazduha (WAQI uid), ručno uparena; prazno = grad nema stanicu (prikazuje se model)
+    waqi_stanica: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    stanica: Mapped[str | None] = mapped_column(String(64), nullable=True)  # naziv stanice, npr. Podgorica UB
 
 
 class EmisioniFaktor(Baza):
@@ -193,6 +196,52 @@ class VazduhPoSatu(Baza):
     pm10: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Zagađivač koji određuje indeks (najveći podindeks): pm2_5 / pm10 / no2 / o3 / so2
     glavni_zagadjivac: Mapped[str | None] = mapped_column(String(8), nullable=True)
+
+
+class VazduhStanica(Baza):
+    """Mjerenja PM2.5 na stanicama (WAQI), po satu, odvojeno od modela (vazduh_po_satu).
+
+    WAQI daje samo posljednje mjerenje, pa se svako novo mjerenje dopisuje: tako se skuplja niz po satu.
+    Ne briše se posle 10 dana (kao ostali živi podaci): služi za kasnije dopunjavanje dnevnog ritma.
+    Samo za internu upotrebu: sirova istorija se ne prikazuje ni kroz API (pravila WAQI-ja).
+    """
+
+    __tablename__ = "vazduh_stanica"
+    __table_args__ = (
+        UniqueConstraint("stanica_id", "vrijeme", name="uq_vazduh_stanica"),
+        Index("ix_vazduh_stanica_grad", "iso3", "grad", "vrijeme"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    iso3: Mapped[str] = mapped_column(String(8))
+    grad: Mapped[str] = mapped_column(String(64))
+    stanica_id: Mapped[str] = mapped_column(String(16))  # WAQI uid
+    vrijeme: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # vrijeme mjerenja kako ga stanica objavi, UTC
+    us_aqi_pm2_5: Mapped[float] = mapped_column(Float)  # kako ga WAQI objavi (iaqi.pm25)
+    pm2_5: Mapped[float] = mapped_column(Float)  # µg/m³, preračunato iz US AQI (EPA tabela iz config.py)
+    izvor: Mapped[str] = mapped_column(String(16), default="stanica")  # 'stanica' (model je u vazduh_po_satu)
+    preuzeto: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VazduhRitam(Baza):
+    """Uobičajeni dnevni ritam PM2.5 na stanici: medijana po satu u danu (lokalno vrijeme), po sezoni.
+
+    Puni ga skripta backend/skripte/uvoz_ritma_vazduha.py iz satnih EEA podataka (gotov ritam, ne sirovi sati).
+    """
+
+    __tablename__ = "vazduh_ritam"
+
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)
+    grad: Mapped[str] = mapped_column(String(64), primary_key=True)
+    sezona: Mapped[str] = mapped_column(String(8), primary_key=True)  # zima (nov–feb) / ljeto (jun–avg)
+    sat: Mapped[int] = mapped_column(Integer, primary_key=True)  # 0–23, lokalno vrijeme (početak sata)
+    medijana_pm2_5: Mapped[float] = mapped_column(Float)  # µg/m³
+    broj_sati: Mapped[int] = mapped_column(Integer)  # koliko izmjerenih sati ulazi u medijanu
+    period_od: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # prvo mjerenje u sezoni (UTC)
+    period_do: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # posljednje mjerenje u sezoni (UTC)
+    opis_perioda: Mapped[str] = mapped_column(String(64))  # npr. „jan–feb i nov 2026"
+    stanica: Mapped[str] = mapped_column(String(16))  # EEA kod stanice, npr. ME0001A
+    izvor: Mapped[str] = mapped_column(String(256))
 
 
 class StrujaPreuzimanje(Baza):
