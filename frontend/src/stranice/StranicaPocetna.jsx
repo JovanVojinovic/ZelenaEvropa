@@ -5,11 +5,12 @@ import { ArrowRight, Map, Puzzle, Sun } from 'lucide-react'
 import MapaPocetne from '../komponente/MapaPocetne'
 import { adresaMapeIzStare } from '../staraAdresa'
 
-// Brojke ispod naslova: 41 država i 15 godišnjih pokazatelja (provjereno: /api/drzave i /api/pokazatelji);
-// konstante, da se početna ne bi čekala na backend
+// Brojke ispod naslova: 41 država i 8 prikaza koje korisnik bira na mapi: 4 godišnja pokazatelja (na_mapi u
+// /api/pokazatelji), „Put do 2030" i 3 uživo (OIE u struji, intenzitet, vazduh). Ostali godišnji pokazatelji se
+// koriste u zagonetki i nisu na mapi, pa se ne broje. Konstante, da se početna ne bi čekala na backend.
 const BROJKE = [
   { broj: '41', opis: 'država' },
-  { broj: '15', opis: 'pokazatelja' },
+  { broj: '8', opis: 'prikaza na mapi', title: '4 godišnja pokazatelja, Put do 2030 i 3 pokazatelja uživo' },
   { broj: 'svaki sat', opis: 'struja i vazduh uživo' },
 ]
 
@@ -44,7 +45,7 @@ export default function StranicaPocetna() {
           </div>
           <dl className="pocetna-brojke">
             {BROJKE.map((b) => (
-              <div key={b.opis}>
+              <div key={b.opis} title={b.title}>
                 <dt>{b.broj}</dt>
                 <dd>{b.opis}</dd>
               </div>
