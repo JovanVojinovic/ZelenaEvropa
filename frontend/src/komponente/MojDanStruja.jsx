@@ -88,6 +88,8 @@ export function PanelStruja({ podaci }) {
 
   const sat = struja.sada
   const eu = struja.prosjek_eu
+  // Udio OIE je iz posljednjeg izmjerenog sata, pa se poredi sa prosjekom EU iz tog istog sata
+  const euOie = struja.prosjek_eu_izmjereni ?? eu
   const sadaVrijednost = intenzitetSada(struja)
   // Tekući sat (po vremenu servera): prvi sat procjene koji još nije prošao
   const tekuci = struja.prognoza.find((s) => !s.proslo)
@@ -141,7 +143,11 @@ export function PanelStruja({ podaci }) {
           <div className="podkartica">
             <small>Obnovljivi izvori</small>
             <b>{formatirajBroj(sat.udio_oie, '%')}</b>
-            {eu && <small>EU: {formatirajBroj(eu.udio_oie, '%')}</small>}
+            {euOie && (
+              <small title={`prosjek EU (${nazivDana(euOie.vrijeme, zona)} ${satNaziv(euOie.vrijeme, zona)}): ${formatirajBroj(euOie.udio_oie, '%')}`}>
+                EU{euOie.isti_sat ? '' : ` (${satNaziv(euOie.vrijeme, zona)})`}: {formatirajBroj(euOie.udio_oie, '%')}
+              </small>
+            )}
           </div>
           <div className="podkartica">
             <small>Posljednji izmjereni sat</small>
@@ -168,6 +174,12 @@ export function PanelStruja({ podaci }) {
               <b>Prosjek EU:</b> {formatirajBroj(eu.intenzitet, JEDINICA)}, OIE {formatirajBroj(eu.udio_oie, '%')}; {nazivDana(eu.vrijeme, zona)}{' '}
               {intervalSata(eu.vrijeme, zona)}, izmjereno ({eu.broj_drzava} od 27 članica sa podacima za taj sat, ponderisano proizvodnjom).
               {eu.isti_sat ? ' Isti sat kao vrijednost države.' : ' Za sat vrijednosti države prosjek EU još ne postoji, pa je uzet najbliži raspoloživi.'}
+            </p>
+          )}
+          {euOie && euOie.vrijeme !== eu?.vrijeme && (
+            <p>
+              <b>Obnovljivi izvori naspram EU:</b> udio OIE je iz posljednjeg izmjerenog sata ({nazivDana(sat.vrijeme, zona)}{' '}
+              {intervalSata(sat.vrijeme, zona)}), pa se poredi sa prosjekom EU iz {euOie.isti_sat ? 'istog sata' : `najbližeg raspoloživog sata (${nazivDana(euOie.vrijeme, zona)} ${intervalSata(euOie.vrijeme, zona)})`}: {formatirajBroj(euOie.udio_oie, '%')}.
             </p>
           )}
           <p>

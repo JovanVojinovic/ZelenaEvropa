@@ -170,8 +170,11 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
     # Prosjek EU iz istog sata kao vrijednost „sada" koja se prikazuje: izmjereni posljednji sat, a kad država ima
     # stariji podatak, procjena za tekući sat (za njega prosjeka EU još nema, pa se uzima najbliži raspoloživi)
     sat_sada = (pocetak_sata(sada) if d_stariji and je_procjena else posljednji) if posljednji else None
-    eu = (prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, sat_sada)), sat_sada)
-          if sat_sada else None)
+    # mjere od posljednjeg izmjerenog sata (najstariji od ta dva) pokrivaju oba sata
+    po_satu = prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, posljednji)) if posljednji else {}
+    eu = prosjek_eu_odgovor(po_satu, sat_sada) if sat_sada else None
+    # Udio OIE je izmjeren (posljednji sat), pa se poredi sa prosjekom EU iz tog istog sata
+    eu_izmjereni = prosjek_eu_odgovor(po_satu, posljednji) if posljednji else None
 
     def zaokruzi(x):
         return round(x, 1) if x is not None else None
@@ -197,6 +200,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         preuzeto=preuzeto_drzave(sesija, d.iso3),
         intenzitet_sada=zaokruzi(intenzitet_sada), intenzitet_sada_je_procjena=je_procjena,
         prosjek_eu=eu,
+        prosjek_eu_izmjereni=eu_izmjereni,
         prognoza=[sat_odgovor(p, zeleni, prljavi, sada, serija) for p in procjene],
         zeleni_intervali=u_intervale(zeleni),
         najzeleniji_sat=sat_odgovor(najzeleniji, zeleni, prljavi, sada, serija) if najzeleniji else None,

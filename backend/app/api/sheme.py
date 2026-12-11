@@ -383,6 +383,9 @@ class StrujaMogDanaOdgovor(BaseModel):
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU za poređenje, iz sata vrijednosti „sada\" "
                                                                 "(izmjereni sat ili, kad je to procjena, tekući sat), "
                                                                 "a ako za njega nema prosjeka, iz najbližeg raspoloživog")
+    prosjek_eu_izmjereni: ProsjekEuSadaOdgovor | None = Field(
+        None, description="Prosjek EU iz posljednjeg izmjerenog sata države (za poređenje udjela OIE iz `sada`); "
+                          "ako za njega nema prosjeka, iz najbližeg raspoloživog")
     prognoza: list[SatPrognozeStrujeOdgovor] = Field(description="Danas (i sjutra, ako ima procjenu) po lokalnom vremenu")
     zeleni_intervali: list[IntervalOdgovor] = Field(description="Uzastopni zeleni sati spojeni u intervale")
     najzeleniji_sat: SatPrognozeStrujeOdgovor | None = Field(description="Od sadašnjeg sata do kraja procjene (sjutra, ako postoji)")

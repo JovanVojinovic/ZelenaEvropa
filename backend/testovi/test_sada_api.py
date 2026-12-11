@@ -123,6 +123,15 @@ def test_moj_dan_stariji_podatak_i_prosjek_eu(klijent):
     assert not s["stariji_podatak"]
     # „sada" je izmjereni sat (prije 3 h), pa je i prosjek EU iz tog sata
     assert s["sada"]["vrijeme"] == iso(3) and s["prosjek_eu"]["vrijeme"] == iso(3) and s["prosjek_eu"]["isti_sat"]
+    assert s["prosjek_eu_izmjereni"] == s["prosjek_eu"]
+
+
+def test_moj_dan_udio_oie_poredi_sa_eu_iz_istog_izmjerenog_sata(klijent):
+    # Crna Gora: posljednji izmjereni sat je od juče (prije 26 h); udio OIE iz tog sata se poredi sa EU iz istog sata
+    s = klijent.get("/api/moj-dan?drzava=MNE").json()["struja"]
+    assert s["stariji_podatak"]
+    assert s["prosjek_eu_izmjereni"]["vrijeme"] == s["sada"]["vrijeme"] == iso(26)
+    assert s["prosjek_eu_izmjereni"]["isti_sat"]
 
 
 
