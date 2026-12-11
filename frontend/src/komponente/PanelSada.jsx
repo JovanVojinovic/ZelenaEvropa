@@ -107,7 +107,10 @@ function Struja({ podaci, pokazatelj }) {
         />
         {/* Vrijeme preuzimanja ostaje vidljivo; izvor i ograničenja računa su iza „Izvori ⓘ" (E2) */}
         <div className="red-izvori">
-          {azurirano.struja && <p className="izvor">Preuzeto {kadaJe(azurirano.struja, zona)} (lokalno vrijeme)</p>}
+          {/* Kad je preuzet podatak ove države (stariji backend: posljednje osvježavanje uopšte) */}
+          {(struja.preuzeto ?? azurirano.struja) && (
+            <p className="izvor">Preuzeto {kadaJe(struja.preuzeto ?? azurirano.struja, zona)} (lokalno vrijeme)</p>
+          )}
           <Izvori>
             <p>Izvor: {struja.izvor}.</p>
             <p>{struja.napomena}</p>

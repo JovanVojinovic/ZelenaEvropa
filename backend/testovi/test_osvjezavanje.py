@@ -170,3 +170,22 @@ def test_samo_neso_bez_entsoe_nije_uspjeh(baza, monkeypatch):
     with baza() as s:
         red = s.get(o.Osvjezavanje, o.STRUJA)
         assert o.treba_ponoviti_struju(red.posljednji_uspjeh, red.posljednji_pokusaj)
+
+
+# ---------- vrijeme preuzimanja po državi ----------
+
+def test_upis_proizvodnje_biljezi_vrijeme_preuzimanja_drzave(baza):
+    podaci = {("B12", SADA): 100.0}
+    with baza() as s:
+        o._upisi(s, "MNE", o.PROIZVODNJA, podaci)
+        s.commit()
+        prvo = s.get(o.StrujaPreuzimanje, "MNE").preuzeto
+    with baza() as s:
+        o._upisi(s, "MNE", o.PROIZVODNJA, podaci)  # drugo preuzimanje: isti red, novo vrijeme
+        s.commit()
+        assert s.query(o.StrujaPreuzimanje).count() == 1
+        assert s.get(o.StrujaPreuzimanje, "MNE").preuzeto >= prvo
+    with baza() as s:  # prognoza nije proizvodnja: ne mijenja vrijeme preuzimanja
+        o._upisi(s, "SRB", o.PROGNOZA_POTROSNJE, {("potrosnja", SADA): 5000.0})
+        s.commit()
+        assert s.get(o.StrujaPreuzimanje, "SRB") is None

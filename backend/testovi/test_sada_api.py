@@ -14,13 +14,14 @@ from sqlalchemy.pool import StaticPool
 from app.api import moj_dan, sada
 from app.db import Baza, daj_sesiju
 from app.main import app
-from app.modeli import StrujaProizvodnja
+from app.modeli import Osvjezavanje, StrujaPreuzimanje, StrujaProizvodnja
 from app.referentni_podaci import sinhronizuj_referentne_tabele
 from app.vrijeme import pocetak_sata, sada_utc
 
 CLANICE = ['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'EST', 'FIN', 'GRC', 'HUN', 'IRL', 'ITA', 'LVA', 'LTU', 'LUX',
            'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN']
 SAT = pocetak_sata(sada_utc())
+PREUZETO_FRA = SAT - timedelta(minutes=10)
 POSLJEDNJI = {**{iso3: 3 for iso3 in CLANICE}, "DEU": 2, "FRA": 5, "MNE": 26}  # prije koliko sati
 
 
@@ -42,6 +43,10 @@ def klijent(monkeypatch):
         sinhronizuj_referentne_tabele(s)
         for iso3, prije in POSLJEDNJI.items():
             s.add_all(redovi(iso3, prije))
+        # posljednji „uspjeh" je star (osvježavanje se upisuje tek na kraju), a Francuska je preuzeta prije 10 min
+        s.add(Osvjezavanje(izvor="struja", posljednji_pokusaj=SAT - timedelta(hours=10),
+                           posljednji_uspjeh=SAT - timedelta(hours=10), poruka=""))
+        s.add(StrujaPreuzimanje(iso3="FRA", preuzeto=PREUZETO_FRA))
         s.commit()
 
     def sesija():
@@ -80,3 +85,14 @@ def test_panel_drzave_poredi_sa_prosjekom_eu_iz_njenog_sata(klijent):
     d = klijent.get("/api/sada/drzava/FRA").json()
     assert d["struja"]["posljednji_sat"]["vrijeme"] == iso(5)
     assert d["struja"]["prosjek_eu"]["vrijeme"] == iso(5) and d["struja"]["prosjek_eu"]["isti_sat"]
+
+
+def test_vrijeme_azuriranja_je_posljednje_preuzimanje_ne_stari_uspjeh(klijent):
+    d = klijent.get("/api/sada/mapa?pokazatelj=oie").json()
+    assert d["azurirano"]["struja"] == PREUZETO_FRA.isoformat().replace("+00:00", "Z")
+
+
+def test_panel_pokazuje_kad_je_preuzeta_bas_ta_drzava(klijent):
+    assert klijent.get("/api/sada/drzava/FRA").json()["struja"]["preuzeto"] == PREUZETO_FRA.isoformat().replace("+00:00", "Z")
+    # za državu bez zapisa (stari podaci): nema vremena, frontend tada pokazuje opšte vrijeme ažuriranja
+    assert klijent.get("/api/sada/drzava/AUT").json()["struja"]["preuzeto"] is None

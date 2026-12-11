@@ -172,7 +172,7 @@ export function PanelStruja({ podaci }) {
           )}
           <p>
             <b>Izvori:</b> {struja.izvor}.
-            {azurirano.struja && <> Preuzeto {kadaJe(azurirano.struja, zona)} (lokalno vrijeme).</>}
+            {(struja.preuzeto ?? azurirano.struja) && <> Preuzeto {kadaJe(struja.preuzeto ?? azurirano.struja, zona)} (lokalno vrijeme).</>}
           </p>
           <p><b>Ograničenja:</b> {struja.napomena}</p>
         </KakoRacunamo>

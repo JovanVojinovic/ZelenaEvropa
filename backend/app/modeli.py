@@ -193,6 +193,15 @@ class VazduhPoSatu(Baza):
     pm10: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
+class StrujaPreuzimanje(Baza):
+    """Kad je proizvodnja struje za državu posljednji put preuzeta sa izvora i upisana (UTC). Jedno osvježavanje
+    traje i po nekoliko minuta i države se upisuju jedna po jedna, pa se vrijeme preuzimanja prikazuje po državi."""
+    __tablename__ = "struja_preuzimanja"
+
+    iso3: Mapped[str] = mapped_column(String(8), primary_key=True)
+    preuzeto: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Osvjezavanje(Baza):
     """Stanje osvježavanja po izvoru (struja, vazduh): kad je posljednji put pokušano i kad je uspjelo."""
     __tablename__ = "osvjezavanja"

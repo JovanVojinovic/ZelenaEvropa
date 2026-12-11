@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.drzave import nadji_drzavu
@@ -22,7 +22,7 @@ from app.citanje_zivih import (
     u_kategorije, ucitaj_faktore, ucitaj_kategorije, vazduh_grada, vazduh_u_satu,
 )
 from app.db import daj_sesiju
-from app.modeli import Drzava, Grad
+from app.modeli import Drzava, Grad, StrujaPreuzimanje
 from app.osvjezavanje import ENERGINET, FUNKCIJE, NESO, STRUJA, VAZDUH, pokreni_ako_zastarjelo, stanje_osvjezavanja, u_toku
 from app.preuzimanje import energinet, neso
 from app.servisi.struja import Mjera, izracunaj_mjeru, prosjeci_eu_po_satu, prosjek_eu_za_sat, serija_mjera
@@ -97,12 +97,22 @@ POKAZATELJI_SADA = {
 
 
 def azurirano(sesija: Session) -> AzuriranoOdgovor:
+    """Vrijeme ažuriranja za natpis ispod mape. Struja: kad je posljednja država dobila nove podatke. Osvježavanje
+    traje i po nekoliko minuta, a „posljednji uspjeh\" se upisuje tek na kraju (sa vremenom početka), pa bi natpis
+    kasnio za podacima koji su već na mapi."""
     stanje = stanje_osvjezavanja(sesija)
 
     def uspjeh(izvor):
         r = stanje.get(izvor)
         return utc(r.posljednji_uspjeh) if r and r.posljednji_uspjeh else None
-    return AzuriranoOdgovor(struja=uspjeh(STRUJA), vazduh=uspjeh(VAZDUH))
+    vremena = [t for t in (uspjeh(STRUJA), sesija.scalar(select(func.max(StrujaPreuzimanje.preuzeto)))) if t]
+    return AzuriranoOdgovor(struja=max(utc(t) for t in vremena) if vremena else None, vazduh=uspjeh(VAZDUH))
+
+
+def preuzeto_drzave(sesija: Session, iso3: str):
+    """Kad je proizvodnja države posljednji put preuzeta (None: prije uvođenja ovog zapisa)."""
+    r = sesija.get(StrujaPreuzimanje, iso3)
+    return utc(r.preuzeto) if r else None
 
 
 def kategorije_odgovor(savjeti) -> list[KategorijaVazduhaOdgovor]:
@@ -247,6 +257,7 @@ def sada_drzava(iso3: str, sesija: Session = Depends(daj_sesiju)):
         serija=[mjera_odgovor(sat, m) for sat, m in sorted(serija.items())],
         prosjek_eu=prosjek_eu_odgovor(prosjeci_eu(sesija, mjere_za_poredjenje(sesija, faktori, posljednji)), posljednji)
         if posljednji else None,
+        preuzeto=preuzeto_drzave(sesija, drzava.iso3),
         izvor=izvor_struje(drzava),
         napomena=napomena_struje(drzava, bool(serija)),
     )

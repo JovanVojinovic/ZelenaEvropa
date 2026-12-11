@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.drzave import nadji_drzavu
 from app.api.sada import (
     IZVOR_VAZDUHA, NAPOMENA_VAZDUHA, azurirano, izvor_struje, kategorije_odgovor, mjera_odgovor, mjere_za_poredjenje,
-    napomena_struje, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
+    napomena_struje, preuzeto_drzave, prosjeci_eu, prosjek_eu_odgovor, vazduh_odgovor,
 )
 from app.api.sheme import (
     DrzavaOdgovor, GradOdgovor, IntervalOdgovor, MojDanOdgovor, NajboljiVazduhOdgovor, SatPrognozeStrujeOdgovor,
@@ -194,6 +194,7 @@ def moj_dan(drzava: str = Query(..., description="ISO3 kod države, npr. MNE"),
         napomena_sjutra=NAPOMENA_SJUTRA if serija and not ima_sjutra else None,
         sada=mjera_odgovor(posljednji, serija[posljednji]) if posljednji else None,
         kasni=d_kasni, napomena_kasnjenja=NAPOMENA_KASNJENJA if d_kasni else None,
+        preuzeto=preuzeto_drzave(sesija, d.iso3),
         intenzitet_sada=zaokruzi(intenzitet_sada), intenzitet_sada_je_procjena=je_procjena,
         prosjek_eu=eu,
         prognoza=[sat_odgovor(p, zeleni, prljavi, sada, serija) for p in procjene],

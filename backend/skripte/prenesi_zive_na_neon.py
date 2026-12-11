@@ -40,7 +40,7 @@ os.environ["DATABASE_URL"] = _neon
 from sqlalchemy import create_engine, delete, func, inspect, insert, select  # noqa: E402
 
 from app.db import Baza, SesijaLokalna, engine  # noqa: E402
-from app.modeli import Osvjezavanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu  # noqa: E402
+from app.modeli import Osvjezavanje, StrujaPreuzimanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu  # noqa: E402
 from app.osvjezavanje import DOPUNA_DANA  # noqa: E402
 from app.referentni_podaci import napravi_tabele, sinhronizuj_referentne_tabele  # noqa: E402
 from app.vrijeme import pocetak_sata, sada_utc, utc  # noqa: E402
@@ -83,9 +83,12 @@ def prenesi(lokalna, od) -> None:
 
     with lokalna.connect() as k:
         stanje = [u_red(Osvjezavanje, r) for r in k.execute(select(Osvjezavanje))]
+        preuzimanja = [u_red(StrujaPreuzimanje, r) for r in k.execute(select(StrujaPreuzimanje))]
     with SesijaLokalna() as s:
         for r in stanje:
             s.merge(Osvjezavanje(**r))
+        for r in preuzimanja:  # kad je koja država preuzeta (za „Preuzeto …" u panelu)
+            s.merge(StrujaPreuzimanje(**r))
         s.commit()
     for r in stanje:
         log.info("osvježavanje %s: posljednji uspjeh %s UTC", r["izvor"],

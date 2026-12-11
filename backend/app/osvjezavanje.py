@@ -26,7 +26,8 @@ from sqlalchemy.orm import Session
 
 from app.db import SesijaLokalna
 from app.modeli import (
-    Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest, VijestDrzava,
+    Drzava, Grad, Osvjezavanje, RssIzvor, StrujaPreuzimanje, StrujaPrognoza, StrujaProizvodnja, VazduhPoSatu, Vijest,
+    VijestDrzava,
     VijestKljucnaRijec, VijestPreskok, VijestTema,
 )
 from app.preuzimanje import energinet, entsoe, neso, openmeteo, rss, slike
@@ -144,6 +145,12 @@ def _upisi(sesija: Session, iso3: str, upit: str, podaci: dict) -> None:
                        (StrujaProizvodnja.iso3 == iso3, StrujaProizvodnja.vrijeme >= min(sati),
                         StrujaProizvodnja.vrijeme <= max(sati)),
                        [dict(iso3=iso3, vrijeme=sat, izvor_energije=izvor, mw=mw) for (izvor, sat), mw in podaci.items()])
+        # vrijeme preuzimanja države (ista transakcija kao proizvodnja; isto za ENTSO-E, NESO i Energinet)
+        red = sesija.get(StrujaPreuzimanje, iso3)
+        if red is None:
+            sesija.add(StrujaPreuzimanje(iso3=iso3, preuzeto=sada_utc()))
+        else:
+            red.preuzeto = sada_utc()
     else:
         _zameni_redove(sesija, StrujaPrognoza,
                        (StrujaPrognoza.iso3 == iso3, StrujaPrognoza.vrsta.in_(VRSTE_U_UPITU[upit]),

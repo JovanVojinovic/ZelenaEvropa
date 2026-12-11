@@ -179,7 +179,8 @@ class VremenskaMasinaOdgovor(BaseModel):
 
 class AzuriranoOdgovor(BaseModel):
     """Kad su podaci posljednji put uspješno preuzeti sa izvora (UTC)."""
-    struja: datetime | None = Field(description="Posljednje uspješno preuzimanje sa ENTSO-E")
+    struja: datetime | None = Field(description="Posljednje preuzimanje struje (ENTSO-E, NESO, Energinet): kad je "
+                                                "posljednja država dobila nove podatke")
     vazduh: datetime | None = Field(description="Posljednje uspješno preuzimanje sa Open-Meteo")
 
 
@@ -289,6 +290,7 @@ class StrujaDrzaveOdgovor(BaseModel):
     serija: list[MjeraStrujeOdgovor] = Field(description="Posljednjih 7 dana, po satu")
     prosjek_eu: ProsjekEuSadaOdgovor | None = Field(description="Prosjek EU iz istog sata kao posljednji potpuni sat "
                                                                 "države (ili najbližeg raspoloživog)")
+    preuzeto: datetime | None = Field(None, description="Kad je proizvodnja ove države posljednji put preuzeta (UTC)")
     izvor: str
     napomena: str
 
@@ -354,6 +356,7 @@ class StrujaMogDanaOdgovor(BaseModel):
     sada: MjeraStrujeOdgovor | None = Field(description="Posljednji potpuni izmjereni sat")
     kasni: bool = Field(description="Posljednji potpuni sat je stariji od granice kašnjenja")
     napomena_kasnjenja: str | None
+    preuzeto: datetime | None = Field(None, description="Kad je proizvodnja ove države posljednji put preuzeta (UTC)")
     intenzitet_sada: float | None = Field(description="Intenzitet za utičnicu: procjena za tekući sat (ista metoda kao za "
                                                       "najzeleniji sat); ako procjene nema, posljednji izmjereni sat")
     intenzitet_sada_je_procjena: bool
