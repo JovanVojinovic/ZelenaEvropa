@@ -136,3 +136,12 @@ def test_napomena_starijeg_podatka_navodi_stvarni_izvor(klijent):
     assert "NESO" in gbr["napomena_starijeg_podatka"] and "ENTSO-E" not in gbr["napomena_starijeg_podatka"]
     dnk = klijent.get("/api/moj-dan?drzava=DNK").json()["struja"]
     assert "Energinet" in dnk["napomena_starijeg_podatka"]
+
+
+def test_prosjek_eu_po_satu_za_grafik(klijent):
+    """Linija EU na grafiku 7 dana (trag zagonetke „čistija od prosjeka EU"): samo sati sa bar 20 članica."""
+    d = klijent.get("/api/sada/eu").json()
+    vremena = [s["vrijeme"] for s in d["serija"]]
+    assert vremena == sorted(vremena)
+    assert vremena[-1] == iso(3)  # prije 2 sata podatke ima samo Njemačka
+    assert all(s["broj_drzava"] >= 20 for s in d["serija"])

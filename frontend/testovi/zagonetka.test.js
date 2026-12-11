@@ -126,6 +126,8 @@ test('„Traži na sajtu →": adresa mape sa pokazateljem, karticom i tabelom',
   assert.equal(adresaTraga({ rezim: 'godisnje', pokazatelj: 'co2_po_stanovniku', drzava: 'ITA', kartica: 'vremeplov' }),
     '/mapa?pokazatelj=co2_po_stanovniku&drzava=ITA&kartica=vremeplov')
   assert.equal(adresaTraga({ rezim: 'sada', pokazatelj: 'intenzitet' }), '/mapa?rezim=sada&pokazatelj=intenzitet')
+  assert.equal(adresaTraga({ rezim: 'sada', pokazatelj: 'intenzitet', drzava: 'DEU', poredi: 'DEU' }),
+    '/mapa?rezim=sada&pokazatelj=intenzitet&drzava=DEU&poredi=DEU')
   assert.equal(adresaTraga({ rezim: 'godisnje', pokazatelj: 'put_do_2030' }), '/mapa?pokazatelj=put_do_2030')
   assert.equal(adresaTraga({ rezim: 'godisnje', drzava: 'PRT', kartica: 'pregled' }), '/mapa?drzava=PRT')
   assert.equal(adresaTraga({ rezim: 'godisnje' }), '/mapa')

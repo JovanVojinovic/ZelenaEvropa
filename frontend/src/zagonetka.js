@@ -189,6 +189,8 @@ export function adresaTraga(link) {
   if (link?.drzava) p.set('drzava', link.drzava)
   if (link?.kartica && link.kartica !== 'pregled') p.set('kartica', link.kartica)
   if (link?.tabela) p.set('tabela', '1')
+  // trag uživo „čistija nego Njemačka / EU": linija te države ili EU na grafiku 7 dana u panelu „Sada"
+  if (link?.poredi) p.set('poredi', link.poredi)
   const upit = p.toString()
   return upit ? `/mapa?${upit}` : '/mapa'
 }

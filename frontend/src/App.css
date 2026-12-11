@@ -1752,6 +1752,13 @@
 .panel .grafik {
   height: 170px;
 }
+/* grafik sa linijom za poređenje: legenda ispod zauzima mjesto */
+.panel .grafik.sa-legendom {
+  height: 205px;
+}
+.poredjenje-grafika {
+  margin: 0 0 6px;
+}
 .panel-vrh .velika-brojka .broj {
   font-size: 2.5rem;
 }

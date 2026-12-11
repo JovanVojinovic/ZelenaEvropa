@@ -219,6 +219,12 @@ class ProsjekEuSadaOdgovor(MjeraStrujeOdgovor):
                                              "(sat piše u `vrijeme`)")
 
 
+class SadaEuOdgovor(BaseModel):
+    serija: list[ProsjekEuSadaOdgovor] = Field(description="Prosjek članica EU za svaki sat posljednjih 7 dana "
+                                                           "(samo sati sa podacima za bar 20 članica)")
+    napomena: str
+
+
 class VazduhSataOdgovor(BaseModel):
     vrijeme: datetime = Field(description="Početak sata (UTC)")
     european_aqi: float | None
@@ -487,6 +493,8 @@ class LinkTragaOdgovor(BaseModel):
     drzava: str | None = Field(None, description="Imenovana država čiji panel treba otvoriti (nikad tražena)")
     kartica: str | None = Field(None, description="Kartica panela: pregled / trend / vremeplov")
     tabela: bool = Field(False, description="Otvoriti i tabelu ispod mape")
+    poredi: str | None = Field(None, description="Režim Sada: država (ISO3) ili `EU` čija se linija dodaje na "
+                                                 "grafik 7 dana u panelu svake države (provjera traga uživo)")
 
 
 class TragOdgovor(BaseModel):

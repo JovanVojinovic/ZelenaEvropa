@@ -70,6 +70,8 @@ export default function StranicaMapa() {
   // Kartica u panelu države (Pregled / Trend / Vremeplov / Vijesti) ostaje ista kad se klikne druga država
   const karticaPanela = KARTICE_IZ_ADRESE.includes(parametri.get('kartica')) ? parametri.get('kartica') : 'pregled'
   const prikaziTabelu = parametri.get('tabela') === '1'
+  // Režim „Sada": linija za poređenje na grafiku 7 dana (?poredi=DEU ili EU), iz traga zagonetke uživo
+  const poredi = /^([A-Z]{3}|EU)$/.test(parametri.get('poredi') ?? '') ? parametri.get('poredi') : null
   const postaviParametre = (izmjene, opcije) => {
     const novi = new URLSearchParams(parametri)
     for (const [k, v] of Object.entries(izmjene)) {
@@ -271,6 +273,8 @@ export default function StranicaMapa() {
               pokazatelj={pokazateljSada}
               naIzbor={izaberiPokazatelj}
               naZatvori={() => setIzabranaDrzava(null)}
+              poredi={poredi}
+              naUkloniPoredjenje={() => postaviParametre({ poredi: null }, { replace: true })}
             />
           ) : izabranaDrzava ? (
             <PanelDrzave

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.drzave import nadji_drzavu
 from app.api.sheme import (
     AzuriranoOdgovor, GradOdgovor, IzvorStrujeOdgovor, KategorijaVazduhaOdgovor, MjeraStrujeOdgovor,
-    PokazateljSadaOdgovor, ProsjekEuSadaOdgovor, RazlogBezPodatka, SadaDrzavaOdgovor, SadaMapaOdgovor, StanjeOsvjezavanjaOdgovor,
+    PokazateljSadaOdgovor, ProsjekEuSadaOdgovor, RazlogBezPodatka, SadaDrzavaOdgovor, SadaEuOdgovor, SadaMapaOdgovor, StanjeOsvjezavanjaOdgovor,
     StrujaDrzaveOdgovor, TackaVazduhaOdgovor, VazduhDrzaveOdgovor, VazduhSataOdgovor, VrijednostSadaOdgovor,
 )
 from app.citanje_zivih import (
@@ -228,6 +228,23 @@ def sada_mapa(pokazatelj: PokazateljSada = Query(PokazateljSada.intenzitet),
         granica_starijeg_podatka_h=STARIJI_PODATAK_POSLE_SATI,
         napomena=NAPOMENA_VAZDUHA if pokazatelj == PokazateljSada.vazduh else NAPOMENA_STRUJE,
         azurirano=azurirano(sesija),
+    )
+
+
+@ruter.get(
+    "/sada/eu",
+    response_model=SadaEuOdgovor,
+    summary="Prosjek EU po satu (posljednjih 7 dana)",
+    description="Prosjek članica EU (ponderisan proizvodnjom) za intenzitet i udio OIE, za svaki sat posljednjih "
+                "7 dana sa podacima za bar 20 članica. Služi kao linija za poređenje na grafiku u panelu „Sada\".",
+)
+def sada_eu(sesija: Session = Depends(daj_sesiju)):
+    pokreni_ako_zastarjelo(sesija)
+    po_satu = prosjeci_eu(sesija, mjere_svih(sesija, ucitaj_faktore(sesija), sati=7 * 24))
+    return SadaEuOdgovor(
+        serija=[ProsjekEuSadaOdgovor(vrijeme=sat, intenzitet=round(m.intenzitet, 1), udio_oie=round(m.udio_oie, 1),
+                                     broj_drzava=broj) for sat, (m, broj) in sorted(po_satu.items())],
+        napomena="Prosjek članica EU sa podacima za taj sat, ponderisan proizvodnjom (veća država utiče više).",
     )
 
 

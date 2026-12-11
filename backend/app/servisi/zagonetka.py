@@ -686,7 +686,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                 eu = u.eu_mapa[0 if mjera == "intenzitet" else 1]
                 sa_mape.append(Trag(
                     kljuc=f"uzivo:{mjera}:eu:{o}", vrsta=UZIVO_MAPA, uzivo=True, pokazatelj=f"sada_{mjera}",
-                    maska=maska(f"eu:{o}"), link=link,
+                    maska=maska(f"eu:{o}"), link={**link, "poredi": "EU"},
                     tekst=f"{UVOD_UZIVO} imala {m[o]} od prosjeka EU (mapa „Sada\", {m['naziv']}).",
                     kratko=f"{m[f'k_{o}']} nego EU",
                     detalj=f"{vrijednost}; prosjek EU {formatiraj_broj(eu, m['jedinica'])}."))
@@ -696,7 +696,7 @@ def tragovi_uzivo(c: Cinjenice, t: str, reference: list[str]) -> tuple[list[Trag
                     sa_mape.append(Trag(
                         kljuc=f"uzivo:{mjera}:ref:{ref}:{o}", vrsta=UZIVO_MAPA, uzivo=True, referenca=ref,
                         poznata=ref in POZNATE, pokazatelj=f"sada_{mjera}", maska=maska(f"ref:{ref}:{o}"),
-                        link={**link, "drzava": ref},
+                        link={**link, "drzava": ref, "poredi": ref},
                         tekst=f"{UVOD_UZIVO} imala {m[o]} nego {_naziv(c, ref)} (mapa „Sada\", {m['naziv']}).",
                         kratko=f"{m[f'k_ref_{o}']} nego {_kratak_naziv(c, ref)}",  # munja kaže da je uživo
                         detalj=f"{vrijednost}; {_naziv(c, ref)}: "

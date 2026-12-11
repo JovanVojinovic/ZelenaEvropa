@@ -175,6 +175,23 @@ def test_drzave_bez_struje_uzivo(c):
             assert not bez & set(c.iz_maske(tr.maska)), tr.kljuc
 
 
+def test_trag_uzivo_link_dodaje_liniju_za_poredjenje(c):
+    """Trag „čistija nego Njemačka/EU u svakom satu" vodi na grafik 7 dana sa linijom te države ili EU."""
+    vidjeno = set()
+    for t in c.uzivo.drzave:
+        sa_mape, _ = tragovi_uzivo(c, t, ["DEU"])
+        for tr in sa_mape:
+            if ":ref:" in tr.kljuc:
+                assert tr.link["poredi"] == "DEU" and tr.link["rezim"] == "sada"
+                vidjeno.add("ref")
+            elif ":eu:" in tr.kljuc:
+                assert tr.link["poredi"] == "EU"
+                vidjeno.add("eu")
+            else:
+                assert "poredi" not in tr.link
+    assert vidjeno == {"ref", "eu"}  # probni podaci daju obje vrste
+
+
 def test_trag_uzivo_vazi_u_svakom_od_24_sata(c):
     """Uslov koji ne važi u jednom satu (od 24) ne daje trag; maska sadrži samo države za koje važi svih 24 h."""
     for t in c.uzivo.drzave:

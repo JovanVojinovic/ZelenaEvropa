@@ -50,7 +50,23 @@ function MiksIzvora({ izvori }) {
   )
 }
 
-function Struja({ podaci, pokazatelj }) {
+// Linija za poređenje na grafiku 7 dana (iz adrese ?poredi=DEU ili ?poredi=EU, npr. iz traga zagonetke uživo)
+function usePoredjenje(poredi, iso3) {
+  const [linija, setLinija] = useState(null)
+  useEffect(() => {
+    setLinija(null)
+    if (!poredi || poredi === iso3) return
+    const zahtjev = poredi === 'EU'
+      ? preuzmi('/api/sada/eu').then((d) => ({ kod: 'EU', naziv: 'Prosjek EU', serija: d.serija }))
+      : preuzmi(`/api/sada/drzava/${poredi}`).then((d) => ({ kod: poredi, naziv: d.naziv, serija: d.struja.serija }))
+    let aktivno = true
+    zahtjev.then((l) => aktivno && setLinija(l)).catch(() => {})
+    return () => { aktivno = false }
+  }, [poredi, iso3])
+  return linija
+}
+
+function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
   const { struja, vremenska_zona: zona, azurirano } = podaci
   const jedinica = JEDINICE[pokazatelj]
   if (!struja.ima_podatke) {
@@ -100,10 +116,20 @@ function Struja({ podaci, pokazatelj }) {
 
       <section className="podkartica-velika">
         <h3>Posljednjih 7 dana, po satu</h3>
+        {poredjenje && (
+          <p className="sporedno mali-tekst poredjenje-grafika">
+            Isprekidana linija: {poredjenje.naziv}, za poređenje (npr. trag zagonetke „u svakom od posljednja 24 sata").{' '}
+            <button type="button" className="dugme-link mali" onClick={naUkloniPoredjenje}>Ukloni liniju</button>
+          </p>
+        )}
         <GrafikSata
-          key={pokazatelj}
+          key={`${pokazatelj}-${poredjenje?.kod ?? ''}`}
           tacke={struja.serija.map((s) => ({ vrijeme: s.vrijeme, vrijednost: s[kljuc] }))}
-          zona={zona} jedinica={jedinica} naziv={NAZIVI[pokazatelj]}
+          zona={zona} jedinica={jedinica} naziv={poredjenje ? podaci.naziv : NAZIVI[pokazatelj]}
+          poredjenje={poredjenje && {
+            naziv: poredjenje.naziv,
+            tacke: poredjenje.serija.map((s) => ({ vrijeme: s.vrijeme, vrijednost: s[kljuc] })),
+          }}
         />
         {/* Vrijeme preuzimanja ostaje vidljivo; izvor i ograničenja računa su iza „Izvori ⓘ" (E2) */}
         <div className="red-izvori">
@@ -215,8 +241,9 @@ function PanelSkeleton() {
 }
 
 // Panel države u režimu „Sada": pokazatelj je 'oie', 'intenzitet' ili 'vazduh'
-export default function PanelSada({ iso3, pokazatelj, naIzbor, naZatvori }) {
+export default function PanelSada({ iso3, pokazatelj, naIzbor, naZatvori, poredi = null, naUkloniPoredjenje }) {
   const [podaci, setPodaci] = useState(null)
+  const poredjenje = usePoredjenje(poredi, iso3)
   const [greska, setGreska] = useState(null)
   const tijelo = useRef(null)
 
@@ -261,7 +288,8 @@ export default function PanelSada({ iso3, pokazatelj, naIzbor, naZatvori }) {
         </div>
       </div>
       <div className="panel-tijelo" ref={tijelo}>
-        {pokazatelj === 'vazduh' ? <Vazduh podaci={podaci} /> : <Struja podaci={podaci} pokazatelj={pokazatelj} />}
+        {pokazatelj === 'vazduh' ? <Vazduh podaci={podaci} />
+          : <Struja podaci={podaci} pokazatelj={pokazatelj} poredjenje={poredjenje} naUkloniPoredjenje={naUkloniPoredjenje} />}
         <OstaliSada podaci={podaci} izabrani={pokazatelj} naIzbor={naIzbor} />
       </div>
     </div>
