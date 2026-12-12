@@ -131,14 +131,17 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak, naZatvo
     <section className="zk-kartica" aria-label="Zagonetka u toku">
       <div className="zk-vrh">
         <h2 className="zk-naslov">{vrsta === VJEZBA ? 'Vježba' : 'Zagonetka'}</h2>
-        {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
         <button type="button" className="dugme-ikona zk-skupi" onClick={() => naSkupi(true)} aria-expanded="true"
           aria-label="Skupi zagonetku" title="Skupi zagonetku">
           <ChevronDown size={16} strokeWidth={2} />
         </button>
         <DugmeZatvori naZatvori={naZatvori} />
       </div>
-      <Listici broj={s.listici} najvise={s.najvise_listica} velicina={18} />
+      {/* „Odgovara X od 41" je uz listiće, a ne u zaglavlju: tamo je gurao dugme X van kartice */}
+      <div className="zk-stanje">
+        <Listici broj={s.listici} najvise={s.najvise_listica} velicina={18} />
+        {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
+      </div>
 
       <ol className="zk-tragovi">
         {s.tragovi.map((t) => {

@@ -3665,8 +3665,15 @@ select {
   font-size: 0.95rem;
   font-weight: 700;
 }
-.zk-vrh .odgovara {
-  margin-left: auto;
+/* Listići lijevo, „Odgovara X od 41" desno */
+.zk-stanje {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.zk-stanje .odgovara {
+  padding: 2px 9px;
   font-size: 0.76rem;
 }
 .zk-skupi {
@@ -3674,9 +3681,6 @@ select {
   height: 30px;
   border-radius: 9px;
   margin-left: auto;
-}
-.zk-vrh .odgovara + .zk-skupi {
-  margin-left: 0;
 }
 .zk-zatvori {
   width: 30px;
@@ -3934,6 +3938,15 @@ button.zk-trag:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+/* najuži telefoni: da i dugme X stane u red */
+@media (max-width: 360px) {
+  .lz-vrh {
+    gap: 4px;
+  }
+  .lz-vrh .odgovara {
+    padding: 4px 8px;
+  }
 }
 .lz-posljednji {
   margin: 0;

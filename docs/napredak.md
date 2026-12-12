@@ -1820,3 +1820,11 @@
 - Ograničenja i poznati problemi: u tabeli granica pripada lošijoj kategoriji, pa je indeks tačno 20 već „Prihvatljiv".
 - Provjera: frontend testovi (94), build; u pregledaču 1366×768 Podgorica (stanica; panel 378 px prije i posle) i Berlin (model; 331 → 380 px), telefon 375 px: tekst u 2 reda, bez horizontalnog skrolovanja.
 - Za odbranu: zašto skala nema gornju granicu i zašto je niži indeks bolji.
+
+## Zagonetka na mapi: dugme X u kartici – urađeno (2026-12-12)
+- Šta radi: dugme X za zatvaranje više ne izlazi iz kartice zagonetke na mapi. „Odgovara X od 41" je prebačeno iz zaglavlja u red sa listićima, pa su u zaglavlju samo naslov, strelica i X.
+- Glavni fajlovi: `frontend/src/komponente/ZagonetkaNaMapi.jsx`, `frontend/src/App.css` (`.zk-stanje`, `.lz-vrh` do 360 px).
+- Endpointi: bez promjena.
+- Odluke i zašto: uzrok je bio što su naslov, „Odgovara…" i dva dugmeta zajedno širi (300 px) od prostora u kartici (264 px). Kartica nije proširena, da ne prekriva više mape; zato je 8 px viša. Na telefonima do 360 px razmaci u redu su manji, jer je i tamo red bio 11 px preširok.
+- Provjera: frontend testovi (94), build; u pregledaču dnevna i „Vježbaj" na 1366, 1536, 800, 375 i 320 px: X je 13 px (računar) odnosno 16 px (telefon) od ivice, a prije je na računaru izlazio 23 px.
+- Za odbranu: zašto je sadržaj izlazio iz kartice (dugmad i oznaka se ne skupljaju, pa red postane širi od kartice).
