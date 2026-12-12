@@ -2,37 +2,16 @@
 // Tragove i broj država koje odgovaraju računa backend; rješenje stiže tek na kraju igre.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CalendarDays, Copy, Dices, Flag, HelpCircle, RotateCcw, Trash2 } from 'lucide-react'
+import { CalendarDays, Dices, Flag, HelpCircle, RotateCcw, Trash2 } from 'lucide-react'
 import { obrisiMojePodatke, procitajZagonetku } from '../lib/lokalno'
 import { useDrzaveZagonetke, useIgra } from '../useIgra'
 import {
-  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, brojListica, prikaziOdbrojavanje, statistika, tekstZaDijeljenje,
+  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, brojListica, prikaziOdbrojavanje, statistika,
 } from '../zagonetka.js'
 import Pojava from '../komponente/Pojava'
 import PoljePogadjanja from '../komponente/PoljePogadjanja'
 import { MapaKolekcije, MapaRjesenja } from '../komponente/MapeZagonetke'
 import { Listici, Odbrojavanje, Odgovara, Pokusaj, Trag, ZakljucaniTragovi } from '../komponente/DijeloviZagonetke'
-
-function Podijeli({ zapis }) {
-  const [poruka, setPoruka] = useState(null)
-  const kopiraj = async () => {
-    const tekst = tekstZaDijeljenje(zapis, `${window.location.origin}/zagonetka`)
-    try {
-      await navigator.clipboard.writeText(tekst)
-      setPoruka('Kopirano. Zalijepi rezultat gdje želiš.')
-    } catch {
-      setPoruka('Kopiranje nije uspjelo u ovom pregledaču.')
-    }
-  }
-  return (
-    <div className="podijeli">
-      <button type="button" className="dugme dugme-obrubljeno" onClick={kopiraj}>
-        <Copy size={16} strokeWidth={2} aria-hidden="true" /> Podijeli
-      </button>
-      <span className="sporedno" role="status">{poruka}</span>
-    </div>
-  )
-}
 
 function Kraj({ zapis, vrsta, novaVjezba, zauzeto, odbrojavanje, noviDan }) {
   const s = zapis.stanje
@@ -53,7 +32,6 @@ function Kraj({ zapis, vrsta, novaVjezba, zauzeto, odbrojavanje, noviDan }) {
           </p>
           <div className="kraj-dugmad">
             <Link className="dugme dugme-glavno" to={adresaTraga({ drzava: r.iso3 })}>Otvori panel države →</Link>
-            <Podijeli zapis={zapis} />
             {vrsta === VJEZBA && (
               <button type="button" className="dugme dugme-obrubljeno" onClick={novaVjezba} disabled={zauzeto}>
                 <Dices size={16} strokeWidth={2} aria-hidden="true" /> Nova država

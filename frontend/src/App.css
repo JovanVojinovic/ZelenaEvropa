@@ -3450,15 +3450,6 @@ select {
   align-items: center;
   margin-bottom: 12px;
 }
-.podijeli {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.podijeli .sporedno {
-  font-size: 0.85rem;
-}
 .kraj-zagonetke h3 {
   margin: 20px 0 8px;
   font-size: 1.05rem;

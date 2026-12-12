@@ -1,6 +1,6 @@
 // Zagonetka „Pogodi državu": pomoćne funkcije bez Reacta (testovi u testovi/zagonetka.test.js).
 // Tragove, broj država koje odgovaraju i rješenje računa backend (/api/zagonetka); ovdje je samo
-// zapis igre u pregledaču, statistika, tekst za dijeljenje, pretraga država i adrese „Traži na sajtu →".
+// zapis igre u pregledaču, statistika, pretraga država i adrese „Traži na sajtu →".
 import { formatirajBroj } from './formati.js'
 
 export const NAJVISE_LISTICA = 6
@@ -127,29 +127,9 @@ export function statistika(istorija, danas) {
   }
 }
 
-// ---------- Smjer, udaljenost, dijeljenje ----------
-
-const STRELICE = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️']
-
-export function strelicaZa(stepeni) {
-  const i = Math.round((((stepeni % 360) + 360) % 360) / 45) % 8
-  return STRELICE[i]
-}
+// ---------- Udaljenost ----------
 
 export const formatirajKm = (km) => formatirajBroj(Math.round(km), 'km', 0)
-
-// Tekst za „Podijeli": bez imena države i bez obojenih kvadrata
-export function tekstZaDijeljenje(z, adresa = '') {
-  const s = z.stanje
-  const naslov = z.vjezba ? 'Zelena Evropa · Pogodi državu (vježba)' : `Zelena Evropa · Pogodi državu #${s.broj}`
-  const redovi = [naslov, `🍃 ${s.listici}/${NAJVISE_LISTICA}${s.pogodjeno ? '' : ' · nije pogođeno'}`]
-  for (const p of z.pokusaji) {
-    redovi.push(p.tacno ? '🎯' : `${strelicaZa(p.smjer_stepeni ?? 0)} ${formatirajKm(p.km ?? 0)}`)
-  }
-  if (z.pomoci) redovi.push(`Pomoć: ${z.pomoci}×`)
-  if (adresa) redovi.push(adresa)
-  return redovi.join('\n')
-}
 
 // ---------- Pretraga država ----------
 

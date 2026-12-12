@@ -56,7 +56,7 @@ Korisnik izabere svoju državu i **jedan grad** (čuva se u pregledaču, `localS
 - **Tragovi uživo:** samo za države sa strujom uživo; uslov mora važiti u svakom od posljednja 24 potpuna sata te države (i na mapi „Sada"). Ako takvog uslova nema, koristi se godišnji trag.
 - „Odgovara X od 41": broj država koje odgovaraju svim otkrivenim tragovima, bez već pogrešno pogađanih (server šalje samo broj).
 - **Listići:** početak sa 6 listića i prvim tragom. Pogrešan pokušaj (−1 listić) daje udaljenost i smjer od pogođene ka traženoj državi (glavni gradovi) i sljedeći trag; „Pomoć" (−1 listić) daje sljedeći trag bez pokušaja. 0 listića je kraj. Rezultat = preostali listići.
-- **Kraj:** mala mapa bez imena sa „letom" do rješenja, link na panel, „Danas si naučio" (svaki trag sa stvarnom vrijednošću tražene države), „Podijeli" (tekst bez imena države: broj, listići, strelica i km po pokušaju, 🎯).
+- **Kraj:** mala mapa bez imena sa „letom" do rješenja, link na panel, „Danas si naučio" (svaki trag sa stvarnom vrijednošću tražene države).
 - **Statistika** (samo u pregledaču, `ze_v1`): odigrano, % pogođenih, niz i najduži niz, raspodjela po listićima, kolekcija pogođenih država na maloj mapi. „Obriši moje podatke" briše sve.
 - **„Vježbaj":** nasumična država, ista pravila, neograničeno; ne utiče na niz, statistiku ni kolekciju.
 - Dok je igra u toku, na `/mapa` je traka sa trenutnim tragom, listićima, brojem i pogađanjem.

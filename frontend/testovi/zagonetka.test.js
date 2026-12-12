@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   adresaTraga, brojDanasnje, formatirajOdbrojavanje, ispravnaIgra, ispravnaIstorija, novaIgra, poslePokusaja,
-  posleStanja, predlozi, statistika, strelicaZa, tacanNaziv, tekstZaDijeljenje, upisiUIstoriju, zahtjevIgre,
+  posleStanja, predlozi, statistika, tacanNaziv, upisiUIstoriju, zahtjevIgre,
   brojListica, grupaTraga, kratkiTrag, DNEVNA, VJEZBA, zapisZaPrikaz, prikaziOdbrojavanje, smijeTrazitiNoviDan,
   istiDanNaServeru,
 } from '../src/zagonetka.js'
@@ -83,29 +83,6 @@ test('statistika: niz, najduži niz, procenat, raspodjela i kolekcija', () => {
   assert.deepEqual(s.kolekcija.sort(), ['DNK', 'MNE', 'PRT'])
   assert.equal(statistika(ist, 8).niz, 0) // propušten dan prekida niz
   assert.equal(statistika({}, 1).procenat, 0)
-})
-
-test('tekst za dijeljenje: bez imena države i bez obojenih kvadrata', () => {
-  const z = {
-    vjezba: null, pomoci: 1,
-    pokusaji: [
-      { iso3: 'SRB', naziv: 'Srbija', tacno: false, km: 1650.4, smjer_stepeni: 268 },
-      { iso3: 'FRA', naziv: 'Francuska', tacno: false, km: 520, smjer_stepeni: 225 },
-      { iso3: 'PRT', naziv: 'Portugalija', tacno: true },
-    ],
-    stanje: stanje({ broj: 12, listici: 3, kraj: true, pogodjeno: true }),
-  }
-  const tekst = tekstZaDijeljenje(z, 'https://primjer.org/zagonetka')
-  assert.equal(tekst, [
-    'Zelena Evropa · Pogodi državu #12', '🍃 3/6', '⬅️ 1.650 km', '↙️ 520 km', '🎯', 'Pomoć: 1×', 'https://primjer.org/zagonetka',
-  ].join('\n'))
-  for (const naziv of ['Srbija', 'Francuska', 'Portugalija', 'SRB', 'PRT']) assert.ok(!tekst.includes(naziv))
-  assert.ok(!/[🟩🟥🟨⬛⬜]/u.test(tekst))
-})
-
-test('strelice za 8 smjerova', () => {
-  assert.deepEqual([0, 45, 90, 135, 180, 225, 270, 315, 359, 22].map(strelicaZa),
-    ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '⬆️'])
 })
 
 test('pretraga: bez kvačica i velikih slova, bez već pogađanih, početak riječi prvo', () => {
