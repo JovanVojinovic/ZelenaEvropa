@@ -1828,3 +1828,12 @@
 - Odluke i zašto: uzrok je bio što su naslov, „Odgovara…" i dva dugmeta zajedno širi (300 px) od prostora u kartici (264 px). Kartica nije proširena, da ne prekriva više mape; zato je 8 px viša. Na telefonima do 360 px razmaci u redu su manji, jer je i tamo red bio 11 px preširok.
 - Provjera: frontend testovi (94), build; u pregledaču dnevna i „Vježbaj" na 1366, 1536, 800, 375 i 320 px: X je 13 px (računar) odnosno 16 px (telefon) od ivice, a prije je na računaru izlazio 23 px.
 - Za odbranu: zašto je sadržaj izlazio iz kartice (dugmad i oznaka se ne skupljaju, pa red postane širi od kartice).
+
+## Zagonetka na mapi: traka za skrolovanje samo uz otvoren trag – urađeno (2026-12-12)
+- Šta radi: u kartici zagonetke na mapi (računar) traka za skrolovanje se više ne vidi stalno. Pojavljuje se samo dok je neki trag otvoren (klik na red) i samo ako sadržaj ne staje; tanja je nego ranije.
+- Glavni fajlovi: `frontend/src/App.css` (`.zk-tragovi`, `.zk-red`), `frontend/src/komponente/ZagonetkaNaMapi.jsx` (klasa `ima-otvoren`).
+- Endpointi: bez promjena.
+- Odluke i zašto: traka se pojavljivala kad promašaji zauzmu više redova, pa listi tragova fali ~33 px. Nije samo sakrivena: redovi se skupe sa 34 na najmanje 26 px, pa svi tragovi stanu bez skrolovanja.
+- Ograničenja i poznati problemi: ako ni sa 26 px ne stanu svi redovi (npr. mnogo promašaja sa dugim nazivima), lista se i dalje pomjera točkićem, ali bez vidljive trake.
+- Provjera: frontend testovi (94), build; u pregledaču na početku igre i sa 4 promašaja (1366×600, 1366×650, 1366×768, 1536×730, 1920×950): bez otvorenog traga sve staje; sa otvorenim tragom i 4 promašaja traka se vidi.
+- Za odbranu: zašto se redovi skupljaju (`flex-shrink`) umjesto da se traka samo sakrije.

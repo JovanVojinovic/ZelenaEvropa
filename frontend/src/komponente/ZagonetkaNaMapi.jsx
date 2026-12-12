@@ -143,7 +143,7 @@ export function KarticaZagonetke({ vrsta, skupljena, naSkupi, naPogodak, naZatvo
         {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
       </div>
 
-      <ol className="zk-tragovi">
+      <ol className={`zk-tragovi${otvoren ? ' ima-otvoren' : ''}`}>
         {s.tragovi.map((t) => {
           const jeOtvoren = otvoren === t.redni
           return (

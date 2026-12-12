@@ -3702,12 +3702,29 @@ select {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* traka za skrolovanje se vidi samo dok je neki trag otvoren; inače se redovi zbiju da svi stanu (.zk-red) */
+  scrollbar-width: none;
 }
+.zk-tragovi.ima-otvoren {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ivica-jaca) transparent;
+}
+/* Red je 34 px, a kad promašaji zauzmu mjesto može se skupiti do 26 px */
 .zk-red {
-  flex: none;
+  flex: 0 1 34px;
+  min-height: 26px;
+  box-sizing: border-box;
+  display: flex;
   border-radius: 8px;
   border: 1px solid transparent;
   background: var(--surface-2);
+}
+.zk-red.otvoren {
+  flex: none;
+  display: block;
+}
+.zk-red.otvoren .zk-trag {
+  min-height: 32px;
 }
 .zk-red.najnoviji {
   border-color: var(--accent);
@@ -3720,7 +3737,7 @@ select {
 }
 .zk-trag {
   width: 100%;
-  min-height: 32px;
+  min-width: 0;
   box-sizing: border-box;
   display: flex;
   align-items: center;
