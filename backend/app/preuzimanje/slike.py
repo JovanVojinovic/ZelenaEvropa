@@ -5,7 +5,7 @@ mrežama). Sa stranice se čita SAMO zaglavlje (<head>), do najviše 512 KB; tek
 ne čuva, a slika se ne preuzima: vraća se samo njena adresa (https://).
 
 Ako stranica ne odgovori za 5 s, vrati grešku ili nema og:image, rezultat je None i vijest se čuva bez
-slike (CLAUDE.md, pravilo 9). Jedini izuzetak: HTTP 403 ili 429 (sajt odbija automatske zahtjeve ili traži
+slike (izvor koji ne radi ne zaustavlja ostale). Jedini izuzetak: HTTP 403 ili 429 (sajt odbija automatske zahtjeve ili traži
 da usporimo) baca `Odbijeno`, da osvježavanje do sljedećeg puta ne otvara druge stranice tog izvora.
 Blokada se ne zaobilazi (nema lažnog User-Agent-a ni ponavljanja).
 """

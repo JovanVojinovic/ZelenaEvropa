@@ -2,7 +2,7 @@
 Open-Meteo) i vijesti (RSS).
 
 Ovo su JEDINA mjesta gdje aplikacija zove eksterne API-je za žive podatke. Funkcije su obične, pa ih
-pozivaju (vidi CLAUDE.md, pravilo 4):
+pozivaju:
   - APScheduler jednom na sat i pri pokretanju (app/main.py); struja još jednom u hh:50, samo ako osvježavanje
     u hh:20 nije uspjelo (`ponovi_struju_ako_nije_uspjela`);
   - zaštićeni endpoint POST /api/osvjezi (spoljni okidač);

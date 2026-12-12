@@ -1,6 +1,6 @@
 # Izmjene dizajna – Zelena Evropa (09.12.2026)
 
-Ovo su dizajnerske odluke dogovorene sa korisnikom. Radi ih po koracima D1–D6, svaki korak u manjim commit-ovima, po pravilima iz `CLAUDE.md`: commit posle svakog dijela, **push samo kad korisnik kaže**, unos u `docs/napredak.md` (status, fajlovi, odluke, „za odbranu") i 2–3 pitanja za odbranu posle svakog koraka. Manje odluke donosi sam i upisuje pod „Odluke".
+Ovo su dizajnerske odluke dogovorene sa korisnikom. Radi ih po koracima D1–D6, svaki korak u manjim commit-ovima, po pravilima rada na projektu: commit posle svakog dijela, **push samo kad korisnik kaže**, unos u `docs/napredak.md` (status, fajlovi, odluke, „za odbranu") i 2–3 pitanja za odbranu posle svakog koraka. Manje odluke donosi sam i upisuje pod „Odluke".
 
 Skice su u folderu `docs/dizajn/` (slike table 1–7). One su samo **orijentacija za raspored**. Tačne vrijednosti (boje, tekst, ponašanje) su u ovom dokumentu, i ako se slika i tekst razlikuju, važi tekst. Skice su crtane samo u tamnoj temi.
 

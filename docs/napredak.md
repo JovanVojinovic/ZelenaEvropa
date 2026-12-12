@@ -201,7 +201,7 @@
   - `frontend/src/tema.js` (promjena i pamćenje teme, čitanje boja za mapu i grafik), `frontend/src/pokret.js` (odbrojavanje, „smanji pokret");
   - `frontend/src/komponente/GornjaTraka.jsx`, `Podnozje.jsx`, `Pojava.jsx`; `frontend/src/stranice/StranicaUskoro.jsx`;
   - prepravljeni `StranicaMapa.jsx`, `Mapa.jsx`, `Legenda.jsx`, `PanelDrzave.jsx`, `GrafikTrenda.jsx`;
-  - `CLAUDE.md`: novi dio „Dizajn" (izgled svih stranica prema `docs/dizajn.md`).
+  - pravila rada na projektu: novi dio „Dizajn" (izgled svih stranica prema `docs/dizajn.md`).
 - Endpointi: bez promjena.
 - Odluke i zašto:
   - Boje su samo u `index.css`. Tamna tema je drugi skup vrijednosti istih promjenljivih. Mapa i Chart.js ne mogu koristiti CSS promjenljive direktno, pa ih čitaju iz JS-a (`cssBoja`) i ponovo se nacrtaju pri promjeni teme.
@@ -340,7 +340,7 @@
 - Za odbranu: zašto se ivice crtaju u posebnim pane-ovima; kako `flyToBounds` sa `maxZoom` sprečava da mala država popuni mapu; kako jedan izbor iznad mape upravlja i mapom i panelom.
 ## Promjena plana: bez naloga, kviz odložen – izmijenjeno (2026-12-08)
 - Šta radi: aplikacija nema registraciju, prijavu ni lozinke. Izabrana država i grad (kasnije i niz dana zagonetke) čuvaju se samo u pregledaču korisnika (`localStorage`, modul `frontend/src/lib/lokalno.js`, dolazi u dijelu C).
-- Glavni fajlovi: `CLAUDE.md`, `docs/specifikacija.md` (1.7 Kviz – ODLOŽENO, 1.9 Korisnički nalozi – IZMIJENJENO), `frontend/src/komponente/PanelDrzave.jsx` (dugme „Kviz o ovoj državi" sakriveno preko `PRIKAZI_KVIZ = false`, kod ostaje), `GornjaTraka.jsx` (uklonjena „Prijava"), `App.jsx`, `App.css`, `backend/app/config.py`, `.env.example`, `render.yaml`, `README.md` (uklonjen `SECRET_KEY`), `backend/requirements.txt` (uklonjeni `bcrypt` i `pyjwt`).
+- Glavni fajlovi: `docs/specifikacija.md` (1.7 Kviz – ODLOŽENO, 1.9 Korisnički nalozi – IZMIJENJENO), `frontend/src/komponente/PanelDrzave.jsx` (dugme „Kviz o ovoj državi" sakriveno preko `PRIKAZI_KVIZ = false`, kod ostaje), `GornjaTraka.jsx` (uklonjena „Prijava"), `App.jsx`, `App.css`, `backend/app/config.py`, `.env.example`, `render.yaml`, `README.md` (uklonjen `SECRET_KEY`), `backend/requirements.txt` (uklonjeni `bcrypt` i `pyjwt`).
 - Endpointi: nema.
 - Odluke i zašto:
   - Zahtjev „Korisnički nalozi" ima status **IZMIJENJENO**: aplikacija ne čuva lične podatke ni lozinke, pa nema rizika curenja podataka; podešavanja ostaju na korisnikovom uređaju. Mana: ne prenose se između uređaja (telefon i računar imaju svaki svoja podešavanja).
@@ -587,7 +587,7 @@
   - `/api/sada/stanje`: prvo osvježavanje na Renderu uspjelo – vazduh 3 s; struja 117 upita, 0 grešaka, 396 s, novi podaci za 35 država (bez podataka: DNK, GBR, MLT, UKR, kao i lokalno). Posle toga stranica pokazuje „Preuzeto danas u 17:58" i sjutrašnju prognozu.
 - Ograničenja i poznati problemi:
   - Besplatni plan: backend spava posle 15 minuta bez posjeta; prvo buđenje ~30–60 s; sati dok spava stižu tek pri sljedećem buđenju (dopuna od posljednjeg sačuvanog sata). Za predaju preći na Starter.
-  - Osvježavanje struje na Renderu traje ~6,5 min (lokalno ~4,5 min), duže od cilja „ispod ~2 minuta" iz CLAUDE.md, jer ENTSO-E na pojedinačan upit odgovara i do 20 s. Ne smeta korisniku (radi u pozadini), ali ako server zaspi usred osvježavanja, dopuna se nastavlja pri sljedećem buđenju.
+  - Osvježavanje struje na Renderu traje ~6,5 min (lokalno ~4,5 min), duže od cilja „ispod ~2 minuta", jer ENTSO-E na pojedinačan upit odgovara i do 20 s. Ne smeta korisniku (radi u pozadini), ali ako server zaspi usred osvježavanja, dopuna se nastavlja pri sljedećem buđenju.
   - Ako lokalna baza nije svježa kad se pokrene prenos, na Neonu ostaje rupa koju Render sam dopuni (najviše 7 dana unazad).
 - Za odbranu (2–3 stvari):
   - Zašto je predugačka vrijednost prošla na SQLite-u, a pala na Postgres-u, i kako test sada to hvata prije deploy-a?
@@ -976,7 +976,7 @@
   - **Blijeđenje ostalih država** kad je jedna izabrana vraćeno je na vrlo blago: neprozirnost **0,9** (bilo 0,6 → 0,8 u D2, pa bez blijeđenja). Hatch država bez podatka blijedi isto.
   - **„Cijela Evropa"** poništava izabranu državu: nema obrisa, panel se zatvara, kartica na telefonu nestaje, `?drzava` se uklanja iz adrese; pogled ide na cijelu Evropu. **„Zapadni Balkan"** zadržava izabranu državu ako je u regionu (ALB, BIH, MNE, MKD, SRB, XKX), a inače poništava izbor kao gore; pogled ide na Zapadni Balkan (ne skače na početni pogled kao pri zatvaranju panela).
   - **Početna:** uklonjen natpis ispod animirane mape; veličina mape ista. Godina, značenje boja i izvor su u `<title>` SVG-a (čitač ekrana i oblačić pri prelasku mišem), da podatak i dalje ima izvor.
-- Glavni fajlovi: `frontend/src/komponente/Mapa.jsx`, `frontend/src/pogledMape.js` (novo), `frontend/testovi/pogledMape.test.js` (novo), `frontend/src/komponente/MapaPocetne.jsx`, `frontend/src/App.css`, `backend/skripte/provjeri_boje.py`, `docs/dizajn.md`, `CLAUDE.md`.
+- Glavni fajlovi: `frontend/src/komponente/Mapa.jsx`, `frontend/src/pogledMape.js` (novo), `frontend/testovi/pogledMape.test.js` (novo), `frontend/src/komponente/MapaPocetne.jsx`, `frontend/src/App.css`, `backend/skripte/provjeri_boje.py`, `docs/dizajn.md`.
 - Endpointi: bez izmjena.
 - Odluke i zašto:
   - **Blijeđenje 0,9 je jedini izuzetak** od pravila „boje podataka se nikad ne blijede" (`docs/dizajn.md`). `provjeri_boje.py` čita `IZBLIJEDJELO` iz `Mapa.jsx` i provjerava boje mape pomiješane sa bojom mora (kao što ih SVG crta):
@@ -990,14 +990,14 @@
 
     Par „blizu cilja" / „nema cilja" je i bez blijeđenja samo 15,2, pa ga svaka vidljiva neprozirnost (i 0,95) spusti ispod 15; druga žuta za „blizu cilja" nije našla rješenje bez mijenjanja više boja palete. **Tim je prihvatio** mali manjak za normalan vid jer za daltoniste sve prolazi; paleta se ne mijenja. Skripta ga prijavljuje kao **upozorenje** (izlazni kod i dalje 0), uslov za daltoniste ostaje obavezan.
   - Pravilo „šta ostaje izabrano" je u čistoj funkciji `izborPoslePogleda` (4 testa), a Leaflet dio samo zove nju.
-  - Nova pravila rada (pokretanje aplikacije, kada pregledač) upisana su u `CLAUDE.md`, da važe i u novim sesijama.
+  - Nova pravila rada (pokretanje aplikacije, kada pregledač) upisana su u pravila rada na projektu.
 - Ograničenja i poznati problemi:
   - **Aplikacija (`pokreni.py`) se tokom rada tri puta ugasila.** Uzrok koliko smo utvrdili:
-    - prvi put ju je ugasio Claude Code jer je računaru ponestalo memorije (zvanična poruka);
+    - prvi put je ugašena jer je računaru ponestalo memorije (zvanična poruka);
     - Chrome bez ekrana za provjere se pokreće iz skripte i gasi **samo po svom PID-u** (`chrome.kill()` na procesu koji je skripta pokrenula); ništa se ne gasi po imenu. Provjereno: posle pokretanja i gašenja Chrome-a aplikacija radi dalje;
     - izmjena fajla u `backend/` (npr. `skripte/provjeri_boje.py` ili njegov `__pycache__`) pokreće `uvicorn --reload`; to se zaglavi (poznato, vidi D2), ali backend nije pao u probi;
     - najvjerovatniji uzrok je **manjak memorije**: svaki Chrome bez ekrana sa mapom troši nekoliko stotina MB, a zaglavljeni reload ostavlja dva procesa backenda. Kad jedan dio (backend ili Vite) padne, `pokreni.py` namjerno gasi i drugi („… se ugasio (kod N)"), pa ne rade oba porta.
-    - Mjere: pregledač samo kad je potrebno i jedan po jedan (pravilo u `CLAUDE.md`); aplikaciju sada pokreće Claude sa logom, pa se sljedeći put vidi tačan kod i poruka.
+    - Mjere: pregledač samo kad je potrebno i jedan po jedan; aplikacija se sada pokreće sa logom, pa se sljedeći put vidi tačan kod i poruka.
 - Provjera: 33 frontend testa (4 nova), build bez grešaka, `provjeri_boje.py` (prolazi, 3 upozorenja za normalan vid kod blijeđenja); u pregledaču: Njemačka → „Zapadni Balkan" poništava izbor, Crna Gora → „Zapadni Balkan" ostaje, „Cijela Evropa" poništava (i na telefonu), ostale države 0,9, izabrana 1; početna bez natpisa; konzola bez grešaka.
 - Za odbranu (2–3 stvari):
   - Zašto je blijeđenje 0,9 izuzetak i šta pokazuju brojke ΔE za normalan vid i za daltoniste.

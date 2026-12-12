@@ -87,7 +87,7 @@ Prvobitno: registracija i prijava; izabrana država i grad; rezultati kvizova; s
 **Obrazloženje:** aplikacija ne čuva lične podatke ni lozinke, podešavanja ostaju na korisnikovom uređaju. **Mana:** podešavanja se ne prenose između uređaja (ni između pregledača na istom uređaju).
 
 ### 1.10 Automatsko ažuriranje podataka
-Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dnevno (vidi pravila u `CLAUDE.md`).
+Godišnji podaci jednom mjesečno, živi jednom na sat, vijesti nekoliko puta dnevno.
 
 ### 1.11 „Put do 2030"
 - Za svaku državu: koliko je daleko od **svog** cilja za 2030. i da li će ga stići ako nastavi dosadašnjim tempom.
