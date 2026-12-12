@@ -25,6 +25,16 @@ export function OznakaKategorije({ kategorija, naziv }) {
   )
 }
 
+// Smjer i krajevi skale ispod natpisa „Evropski indeks" (granice iz data/aqi_savjeti.csv, EEA; gornje granice nema)
+function ObjasnjenjeIndeksa() {
+  return (
+    <div className="sporedno md-objasnjenje">
+      <span aria-hidden="true">•</span>
+      <span>što niže, to bolje: do 20 je dobar vazduh, preko 100 izuzetno loš</span>
+    </div>
+  )
+}
+
 export function PanelVazduh({ podaci }) {
   const { vazduh, vremenska_zona: zona, azurirano, grad } = podaci
   const sada = vazduh.sada
@@ -101,6 +111,7 @@ export function PanelVazduh({ podaci }) {
           <>
             <div className="glavna-brojka">
               <div className="sporedno">Evropski indeks (iz PM2.5) · mjerenje {kadaJe(st.vrijeme, zona)}</div>
+              <ObjasnjenjeIndeksa />
               <div className="vazduh-red">
                 <VelikaBrojka key={`${grad.naziv}-st-${st.vrijeme}`} vrijednost={Math.round(st.european_aqi)} jedinica="" decimale={0} />
                 {st.kategorija && <OznakaKategorije kategorija={st.kategorija} naziv={st.naziv_kategorije} />}
@@ -124,6 +135,7 @@ export function PanelVazduh({ podaci }) {
           <>
             <div className="glavna-brojka">
               <div className="sporedno">Evropski indeks kvaliteta vazduha · {nazivDana(sada.vrijeme, zona)} {intervalSata(sada.vrijeme, zona)}</div>
+              <ObjasnjenjeIndeksa />
               <div className="vazduh-red">
                 <VelikaBrojka key={`${grad.naziv}-${sada.vrijeme}`} vrijednost={Math.round(sada.european_aqi)} jedinica="" decimale={0} />
                 <OznakaKategorije kategorija={sada.kategorija} naziv={sada.naziv_kategorije} />

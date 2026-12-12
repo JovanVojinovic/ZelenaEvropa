@@ -998,7 +998,7 @@
   grid-column: 2;
   grid-row: 2;
 }
-/* „Struja sada": kratko objašnjenje jedinice ispod natpisa „Ugljenični intenzitet struje" (ista veličina
+/* Kratko objašnjenje ispod natpisa velike brojke: „Struja sada" (jedinica) i „Vazduh" (skala indeksa; ista veličina
    slova, tačka kao znak nabrajanja; ako se prelomi, drugi red počinje ispod teksta, ne ispod tačke) */
 .panel-md .glavna-brojka > .md-objasnjenje {
   display: flex;

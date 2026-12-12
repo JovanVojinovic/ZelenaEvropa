@@ -1811,3 +1811,12 @@
 - Ograničenja i poznati problemi: izvori su nazivi bez linkova (kao i ranije).
 - Provjera: frontend testovi (94), build; u pregledaču 1366×768, mapa 1536×864 i telefon 375 px: prozorčić cio na ekranu, bez horizontalnog skrolovanja.
 - Za odbranu: zašto izvori moraju ostati dostupni (licenca CC BY 4.0 traži navođenje izvora) i zašto je ista komponenta upotrijebljena na više mjesta.
+
+## Moj dan, Vazduh: objašnjenje skale indeksa – urađeno (2026-12-12)
+- Šta radi: ispod natpisa „Evropski indeks…", a iznad velikog broja, sitnim sivim tekstom piše „što niže, to bolje: do 20 je dobar vazduh, preko 100 izuzetno loš". Prikazuje se i za gradove sa mjerenjem stanice i za gradove sa procjenom modela (ista skala).
+- Glavni fajlovi: `frontend/src/komponente/MojDanVazduh.jsx` (`ObjasnjenjeIndeksa`); stil `.md-objasnjenje` je isti kao u „Struja sada".
+- Endpointi: bez promjena.
+- Odluke i zašto: ne piše „od 0 do 100", jer indeks nema gornju granicu (posljednja kategorija EEA važi za sve preko 100). Granice su iz `data/aqi_savjeti.csv`.
+- Ograničenja i poznati problemi: u tabeli granica pripada lošijoj kategoriji, pa je indeks tačno 20 već „Prihvatljiv".
+- Provjera: frontend testovi (94), build; u pregledaču 1366×768 Podgorica (stanica; panel 378 px prije i posle) i Berlin (model; 331 → 372 px), telefon 375 px: tekst u 2 reda, bez horizontalnog skrolovanja.
+- Za odbranu: zašto skala nema gornju granicu i zašto je niži indeks bolji.
