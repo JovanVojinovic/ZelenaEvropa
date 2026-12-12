@@ -75,8 +75,8 @@ def naziv_za_prikaz(naziv: str) -> str:
 
 
 def je_cirilica(naslov: str) -> bool:
-    """Da li je naslov pretežno na ćirilici. Koristi se samo za izvore sa `preskoci_cirilicu` (BGEN srpski
-    feed: makedonske verzije vijesti koje postoje i latinicom); u ostalim izvorima ćirilica ostaje."""
+    """Da li je naslov pretežno na ćirilici. Takve vijesti se preskaču u svim feedovima (npr. makedonske
+    verzije BGEN vijesti koje postoje i latinicom); aplikacija je na latinici."""
     slova = [z for z in naslov if z.isalpha()]
     return bool(slova) and sum("\u0400" <= z <= "\u04ff" for z in slova) > len(slova) / 2
 
@@ -206,8 +206,20 @@ def obrazac_preskoka(preskoci: list[tuple[str, bool]]) -> re.Pattern | None:
     return re.compile("|".join(dijelovi), re.IGNORECASE) if dijelovi else None
 
 
-def nije_vijest(obrazac_presk: re.Pattern | None, naslov: str) -> bool:
-    return bool(obrazac_presk and obrazac_presk.search(_priprema_teksta(naslov)))
+def nije_vijest(obrazac_presk: re.Pattern | None, naslov: str, opis: str = "",
+                obrazac_opisa: re.Pattern | None = None) -> bool:
+    """Naslov odgovara obrascu iz data/vijesti_preskoci.csv, ili opis obrascu sa `gdje` = naslov_ili_opis."""
+    if obrazac_presk and obrazac_presk.search(_priprema_teksta(naslov)):
+        return True
+    return bool(obrazac_opisa and opis and obrazac_opisa.search(_priprema_teksta(opis)))
+
+
+def obrasci_preskoka(redovi) -> tuple[re.Pattern | None, re.Pattern | None]:
+    """Redovi (izraz, samo_na_pocetku, i_u_opisu) iz tabele vijesti_preskoci -> (obrazac naslova, obrazac opisa).
+    Obrazac naslova sadrži sva pravila; obrazac opisa samo ona sa `i_u_opisu`."""
+    redovi = list(redovi)
+    return (obrazac_preskoka([(i, p) for i, p, _ in redovi]),
+            obrazac_preskoka([(i, False) for i, _, u_opisu in redovi if u_opisu]))
 
 
 def sadrzi(obrazac_teme: re.Pattern | None, tekst: str, izuzeci: re.Pattern | None = None) -> bool:
@@ -231,15 +243,15 @@ def prolazi_temu(obrazac_teme: re.Pattern | None, naslov: str, opis: str, izuzec
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
                  poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
                  obrazac_presk: re.Pattern | None = None, slike: bool = True,
-                 izuzeci_teme: re.Pattern | None = None, preskoci_cirilicu: bool = False,
-                 tema_u_naslovu: bool = False) -> list[dict]:
+                 izuzeci_teme: re.Pattern | None = None, tema_u_naslovu: bool = False,
+                 obrazac_opisa: re.Pattern | None = None) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
 
     `slika_url` je slika iz RSS-a (samo https://) ako izvor ima slike (`slike`); inače None. Vijesti bez
     slike iz RSS-a dobijaju kasnije og:image sa stranice članka (app/osvjezavanje.py).
 
-    Preskače se: naslov koji je samo datum, naslov koji nije vijest (javni poziv, tender, čestitka, oglas
-    za posao: `obrazac_presk`), vijest starija od 60 dana, vijest iz opšteg izvora koja ne
+    Preskače se: naslov koji je samo datum, naslov na ćirilici, naslov koji nije vijest (javni poziv, tender,
+    čestitka, oglas za posao: `obrazac_presk`; plaćeni sadržaj i u opisu: `obrazac_opisa`), vijest starija od 60 dana, vijest iz opšteg izvora koja ne
     prođe filter tema (kod `tema_u_naslovu` tema mora biti u naslovu), i duplikat (isti link bez utm_ parametara ILI isti naslov bez velikih slova,
     dijakritika i interpunkcije, iz bilo kog izvora). `poznati_*` se dopunjavaju, pa se duplikati
     prepoznaju i unutar istog osvježavanja.
@@ -250,7 +262,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
         naslov = ocisti_html(s.naslov)
         if not naslov or naslov_je_datum(naslov) or nije_vijest(obrazac_presk, naslov):
             continue
-        if preskoci_cirilicu and je_cirilica(naslov):  # samo izvori označeni u rss_izvori.csv
+        if je_cirilica(naslov):  # u svim feedovima
             continue
         link = ocisti_link(s.link)
         if len(link) > 1000:
@@ -261,6 +273,8 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
         opis = ocisti_html(s.opis)
         if opis == naslov:  # neki feedovi ponavljaju naslov kao opis
             opis = ""
+        if nije_vijest(None, naslov, opis, obrazac_opisa):
+            continue
         if opsti and not prolazi_temu(obrazac_teme, naslov, opis, izuzeci_teme, tema_u_naslovu):
             continue
         kljuc = kljuc_naslova(naslov)[:500]

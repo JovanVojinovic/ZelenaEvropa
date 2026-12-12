@@ -540,12 +540,12 @@ def oznaci_vijesti(sesija: Session) -> int:
     return len(veze)
 
 
-def ukloni_preskocene(sesija, obrazac_presk) -> int:
-    """Briše ranije preuzete vijesti čiji naslov odgovara obrascima iz data/vijesti_preskoci.csv
-    (da dopuna liste važi i za vijesti koje su već u bazi). Vraća broj obrisanih."""
-    if not obrazac_presk:
-        return 0
-    ids = [i for i, naslov in sesija.execute(select(Vijest.id, Vijest.naslov)) if sv.nije_vijest(obrazac_presk, naslov)]
+def ukloni_preskocene(sesija, obrazac_presk, obrazac_opisa=None) -> int:
+    """Briše ranije preuzete vijesti koje se sada preskaču: naslov (ili opis, za pravila `naslov_ili_opis`)
+    odgovara obrascima iz data/vijesti_preskoci.csv, ili je naslov na ćirilici. Tako dopuna liste važi i za
+    vijesti koje su već u bazi. Vraća broj obrisanih."""
+    ids = [i for i, naslov, opis in sesija.execute(select(Vijest.id, Vijest.naslov, Vijest.opis))
+           if sv.je_cirilica(naslov) or sv.nije_vijest(obrazac_presk, naslov, opis or "", obrazac_opisa)]
     if ids:
         sesija.execute(delete(VijestDrzava).where(VijestDrzava.vijest_id.in_(ids)))
         sesija.execute(delete(Vijest).where(Vijest.id.in_(ids)))
@@ -806,11 +806,11 @@ def osvjezi_vijesti() -> str:
         _zabiljezi(VIJESTI, pocetak=sada)
         with SesijaLokalna() as s:
             izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
-            bez_cirilice = set(s.scalars(select(RssIzvor.naziv).where(RssIzvor.preskoci_cirilicu.is_(True))))
             tema_u_naslovu = set(s.scalars(select(RssIzvor.naziv).where(RssIzvor.tema_u_naslovu.is_(True))))
             sa_slikama = _izvori_sa_slikama(s)
             obrazac_teme, izuzeci_teme = obrasci_tema(s)
-            obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
+            obrazac_presk, obrazac_opisa = sv.obrasci_preskoka(s.execute(
+                select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku, VijestPreskok.i_u_opisu)).all())
             poznati_linkovi = set(s.scalars(select(Vijest.link))) | poznati_originali(s)
             poznati_kljucevi = set(s.scalars(select(Vijest.naslov_kljuc)))
 
@@ -832,8 +832,8 @@ def osvjezi_vijesti() -> str:
             redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
                                      poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada,
                                      obrazac_presk=obrazac_presk, slike=naziv in sa_slikama,
-                                     izuzeci_teme=izuzeci_teme, preskoci_cirilicu=naziv in bez_cirilice,
-                                     tema_u_naslovu=naziv in tema_u_naslovu)
+                                     izuzeci_teme=izuzeci_teme, tema_u_naslovu=naziv in tema_u_naslovu,
+                                     obrazac_opisa=obrazac_opisa)
             za_upis.extend(redovi)
             novih[naziv] = len(redovi)
 
@@ -859,7 +859,8 @@ def osvjezi_vijesti() -> str:
                 s.execute(insert(Vijest), za_upis)
             if uspjelih:
                 s.execute(delete(Vijest).where(Vijest.objavljeno < sada - timedelta(days=sv.CUVAJ_DANA)))
-            preskocenih = ukloni_preskocene(s, obrazac_presk) + ukloni_van_teme(s, obrazac_teme, izuzeci_teme)
+            preskocenih = (ukloni_preskocene(s, obrazac_presk, obrazac_opisa)
+                           + ukloni_van_teme(s, obrazac_teme, izuzeci_teme))
             oznaci_vijesti(s)
             s.commit()
             ukupno = s.scalar(select(func.count()).select_from(Vijest))

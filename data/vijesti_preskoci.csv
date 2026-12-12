@@ -23,3 +23,9 @@ markiranj* goriva,bilo_gdje,"markiranje goriva je mjera protiv šverca goriva, n
 fuel marking,bilo_gdje,"isto, na engleskom (Balkan Green Energy News)"
 boje jutra,pocetak,"najava jutarnjeg TV programa („Boje jutra: …“), ne vijest"
 izgorjel*,bilo_gdje,"kvarovi na mreži („Dva kabla izgorjela…“), ne zelena agenda"
+promoted content,naslov_ili_opis,"plaćeni sadržaj (Euractiv „[Promoted Content]“), nije vijest; i u opisu"
+partner content,naslov_ili_opis,"plaćeni sadržaj (Euractiv „[Partner Content]“); i u opisu"
+daily news,pocetak,"dnevni pregled svih saopštenja Komisije („Daily News 09 / 12 / 2026“), naslov bez teme"
+radnih mesta,bilo_gdje,"oglas za posao, ekavski (BGEN: „Energetska zajednica objavila konkurs za devet radnih mesta…“)"
+radnih mjesta,bilo_gdje,oglas za posao
+konkurs za,bilo_gdje,"„…objavila konkurs za…“ u sredini naslova; na početku ga hvata i „konkurs*“"

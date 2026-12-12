@@ -1745,3 +1745,23 @@
   - Zašto je keširano stanje iz pregledača dovelo do petlje i zašto odbrojavanje čeka potvrdu servera.
   - Zašto je `reload()` zamijenjen novim zahtjevom ka serveru i kako `smijeTrazitiNoviDan` sprječava ponavljanje.
   - Šta se desi kad sat korisnikovog računara ne odgovara satu servera.
+
+## Vijesti: plaćeni sadržaj, „Daily News", oglasi i ćirilica se preskaču – urađeno (2026-12-12)
+- Šta radi: nova pravila u `data/vijesti_preskoci.csv`:
+  - „promoted content" i „partner content" (plaćeni članci Euractiv-a) u naslovu **ili opisu** (nova vrijednost `gdje` = `naslov_ili_opis`);
+  - „daily news" na početku naslova (dnevni pregled svih saopštenja Komisije);
+  - oglasi za posao: „radnih mesta", „radnih mjesta", „konkurs za" bilo gdje u naslovu („vacanc*" je već postojalo).
+  - Naslovi na ćirilici se preskaču **u svim feedovima** (ranije samo u BGEN srpskom). Kolona `preskoci_cirilicu` u `data/rss_izvori.csv` i modelu je ukinuta (u postojećoj bazi ostaje prazna).
+  - Postojeće takve vijesti se brišu pri svakom osvježavanju vijesti (`ukloni_preskocene` sada gleda i opis i ćirilicu). Lokalno je obrisano 9 (6 plaćenih, 1 „Daily News", 1 oglas, 1 na ćirilici); na Neonu pri prvom osvježavanju vijesti posle deploya.
+- Glavni fajlovi: `data/vijesti_preskoci.csv`, `data/rss_izvori.csv`, `backend/app/modeli.py` (`VijestPreskok.i_u_opisu`, nova kolona se sama dodaje), `backend/app/referentni_podaci.py`, `backend/app/servisi/vijesti.py` (`nije_vijest` sa opisom, `obrasci_preskoka`, `je_cirilica` u svim feedovima), `backend/app/osvjezavanje.py`, `backend/testovi/test_vijesti_preskoci.py`, `backend/testovi/test_vijesti_prevodi.py`.
+- Endpointi: bez promjena u odgovorima (`/api/vijesti` vraća manje vijesti).
+- Odluke i zašto:
+  - Pravilo je „promoted content", a ne samo „promoted", da ne ispadnu prave vijesti („…promoted to head of…").
+  - Samo pravila za plaćeni sadržaj važe i za opis; pravila za oglase gledaju samo naslov, jer opisi pravih vijesti često pominju radna mjesta (npr. zatvaranje rudnika).
+  - Pravila su u CSV-u, kao ostala, da ih tim mijenja bez koda.
+- Ograničenja i poznati problemi: „radnih mjesta" i „konkurs za" bilo gdje u naslovu mogu ukloniti i pravu vijest (npr. „Zatvaranje rudnika ugrožava 1.000 radnih mjesta", „EPCG raspisala konkurs za izgradnju…"). Na sadašnjim vijestima uklanjaju samo oglas Energetske zajednice. Ako se to desi, izraz se može suziti u CSV-u.
+- Provjera: backend testovi (519, od toga 12 novih/izmijenjenih za vijesti), u lokalnoj bazi `/api/vijesti` posle osvježavanja bez ijedne sporne vijesti, 109 ostalih netaknuto.
+- Za odbranu (2–3 stvari):
+  - Kako jedno pravilo iz CSV-a postaje regularni izraz i zašto neka pravila važe samo na početku naslova.
+  - Zašto se pravila primjenjuju i na vijesti koje su već u bazi (`ukloni_preskocene` pri svakom osvježavanju).
+  - Zašto je ćirilica preskočena svuda (aplikacija je na latinici; makedonske verzije BGEN vijesti postoje i latinicom).

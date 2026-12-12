@@ -84,7 +84,6 @@ def ucitaj_rss_izvore_iz_csv() -> list[dict]:
     return [dict(naziv=r["naziv"], url=r["url"], sajt=r["sajt"], jezik=r["jezik"],
                  drzava_izvora=r["drzava_izvora"].strip() or None, opsti=_da(r["opsti"]),
                  slike=_da(r.get("slike") or "da"), prevod_od=(r.get("prevod_od") or "").strip() or None,
-                 preskoci_cirilicu=_da(r.get("preskoci_cirilicu") or "ne"),
                  tema_u_naslovu=_da(r.get("tema_u_naslovu") or "ne"),
                  redosljed=i)
             for i, r in enumerate(_procitaj("rss_izvori.csv"))]
@@ -103,14 +102,15 @@ def ucitaj_teme_vijesti_iz_csv() -> list[dict]:
 
 
 def ucitaj_preskoke_vijesti_iz_csv() -> list[dict]:
-    """Obrasci naslova koji nisu vijesti (gdje: pocetak / bilo_gdje)."""
+    """Obrasci naslova koji nisu vijesti (gdje: pocetak / bilo_gdje / naslov_ili_opis)."""
     redovi = []
     for r in _procitaj("vijesti_preskoci.csv"):
         gdje = r["gdje"].strip() or "bilo_gdje"
-        if gdje not in ("pocetak", "bilo_gdje"):
+        if gdje not in ("pocetak", "bilo_gdje", "naslov_ili_opis"):
             raise ValueError(f"vijesti_preskoci.csv: nepoznato „gdje\" = {gdje} ({r['izraz']})")
         if r["izraz"].strip():
-            redovi.append(dict(izraz=r["izraz"].strip(), samo_na_pocetku=gdje == "pocetak"))
+            redovi.append(dict(izraz=r["izraz"].strip(), samo_na_pocetku=gdje == "pocetak",
+                               i_u_opisu=gdje == "naslov_ili_opis"))
     return redovi
 
 

@@ -282,9 +282,8 @@ class RssIzvor(Baza):
     # Naziv izvora čiji su ovo prevodi (npr. srpsko izdanje engleskog portala): kad članak postoji u oba,
     # prikazuje se samo verzija iz ovog izvora (naš jezik). Prazno = nije prevod.
     prevod_od: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    # Samo za ovaj izvor: naslovi na ćirilici se preskaču (BGEN srpski feed sadrži i makedonske verzije
-    # vijesti koje postoje i latinicom). Prazno = ne.
-    preskoci_cirilicu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # (Kolona preskoci_cirilicu je ukinuta 12. 12. 2026: ćirilica se preskače u svim feedovima; u postojećoj
+    # bazi kolona ostaje prazna i ne koristi se.)
     # Opšti izvor kod kojeg tema mora biti u naslovu (ne samo u opisu); prazno = ne
     tema_u_naslovu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
@@ -302,11 +301,14 @@ class VijestTema(Baza):
 
 class VijestPreskok(Baza):
     """Obrazac naslova koji nije vijest (data/vijesti_preskoci.csv): javni poziv, tender, čestitka, oglas za posao.
-    Važi za sve izvore, bez razlike velikih i malih slova; `samo_na_pocetku` = samo kad naslov tako počinje."""
+    Važi za sve izvore, bez razlike velikih i malih slova; `samo_na_pocetku` = samo kad naslov tako počinje;
+    `i_u_opisu` = obrazac važi i za opis (npr. plaćeni sadržaj „Promoted Content")."""
     __tablename__ = "vijesti_preskoci"
 
     izraz: Mapped[str] = mapped_column(String(100), primary_key=True)
     samo_na_pocetku: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Prazno samo zbog dodavanja kolone u postojeću tabelu; prazno = ne
+    i_u_opisu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class Vijest(Baza):
