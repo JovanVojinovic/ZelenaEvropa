@@ -2888,6 +2888,8 @@ select {
   color: var(--text-muted);
   font-size: 1.12rem;
   line-height: 1.55;
+  /* bez jedne riječi same u posljednjem redu (stariji pregledači prelamaju obično) */
+  text-wrap: pretty;
 }
 .pocetna-dugmad {
   display: flex;

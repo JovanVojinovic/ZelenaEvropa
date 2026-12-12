@@ -1790,3 +1790,9 @@
 - Provjera: frontend testovi (94), build; u pregledaču Podgorica, „Uobičajen dan": na osi „indeks".
 - Za odbranu: zašto indeks nema jedinicu i gdje se vidi PM2.5 u µg/m³ (oblačić, pločica lijevo).
 
+
+## Početna: novi podnaslov (zagonetka umjesto veš-mašine) – urađeno (2026-12-12)
+- Šta radi: druga rečenica podnaslova glasi „Pogledaj koliko je struja čista baš sada, a u dnevnoj zagonetki pogodi državu istražujući mapu." (ranije „…i kada je najbolje uključiti veš-mašinu."). Prva rečenica ista.
+- Glavni fajlovi: `frontend/src/stranice/StranicaPocetna.jsx`, `frontend/src/App.css` (`.pocetna-uvod`).
+- Odluke i zašto: tvrdi razmak iza predloga „u" (ne ostaje sam na kraju reda) i `text-wrap: pretty` (bez jedne riječi same u posljednjem redu; stariji pregledači prelamaju obično).
+- Provjera: frontend testovi (94), build; u pregledaču 375 i 320 px (bez horizontalnog skrolovanja, bez „u" i „mapu." samih u redu) i desktop.

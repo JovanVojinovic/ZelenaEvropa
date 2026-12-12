@@ -33,9 +33,10 @@ export default function StranicaPocetna() {
         <div className="pocetna-tekst">
           <div className="natpis">Zelena agenda · 41 evropska država</div>
           <h1>Gdje je tvoja država na putu ka zelenoj Evropi?</h1>
+          {/* &nbsp; iza „u": jednoslovni predlog ne ostaje sam na kraju reda */}
           <p className="pocetna-uvod">
-            Uporedi emisije, obnovljive izvore, otpad i vazduh. Pogledaj koliko je struja čista baš sada
-            i kada je najbolje uključiti veš-mašinu.
+            Uporedi emisije, obnovljive izvore, otpad i vazduh. Pogledaj koliko je struja čista baš sada,
+            a u&nbsp;dnevnoj zagonetki pogodi državu istražujući mapu.
           </p>
           <div className="pocetna-dugmad">
             <Link to="/mapa" className="dugme dugme-glavno dugme-veliko">
