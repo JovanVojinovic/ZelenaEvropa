@@ -124,7 +124,10 @@ export function PanelStruja({ podaci }) {
         {/* Velika vrijednost i čip prema prosjeku EU (manje CO₂ je bolje) */}
         <div className="glavna-brojka">
           <div className="sporedno">Ugljenični intenzitet struje</div>
-          <div className="sporedno md-objasnjenje">koliko grama CO₂ nastane za 1 kWh struje</div>
+          <div className="sporedno md-objasnjenje">
+            <span aria-hidden="true">•</span>
+            <span>koliko grama CO₂ nastane za 1 kWh struje</span>
+          </div>
           <div className="brojka-red">
             <VelikaBrojka key={`${podaci.drzava.iso3}-${sadaVrijednost}`} vrijednost={sadaVrijednost} jedinica={JEDINICA} />
           </div>

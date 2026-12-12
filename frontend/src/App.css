@@ -999,11 +999,13 @@
   grid-column: 2;
   grid-row: 2;
 }
-/* „Struja sada": kratko objašnjenje jedinice ispod natpisa „Ugljenični intenzitet struje" */
+/* „Struja sada": kratko objašnjenje jedinice ispod natpisa „Ugljenični intenzitet struje" (ista veličina
+   slova, tačka kao znak nabrajanja; ako se prelomi, drugi red počinje ispod teksta, ne ispod tačke) */
 .panel-md .glavna-brojka > .md-objasnjenje {
-  margin-top: -3px;
-  font-size: 0.76rem;
-  line-height: 1.25;
+  display: flex;
+  gap: 6px;
+  margin-top: -2px;
+  text-wrap: pretty;
 }
 .md-kolona {
   display: flex;
