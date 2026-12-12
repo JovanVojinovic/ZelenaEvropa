@@ -258,7 +258,7 @@ export function PanelVazduh({ podaci }) {
           </div>
           <GrafikDana key={grafikRitma ? `ritam-${grad.naziv}` : `model-${grad.naziv}`} sati={satiGrafika} zona={zona}
             jedinica="EAQI" naziv={grafikRitma ? `Uobičajeno ${ritam.kada}` : 'Indeks'}
-            osaY={{ beginAtZero: true, title: { display: false } }} />
+            osaY={{ beginAtZero: true, title: { text: 'indeks' } }} />
           {prekidac && !grafikRitma && (
             <p className="izvor">Prognoza modela – može potcijeniti zagađenje u kotlinama.</p>
           )}

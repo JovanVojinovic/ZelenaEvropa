@@ -68,8 +68,9 @@ export function opcijeGrafika({ jedinica, oznaka, osaY = {} }) {
         grid: { color: mreza },
         border: { display: false },
         ticks: { color: sporedno, callback: (v) => formatirajBroj(v) },
-        title: { display: true, text: jedinica, color: sporedno },
         ...osaY,
+        // naslov ose se spaja polje po polje: grafik može promijeniti samo tekst, a boja ostaje iz stila
+        title: { display: true, text: jedinica, color: sporedno, ...osaY.title },
       },
     },
   }
