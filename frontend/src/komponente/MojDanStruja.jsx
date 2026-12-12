@@ -20,6 +20,8 @@ const JEDINICA = 'g CO₂/kWh'
 const BOJA_ZELENI = '--podatak-bolje'
 const BOJA_PRLJAVI = '--podatak-losije'
 const BOJA_OSTALI = '--sati-ostali'
+// Prošli sati „Danas": prigušeni; zelena i crvena samo za sate koji tek dolaze
+const BOJA_PROSLI = '--sati-prosli'
 
 // Jedan sat kao "15–16 h" (danas) ili "juče 23–24 h"
 function satNaziv(iso, zona) {
@@ -100,11 +102,11 @@ export function PanelStruja({ podaci }) {
   const zaGrafik = satiDana.map((s) => ({
     vrijeme: s.vrijeme,
     vrijednost: s.intenzitet,
-    boja: s.zeleni ? BOJA_ZELENI : s.prljavi ? BOJA_PRLJAVI : BOJA_OSTALI,
+    boja: s.proslo ? BOJA_PROSLI : s.zeleni ? BOJA_ZELENI : s.prljavi ? BOJA_PRLJAVI : BOJA_OSTALI,
     proslo: s.proslo,
     tekuci: s === tekuci,
     dodatno: [
-      s.zeleni ? 'najčistiji sat' : s.prljavi ? 'najprljaviji sati' : null,
+      s.proslo ? null : s.zeleni ? 'najčistiji sat' : s.prljavi ? 'najprljaviji sati' : null,
       s.izmjereno !== null ? `izmjereno: ${formatirajBroj(s.izmjereno, JEDINICA)}` : 'procjena',
     ].filter(Boolean).join(' · '),
   }))
@@ -209,7 +211,7 @@ export function PanelStruja({ podaci }) {
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_ZELENI})` }} />najčistiji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_PRLJAVI})` }} />najprljaviji sati</span>
           <span><span className="tacka-legende" style={{ '--boja': `var(${BOJA_OSTALI})` }} />ostali</span>
-          <LegendaProslosti />
+          <LegendaProslosti bojaStubica={satiDana.some((s) => s.proslo) ? BOJA_PROSLI : null} />
         </div>
         {struja.napomena_sjutra && <p className="napomena-info mali-tekst">{struja.napomena_sjutra}</p>}
       </section>

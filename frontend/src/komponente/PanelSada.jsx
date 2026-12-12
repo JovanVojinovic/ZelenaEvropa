@@ -98,7 +98,7 @@ function Struja({ podaci, pokazatelj, poredjenje, naUkloniPoredjenje }) {
         {struja.stariji_podatak && <StarijiPodatak vrijeme={sat.vrijeme} zona={zona} napomena={struja.napomena_starijeg_podatka} />}
         <div className="podkartice">
           <div className="podkartica">
-            <small>vs. prosjek EU{eu ? ` (${formatirajBroj(eu[kljuc], jedinica)})` : ''}</small>
+            <small>vs. prosjek EU{eu ? ` (${formatirajBroj(eu[kljuc], jedinica)}${eu.isti_sat ? ', isti sat' : ''})` : ''}</small>
             {eu ? <PoredjenjeSaEu vrijednost={sat[kljuc]} eu={eu[kljuc]} veceJeBolje={veceJeBolje} udio={jedinica === '%'} />
               : <span className="sporedno">nema prosjeka EU</span>}
             {/* Prosjek je iz istog sata; ako za taj sat ne postoji, piše iz kog je */}

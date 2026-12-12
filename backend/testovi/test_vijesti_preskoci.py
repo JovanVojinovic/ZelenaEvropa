@@ -94,3 +94,37 @@ def test_ranije_preuzete_van_teme_se_uklanjaju_samo_iz_opstih_izvora():
         assert o.ukloni_van_teme(s, teme, izuzeci) == 1
         s.commit()
         assert sorted(s.scalars(select(Vijest.id))) == [2, 3]
+
+
+def test_portal_sa_temom_u_naslovu_brise_vijest_kojoj_je_tema_samo_u_opisu():
+    from app.modeli import RssIzvor
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Baza.metadata.create_all(engine)
+    teme = sv.spoji_obrasce(["energet*", "solar*"])
+    with sessionmaker(engine)() as s:
+        s.add(RssIzvor(naziv="Vijesti", url="u1", sajt="s1", jezik="cnr", opsti=True, tema_u_naslovu=True))
+        s.add(RssIzvor(naziv="Evropska komisija", url="u2", sajt="s2", jezik="en", opsti=True, tema_u_naslovu=False))
+        for vid, naslov, opis, izvor in [
+            (1, "Osnovan Opštinski odbor u Nikšiću", "… i energetska efikasnost u programu", "Vijesti"),
+            (2, "Nova solarna elektrana", "", "Vijesti"),
+            (3, "EU pojačava pritisak na Rusiju", "Sankcije pogađaju energetski sektor", "Evropska komisija"),
+        ]:
+            s.add(Vijest(id=vid, link=f"l{vid}", naslov=naslov, naslov_kljuc=f"k{vid}", opis=opis, izvor=izvor,
+                         jezik="cnr", objavljeno=SADA, preuzeto=SADA))
+        s.commit()
+        assert o.ukloni_van_teme(s, teme, None) == 1
+        s.commit()
+        # Komisija i dalje gleda naslov i opis (ostaje kako je bila)
+        assert sorted(s.scalars(select(Vijest.id))) == [2, 3]
+
+
+def test_nova_vijest_portala_sa_temom_samo_u_opisu_se_ne_uzima():
+    teme = sv.spoji_obrasce(["energet*"])
+    stavke = [StavkaRss(naslov="EU pojačava pritisak na Rusiju", link="https://a/1", opis="Pogođen energetski sektor",
+                        objavljeno=SADA),
+              StavkaRss(naslov="Energetska zajednica o uglju", link="https://a/2", opis="", objavljeno=SADA)]
+    zajedno = dict(izvor="Vijesti", jezik="cnr", opsti=True, obrazac_teme=teme, sada=SADA)
+    samo_naslov = sv.nove_vijesti(stavke, poznati_linkovi=set(), poznati_kljucevi=set(), tema_u_naslovu=True, **zajedno)
+    i_opis = sv.nove_vijesti(stavke, poznati_linkovi=set(), poznati_kljucevi=set(), **zajedno)
+    assert [r["link"] for r in samo_naslov] == ["https://a/2"]
+    assert len(i_opis) == 2

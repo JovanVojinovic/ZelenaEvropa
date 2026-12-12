@@ -38,6 +38,7 @@ CILJ_DALTONIZAM = 8.0
 GRUPE = {
     "Mapa: 5 koraka prema prosjeku EU": ["--mapa-k1", "--mapa-k2", "--mapa-k3", "--mapa-k4", "--mapa-k5"],
     "Mapa: statusi „Put do 2030“": ["--mapa-k1", "--mapa-k2", "--mapa-blizu", "--mapa-k4", "--mapa-k5", "--mapa-k3"],
+    # Prošli sati (--sati-prosli) nisu u grupi: odvaja ih položaj (sjenka i linija „sada"), ne samo boja
     "Grafik struje: čisti / ostali / prljavi sati": ["--podatak-bolje", "--sati-ostali", "--podatak-losije"],
 }
 
@@ -59,6 +60,8 @@ KONTRAST = [
     ("stubić „čisti sat“ u sjenci prošlih sati", "--podatak-bolje", "--grafik-proslo", 3.0),
     ("stubić „prljavi sat“ u sjenci prošlih sati", "--podatak-losije", "--grafik-proslo", 3.0),
     ("stubić „ostali sat“ u sjenci prošlih sati", "--sati-ostali", "--grafik-proslo", 3.0),
+    ("stubić prošlog sata (struja) u sjenci prošlih sati", "--sati-prosli", "--grafik-proslo", 3.0),
+    ("tačka legende „prošli sati“ (struja) na kartici", "--sati-prosli", "--surface", 3.0),
     ("linija „sada“ na kartici", "--grafik-sada", "--surface", 3.0),
     ("linija „sada“ u sjenci prošlih sati", "--grafik-sada", "--grafik-proslo", 3.0),
     # Skala sitnih čestica (PM2.5) u panelu: okvir ima pozadinu --surface-2

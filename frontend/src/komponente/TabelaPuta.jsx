@@ -17,7 +17,7 @@ export default function TabelaPuta({ podaci, naKlik }) {
           <th>Status</th>
           <th className="broj">Udio OIE (%)</th>
           <th className="broj">Cilj 2030 (%) i vrsta</th>
-          <th>Tempo udjela (od posljednjih do 10 godina)</th>
+          <th>Tempo udjela (posljednjih do 10 godina)</th>
         </tr>
       </thead>
       <tbody>

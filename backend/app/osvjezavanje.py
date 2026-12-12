@@ -561,12 +561,15 @@ def obrasci_tema(sesija):
 
 def ukloni_van_teme(sesija, obrazac_teme, izuzeci_teme) -> int:
     """Briše ranije preuzete vijesti iz opštih izvora koje više ne prolaze filter tema (posle izmjene
-    data/vijesti_teme.csv), da izmjena važi i za vijesti koje su već u bazi. Vraća broj obrisanih."""
+    data/vijesti_teme.csv ili kolone tema_u_naslovu u data/rss_izvori.csv), da izmjena važi i za vijesti koje
+    su već u bazi. Vraća broj obrisanih."""
     if not obrazac_teme:
         return 0
-    opsti = set(sesija.scalars(select(RssIzvor.naziv).where(RssIzvor.opsti.is_(True))))
-    ids = [i for i, naslov, opis, izvor in sesija.execute(select(Vijest.id, Vijest.naslov, Vijest.opis, Vijest.izvor))
-           if izvor in opsti and not sv.sadrzi(obrazac_teme, f"{naslov} {opis}", izuzeci_teme)]
+    opsti = {naziv: bool(u_naslovu) for naziv, u_naslovu in
+             sesija.execute(select(RssIzvor.naziv, RssIzvor.tema_u_naslovu).where(RssIzvor.opsti.is_(True)))}
+    ids = [i for i, naslov, opis, izvor in sesija.execute(select(Vijest.id, Vijest.naslov, Vijest.opis, Vijest.izvor)
+                                                          .where(Vijest.izvor.in_(list(opsti))))
+           if not sv.prolazi_temu(obrazac_teme, naslov, opis, izuzeci_teme, opsti[izvor])]
     if ids:
         sesija.execute(delete(VijestDrzava).where(VijestDrzava.vijest_id.in_(ids)))
         sesija.execute(delete(Vijest).where(Vijest.id.in_(ids)))
@@ -804,6 +807,7 @@ def osvjezi_vijesti() -> str:
         with SesijaLokalna() as s:
             izvori = [(i.naziv, i.url, i.jezik, i.opsti) for i in s.scalars(select(RssIzvor).order_by(RssIzvor.redosljed))]
             bez_cirilice = set(s.scalars(select(RssIzvor.naziv).where(RssIzvor.preskoci_cirilicu.is_(True))))
+            tema_u_naslovu = set(s.scalars(select(RssIzvor.naziv).where(RssIzvor.tema_u_naslovu.is_(True))))
             sa_slikama = _izvori_sa_slikama(s)
             obrazac_teme, izuzeci_teme = obrasci_tema(s)
             obrazac_presk = sv.obrazac_preskoka(s.execute(select(VijestPreskok.izraz, VijestPreskok.samo_na_pocetku)).all())
@@ -828,7 +832,8 @@ def osvjezi_vijesti() -> str:
             redovi = sv.nove_vijesti(stavke, izvor=naziv, jezik=jezik, opsti=opsti, obrazac_teme=obrazac_teme,
                                      poznati_linkovi=poznati_linkovi, poznati_kljucevi=poznati_kljucevi, sada=sada,
                                      obrazac_presk=obrazac_presk, slike=naziv in sa_slikama,
-                                     izuzeci_teme=izuzeci_teme, preskoci_cirilicu=naziv in bez_cirilice)
+                                     izuzeci_teme=izuzeci_teme, preskoci_cirilicu=naziv in bez_cirilice,
+                                     tema_u_naslovu=naziv in tema_u_naslovu)
             za_upis.extend(redovi)
             novih[naziv] = len(redovi)
 

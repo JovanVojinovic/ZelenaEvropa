@@ -86,6 +86,9 @@
   /* Blaga sjenka iza prošlih sati (prošlost se ne označava blijeđenjem stubića) i linija „sada" */
   --grafik-proslo: #f3f5f8;
   --grafik-sada: #475569;
+  /* Stubići prošlih sati na grafiku struje (Moj dan, „Danas"): prigušena siva, svjetlija od „ostalih"; 3:1 prema
+     sjenci prošlih sati (provjeri_boje.py); od „ostalih" ih odvaja sjenka i linija „sada" */
+  --sati-prosli: #838fa1;
   /* „Blizu cilja" (Put do 2030): žuto-narandžasta, provjerena prema ostalim bojama statusa za daltoniste */
   --mapa-blizu: #f5c43d;
   --tekst-upozorenje: #7a4f00;
@@ -171,6 +174,7 @@
   --sati-ostali: #7b8799;
   --grafik-proslo: #1b2431;
   --grafik-sada: #cbd5e1;
+  --sati-prosli: #626e82;
   --mapa-blizu: #f5c43d;
   --tekst-upozorenje: #f2c94c;
   --upozorenje-soft: #33290f;

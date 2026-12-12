@@ -16,7 +16,7 @@ const BROJKE = [
 
 const ULAZI = [
   { do: '/mapa', ikona: Map, naslov: 'Mapa Evrope', opis: 'Uporedi 41 državu, pogledaj trend i Put do 2030.' },
-  { do: '/moj-dan', ikona: Sun, naslov: 'Moj dan', opis: 'Struja i vazduh u tvom gradu, sat po sat.' },
+  { do: '/moj-dan', ikona: Sun, naslov: 'Moj dan', opis: 'Struja u tvojoj državi i vazduh u tvom gradu, sat po sat.' },
   // Zagonetka još nije gotova: kartica vodi na postojeću stranicu („uskoro")
   { do: '/zagonetka', ikona: Puzzle, naslov: 'Pogodi državu', opis: 'Nova zagonetka svakog dana, šest pokušaja.' },
 ]

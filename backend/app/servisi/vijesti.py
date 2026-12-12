@@ -219,12 +219,20 @@ def sadrzi(obrazac_teme: re.Pattern | None, tekst: str, izuzeci: re.Pattern | No
     return bool(obrazac_teme and obrazac_teme.search(tekst))
 
 
+def prolazi_temu(obrazac_teme: re.Pattern | None, naslov: str, opis: str, izuzeci: re.Pattern | None = None,
+                 tema_u_naslovu: bool = False) -> bool:
+    """Filter tema za vijest iz opšteg izvora: tema u naslovu ili opisu, a za izvore sa `tema_u_naslovu`
+    (rss_izvori.csv, npr. portal Vijesti) samo u naslovu."""
+    return sadrzi(obrazac_teme, naslov if tema_u_naslovu else f"{naslov} {opis}", izuzeci)
+
+
 # ---------- Nove vijesti iz jednog feeda ----------
 
 def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: re.Pattern | None,
                  poznati_linkovi: set[str], poznati_kljucevi: set[str], sada: datetime,
                  obrazac_presk: re.Pattern | None = None, slike: bool = True,
-                 izuzeci_teme: re.Pattern | None = None, preskoci_cirilicu: bool = False) -> list[dict]:
+                 izuzeci_teme: re.Pattern | None = None, preskoci_cirilicu: bool = False,
+                 tema_u_naslovu: bool = False) -> list[dict]:
     """Stavke jednog feeda -> redovi za tabelu vijesti (samo nove).
 
     `slika_url` je slika iz RSS-a (samo https://) ako izvor ima slike (`slike`); inače None. Vijesti bez
@@ -232,7 +240,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
 
     Preskače se: naslov koji je samo datum, naslov koji nije vijest (javni poziv, tender, čestitka, oglas
     za posao: `obrazac_presk`), vijest starija od 60 dana, vijest iz opšteg izvora koja ne
-    prođe filter tema, i duplikat (isti link bez utm_ parametara ILI isti naslov bez velikih slova,
+    prođe filter tema (kod `tema_u_naslovu` tema mora biti u naslovu), i duplikat (isti link bez utm_ parametara ILI isti naslov bez velikih slova,
     dijakritika i interpunkcije, iz bilo kog izvora). `poznati_*` se dopunjavaju, pa se duplikati
     prepoznaju i unutar istog osvježavanja.
     """
@@ -253,7 +261,7 @@ def nove_vijesti(stavke, *, izvor: str, jezik: str, opsti: bool, obrazac_teme: r
         opis = ocisti_html(s.opis)
         if opis == naslov:  # neki feedovi ponavljaju naslov kao opis
             opis = ""
-        if opsti and not sadrzi(obrazac_teme, f"{naslov} {opis}", izuzeci_teme):
+        if opsti and not prolazi_temu(obrazac_teme, naslov, opis, izuzeci_teme, tema_u_naslovu):
             continue
         kljuc = kljuc_naslova(naslov)[:500]
         if link in poznati_linkovi or kljuc in poznati_kljucevi:

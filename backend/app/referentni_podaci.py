@@ -85,6 +85,7 @@ def ucitaj_rss_izvore_iz_csv() -> list[dict]:
                  drzava_izvora=r["drzava_izvora"].strip() or None, opsti=_da(r["opsti"]),
                  slike=_da(r.get("slike") or "da"), prevod_od=(r.get("prevod_od") or "").strip() or None,
                  preskoci_cirilicu=_da(r.get("preskoci_cirilicu") or "ne"),
+                 tema_u_naslovu=_da(r.get("tema_u_naslovu") or "ne"),
                  redosljed=i)
             for i, r in enumerate(_procitaj("rss_izvori.csv"))]
 

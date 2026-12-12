@@ -97,11 +97,15 @@ export default function GrafikDana({ sati, zona, jedinica, naziv, osaY = {} }) {
   )
 }
 
-// Dio legende: kako se na grafiku po satu razlikuju prošli sati (sjenka) i sadašnji trenutak (linija „sada")
-export function LegendaProslosti() {
+// Dio legende: kako se na grafiku po satu razlikuju prošli sati (sjenka) i sadašnji trenutak (linija „sada").
+// bojaStubica: grafik na kojem su i stubići prošlih sati prigušeni (struja); tada kvadratić ima tu boju.
+export function LegendaProslosti({ bojaStubica = null }) {
   return (
     <>
-      <span><span className="legenda-proslo" aria-hidden="true" />prošli sati</span>
+      <span>
+        <span className="legenda-proslo" aria-hidden="true"
+          style={bojaStubica ? { background: `var(${bojaStubica})` } : undefined} />prošli sati
+      </span>
       <span><span className="legenda-sada" aria-hidden="true" />sada (tekući sat uokviren)</span>
     </>
   )

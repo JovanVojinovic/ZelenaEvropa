@@ -285,6 +285,8 @@ class RssIzvor(Baza):
     # Samo za ovaj izvor: naslovi na ćirilici se preskaču (BGEN srpski feed sadrži i makedonske verzije
     # vijesti koje postoje i latinicom). Prazno = ne.
     preskoci_cirilicu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Opšti izvor kod kojeg tema mora biti u naslovu (ne samo u opisu); prazno = ne
+    tema_u_naslovu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     redosljed: Mapped[int] = mapped_column(Integer, default=0)
 
 

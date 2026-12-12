@@ -241,9 +241,9 @@ export function PanelVazduh({ podaci }) {
         <section className="md-kolona grafik-blok md-grafik">
           <div className="grafik-blok-vrh">
             <h3>
-              {grafikRitma ? `Uobičajen dan ${ritam.kada} (mjerenja stanice)`
-                : prekidac ? 'Prognoza modela po satu (procjena), danas'
-                : st ? 'Indeks po satu po modelu (procjena), danas' : 'Indeks po satu, danas'} (lokalno vrijeme)
+              {grafikRitma ? `Uobičajen dan ${ritam.kada} · mjerenja stanice`
+                : prekidac ? 'Prognoza modela po satu, danas · procjena'
+                : st ? 'Indeks po satu po modelu, danas · procjena' : 'Indeks po satu, danas'} · lokalno vrijeme
             </h3>
             {prekidac && (
               <div className="segmenti segmenti-mali" role="group" aria-label="Šta prikazuje grafik vazduha">

@@ -123,12 +123,14 @@ function pomakDoVidljivog(mapa, okvir, dolje) {
   return L.point(centar.x - vel.x / 2, centar.y - (vel.y - dolje) / 2)
 }
 
-function idiNa(mapa, okvir, { padding = [0, 0], ...opcije } = {}, lijevo = 0) {
+// legenda: koliko px odozdo pokriva legenda (na desktopu je preko mape, dolje lijevo); za pogled na cijelu
+// Evropu se ostavlja taj prostor, da legenda ne prekrije jug (npr. Pirinejsko poluostrvo kod „Put do 2030")
+function idiNa(mapa, okvir, { padding = [0, 0], odmah = false, ...opcije } = {}, lijevo = 0, legenda = 0) {
   if (!mapa) return
   const list = document.querySelector('.lz-list')
-  const dolje = pokrivenoListom(mapa.getContainer().getBoundingClientRect(), list?.getBoundingClientRect())
+  const dolje = Math.max(pokrivenoListom(mapa.getContainer().getBoundingClientRect(), list?.getBoundingClientRect()), legenda)
   const razmak = { paddingTopLeft: [padding[0] + lijevo, padding[1]], paddingBottomRight: [padding[0], padding[1] + dolje] }
-  if (bezPokreta()) mapa.fitBounds(okvir, { ...opcije, ...razmak, animate: false })
+  if (odmah || bezPokreta()) mapa.fitBounds(okvir, { ...opcije, ...razmak, animate: false })
   else mapa.flyToBounds(okvir, { ...opcije, ...razmak, duration: TRAJANJE_LETA })
 }
 
@@ -179,9 +181,18 @@ export default function Mapa({
   // Razmak kartice zagonetke i pomak mape pri njenom otvaranju (čitaju se u rukovaocima klika)
   const razmak = useRef(lijeviRazmak)
   const pomak = useRef(null)
+  // Visina legende preko mape (desktop; 0 na telefonu, gdje je legenda ispod mape) i pogled koji je mapa sama
+  // namjestila (početni, „Cijela Evropa", „Zapadni Balkan"). Dok korisnik ne pomjeri mapu, promjena legende
+  // (npr. drugi pokazatelj) ponovo uklapa taj pogled; posle povlačenja, zuma ili klika na državu – ne.
+  const [visinaLegende, setVisinaLegende] = useState(0)
+  const legendaRef = useRef(0)
+  const autoPogled = useRef(pocetniPogled())
+  const uklopljenoSaLegendom = useRef(0)
   const leti = (okvir, opcije) => {
     pomak.current = null // novi pogled već računa karticu
-    idiNa(mapa, okvir, opcije, razmak.current)
+    autoPogled.current = okvir
+    uklopljenoSaLegendom.current = legendaRef.current
+    idiNa(mapa, okvir, opcije, razmak.current, legendaRef.current)
   }
   const naKlikRef = useRef(naKlik)
   useEffect(() => {
@@ -229,6 +240,7 @@ export default function Mapa({
     }
     const dogadjaji = {
       movestart: naPocetakPokreta, moveend: naKrajPokreta, viewreset: naKrajPokreta, zoom: naZum, zoomanim: naAnimacijuZuma,
+      dragstart: () => { autoPogled.current = null },
     }
     mapa.on(dogadjaji)
 
@@ -249,6 +261,7 @@ export default function Mapa({
             naKlikRef.current(iso3)
             // Mapa klizi do države (samo na klik; učitavanje sa ?drzava= ne zumira)
             pomak.current = null
+            autoPogled.current = null
             idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
           },
           // Hover: ivica u posebnom neinteraktivnom sloju; putanje država se ne diraju
@@ -353,6 +366,7 @@ export default function Mapa({
           const sloj = s.drzave[t.iso3]
           if (!sloj) return
           pomak.current = null
+          autoPogled.current = null
           idiNa(mapa, uOkviru(sloj.getBounds()), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
         })
         .addTo(s.slojTacaka)
@@ -366,7 +380,9 @@ export default function Mapa({
   useEffect(() => {
     if (prethodna.current && !izabranaDrzava && !pogledIzDugmeta.current) {
       pomak.current = null
-      idiNa(mapa, pocetniPogled(), {}, razmak.current)
+      autoPogled.current = pocetniPogled()
+      uklopljenoSaLegendom.current = legendaRef.current
+      idiNa(mapa, pocetniPogled(), {}, razmak.current, legendaRef.current)
     }
     pogledIzDugmeta.current = false
     prethodna.current = izabranaDrzava
@@ -383,6 +399,7 @@ export default function Mapa({
     const sloj = proslava && s?.drzave[proslava.iso3]
     if (!sloj || !mapa) return
     pomak.current = null
+    autoPogled.current = null
     const okvir = glavniOkvir(sloj)
     idiNa(mapa, uOkviru(okvir), { padding: RAZMAK_ZUMA, maxZoom: NAJVECI_ZUM_DRZAVE }, razmak.current)
     if (bezPokreta()) return
@@ -462,6 +479,17 @@ export default function Mapa({
     if (px) mapa.panBy([px, 0], kako)
   }, [lijeviRazmak, mapa])
 
+  // Legenda se pojavila ili promijenila visinu (drugi pokazatelj, učitani podaci): pogled koji je mapa sama
+  // namjestila se ponovo uklopi iznad legende. Prvi put (odmah posle učitavanja) bez animacije.
+  useEffect(() => {
+    legendaRef.current = visinaLegende
+    if (!mapa || !autoPogled.current || Math.abs(visinaLegende - uklopljenoSaLegendom.current) < 6) return
+    const prvi = uklopljenoSaLegendom.current === 0
+    uklopljenoSaLegendom.current = visinaLegende
+    pomak.current = null
+    idiNa(mapa, autoPogled.current, { odmah: prvi }, razmak.current, visinaLegende)
+  }, [visinaLegende, mapa])
+
   // Zum (+/−) desno, ispod dugmadi za pogled: gore lijevo je kartica zagonetke
   const [zum, setZum] = useState(null)
   useEffect(() => {
@@ -472,7 +500,8 @@ export default function Mapa({
     return () => mapa.off('zoomend', naZum)
   }, [mapa])
 
-  // Kartica zagonetke ne smije preći legendu: --vrh-legende je gornja ivica legende (px od vrha mape)
+  // Kartica zagonetke ne smije preći legendu: --vrh-legende je gornja ivica legende (px od vrha mape).
+  // Ista mjera daje visinu koju legenda pokriva odozdo (za uklapanje pogleda, vidi idiNa).
   const okvirRef = useRef(null)
   useEffect(() => {
     const okvir = okvirRef.current
@@ -481,6 +510,7 @@ export default function Mapa({
     const izmjeri = () => {
       const vrh = legenda && getComputedStyle(legenda).position === 'absolute' ? legenda.offsetTop : okvir.clientHeight
       okvir.style.setProperty('--vrh-legende', `${vrh}px`)
+      setVisinaLegende(Math.max(0, okvir.clientHeight - vrh))
     }
     const ro = new ResizeObserver(izmjeri)
     ro.observe(okvir)
@@ -541,11 +571,13 @@ export default function Mapa({
         </div>
         <div className="zum-mape" role="group" aria-label="Zum">
           <button type="button" className="dugme-mapa dugme-zum" aria-label="Uvećaj" title="Uvećaj"
-            disabled={!mapa || zum >= mapa.getMaxZoom()} onClick={() => mapa?.zoomIn(1, { animate: !bezPokreta() })}>
+            disabled={!mapa || zum >= mapa.getMaxZoom()}
+            onClick={() => { autoPogled.current = null; mapa?.zoomIn(1, { animate: !bezPokreta() }) }}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
           </button>
           <button type="button" className="dugme-mapa dugme-zum" aria-label="Umanji" title="Umanji"
-            disabled={!mapa || zum <= mapa.getMinZoom()} onClick={() => mapa?.zoomOut(1, { animate: !bezPokreta() })}>
+            disabled={!mapa || zum <= mapa.getMinZoom()}
+            onClick={() => { autoPogled.current = null; mapa?.zoomOut(1, { animate: !bezPokreta() }) }}>
             <Minus size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
