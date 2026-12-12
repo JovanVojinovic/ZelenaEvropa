@@ -887,7 +887,7 @@
   - Svi izvori, metode i ograničenja su iza dugmeta **„Kako računamo?"** (ikonica ⓘ), koje se otvara i zatvara („Sakrij objašnjenje"):
     - **Struja:** zašto procjena (kašnjenje ENTSO-E, pretpostavka), kako se računa ugljenični intenzitet, prosjek EU (sat, broj članica, ponderisanje), izvori i vrijeme preuzimanja, ograničenja (bez uvoza/izvoza, reverzibilne HE, države koje ne prijavljuju sve izvore);
     - **Tvoja utičnica:** formula CO₂ i uštede, izvor potrošnje uređaja; oznaka „procjena" je ostala uz poruku o uštedi;
-    - **Vazduh:** puna napomena o modelu CAMS, kako se bira „najbolji vazduh danas" (najduži niz uzastopnih sati sa indeksom do 5 iznad najnižeg, `TOLERANCIJA_AQI`), izvor i vrijeme preuzimanja. Vidljivo je ostalo „procjena modela (CAMS, ~11 km), ne mjerenje stanice" i napomena uz savjet (EEA, „ne medicinski savjet"), jer to CLAUDE.md traži uz podatak.
+    - **Vazduh:** puna napomena o modelu CAMS, kako se bira „najbolji vazduh danas" (najduži niz uzastopnih sati sa indeksom do 5 iznad najnižeg, `TOLERANCIJA_AQI`), izvor i vrijeme preuzimanja. Vidljivo je ostalo „procjena modela (CAMS, ~11 km), ne mjerenje stanice" i napomena uz savjet (EEA, „ne medicinski savjet"), jer to pravila projekta traže uz podatak.
   - Panel države (Put do 2030, Trend) koristi isto dugme za pretpostavku procjene („Kako je procijenjeno?"), umjesto ranijeg `<details>`.
 - **Ispravka: period koji je prošao.** Ranije je kartica u 22 h i dalje pisala „danas 15–21 h". Sada (`frontend/src/najcistijiSati.js`, `najcistijiPeriod`):
   - pokazuje **sljedeći** najčistiji period od tekućeg sata u podacima koje imamo: „danas 15–21 h", „sjutra 13–17 h", a ako je u toku „sada, do 21 h"; ostali periodi istog dana idu iza „· zatim 20–24 h";
@@ -1702,7 +1702,7 @@
   - Zeleni okvir ostaje iz ritma i kad je izabran model, da preporuka ne zavisi od toga koje je dugme kliknuto. Zato oblačić na stubiću modela piše „najbolji do kraja dana po modelu", a ne „najbolji vazduh".
   - Isti stil dugmadi kao „Danas | Sjutra" kod struje (`segmenti segmenti-mali`), dugmad sa `aria-pressed`, grupa sa `aria-label`; obična dugmad, pa rade tastaturom (Tab, Enter/razmak).
 - Ograničenja i poznati problemi: prognoza modela za kotline (Pljevlja, Bijelo Polje) često je niža od mjerenja; zato napomena ispod grafika.
-- Dopuna (isti dan): rečenica „Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. Opšta smjernica, ne medicinski savjet." (sa linkom ka EEA) ispod savjeta premještena je u „Kako računamo?" (pasus „Savjeti"), na zahtjev tima, da kolona sa savjetima bude kraća. CLAUDE.md traži da napomena „opšta smjernica, ne medicinski savjet" stoji uz savjet; sada je jedan klik dalje.
+- Dopuna (isti dan): rečenica „Preporuke: Evropska agencija za životnu sredinu (EEA), prevod naš. Opšta smjernica, ne medicinski savjet." (sa linkom ka EEA) ispod savjeta premještena je u „Kako računamo?" (pasus „Savjeti"), na zahtjev tima, da kolona sa savjetima bude kraća. Pravila projekta traže da napomena „opšta smjernica, ne medicinski savjet" stoji uz savjet; sada je jedan klik dalje.
 - Provjera: testovi (86 frontend), build, `provjeri_boje.py` (nove boje nisu dodate); u pregledaču Podgorica: prekidač, tastatura (Tab + Enter mijenja prikaz i `aria-pressed`), zeleni okvir isti posle promjene, na 375 px dugmad u ekranu ispod naslova.
 - Za odbranu (2–3 stvari):
   - Zašto prekidač mijenja samo grafik, a ne i zeleni okvir.
