@@ -1796,3 +1796,9 @@
 - Glavni fajlovi: `frontend/src/stranice/StranicaPocetna.jsx`, `frontend/src/App.css` (`.pocetna-uvod`).
 - Odluke i zašto: tvrdi razmak iza predloga „u" (ne ostaje sam na kraju reda) i `text-wrap: pretty` (bez jedne riječi same u posljednjem redu; stariji pregledači prelamaju obično).
 - Provjera: frontend testovi (94), build; u pregledaču 375 i 320 px (bez horizontalnog skrolovanja, bez „u" i „mapu." samih u redu) i desktop.
+
+## Moj dan: uvodna rečenica u „Kad uključiti" i objašnjenje intenziteta u „Struja sada" – urađeno (2026-12-12)
+- Šta radi: na vrhu panela „Kad uključiti" naglašena rečenica „Isti uređaj, ista struja, manje CO₂: samo ga uključi u čistijem satu." U „Struja sada", ispod natpisa „Ugljenični intenzitet struje", sitnim sivim tekstom „koliko grama CO₂ nastane za 1 kWh struje". Ostalo u panelima isto.
+- Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`, `frontend/src/App.css` (`.md-uvod-uticnice`, `.md-objasnjenje`, mreža `.panel-md-uticnica`).
+- Odluke i zašto: na desktopu rečenica stoji na vrhu desne kolone (gdje je ranije bio prazan prostor iznad traka), a lijeva kolona se proteže preko oba reda, pa se panel ne produžava; na telefonu (jedna kolona) rečenica je prva, iznad izbora uređaja. `text-wrap: pretty`, da riječ ne ostane sama u posljednjem redu.
+- Provjera (1366×768, mjereno u pregledaču): „Kad uključiti" panel 456 px prije i posle (stranica 1126 px, skrol isti); „Struja sada" 453 → 467 px (+14 px, jedan red sitnog teksta). Telefon 375 i 320 px: bez horizontalnog skrolovanja, rečenica u 2 odnosno 3 reda. Frontend testovi (94), build.

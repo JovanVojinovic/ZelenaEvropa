@@ -977,6 +977,34 @@
 .panel-md-vazduh {
   grid-template-columns: 280px 330px minmax(0, 1fr);
 }
+/* „Kad uključiti": uvodna rečenica na vrhu desne kolone (red 1), trake ispod nje (red 2), lijeva kolona preko
+   oba reda; visinu panela i dalje određuje lijeva kolona, pa se panel ne produžava */
+.panel-md-uticnica {
+  grid-template-rows: auto 1fr;
+}
+.md-uvod-uticnice {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+  /* telefon: bez jedne riječi same u posljednjem redu */
+  text-wrap: pretty;
+}
+.panel-md-uticnica > .md-kolona {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.panel-md-uticnica > .md-trake {
+  grid-column: 2;
+  grid-row: 2;
+}
+/* „Struja sada": kratko objašnjenje jedinice ispod natpisa „Ugljenični intenzitet struje" */
+.panel-md .glavna-brojka > .md-objasnjenje {
+  margin-top: -3px;
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
 .md-kolona {
   display: flex;
   flex-direction: column;
@@ -1232,6 +1260,16 @@
   }
   .panel-md .grafik.grafik-dana {
     height: 220px;
+  }
+  /* jedna kolona: uvodna rečenica prva, pa izbor uređaja, pa trake (redosljed iz HTML-a) */
+  .md-uvod-uticnice,
+  .panel-md-uticnica > .md-kolona,
+  .panel-md-uticnica > .md-trake {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .panel-md-uticnica {
+    grid-template-rows: none;
   }
   .md-trake {
     align-self: stretch;

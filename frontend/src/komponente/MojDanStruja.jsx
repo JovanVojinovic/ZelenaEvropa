@@ -124,6 +124,7 @@ export function PanelStruja({ podaci }) {
         {/* Velika vrijednost i čip prema prosjeku EU (manje CO₂ je bolje) */}
         <div className="glavna-brojka">
           <div className="sporedno">Ugljenični intenzitet struje</div>
+          <div className="sporedno md-objasnjenje">koliko grama CO₂ nastane za 1 kWh struje</div>
           <div className="brojka-red">
             <VelikaBrojka key={`${podaci.drzava.iso3}-${sadaVrijednost}`} vrijednost={sadaVrijednost} jedinica={JEDINICA} />
           </div>
@@ -269,6 +270,9 @@ export function PanelUticnica({ podaci }) {
 
   return (
     <div className="panel-md panel-md-uticnica">
+      {/* Uvodna rečenica: na desktopu na vrhu desne kolone (iznad traka, gdje ima mjesta, pa se panel ne
+          produžava), na telefonu prva, iznad izbora uređaja */}
+      <p className="md-uvod-uticnice">Isti uređaj, ista struja, manje CO₂: samo ga uključi u čistijem satu.</p>
       <div className="md-kolona">
         <span className="sporedno">Koliko CO₂ nastane za struju jednog uređaja</span>
         <label className="polje">
