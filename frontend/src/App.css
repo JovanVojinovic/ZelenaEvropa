@@ -1006,6 +1006,10 @@
   margin-top: -2px;
   text-wrap: pretty;
 }
+/* „Vazduh": natpis iznad je često u dva reda, pa je objašnjenje malo odvojeno od njega */
+.panel-md-vazduh .glavna-brojka > .md-objasnjenje {
+  margin-top: 6px;
+}
 .md-kolona {
   display: flex;
   flex-direction: column;
