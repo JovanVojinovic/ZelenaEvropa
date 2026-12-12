@@ -30,14 +30,15 @@ export default function OcjenaEu({ razlikaPosto, ocjena, udio = false }) {
 }
 
 // Čip ispod velike brojke u panelu: „23,4 % ispod EU · bolje" u bojama iz D1 (zelena / crvena / siva),
-// uz ikonicu i riječ, da značenje ne zavisi samo od boje. Za udio (prosjekEu zadat): „EU 26,2 % · bolje"
-export function CipEu({ razlikaPosto, ocjena, prosjekEu = null }) {
+// uz ikonicu i riječ, da značenje ne zavisi samo od boje. Za udio (prosjekEu zadat): „EU 26,2 % · bolje".
+// satEu: sat prosjeka EU kad nije isti sat kao vrijednost („91,1 % iznad EU (EU 23–24 h) · lošije")
+export function CipEu({ razlikaPosto, ocjena, prosjekEu = null, satEu = null }) {
   if (razlikaPosto === null || razlikaPosto === undefined) return <span className="cip-eu">nema prosjeka EU</span>
   const oznaka = OZNAKE[ocjena]
   return (
     <span className={`cip-eu ${ocjena ?? ''}`}>
       {oznaka && <oznaka.ikona size={14} strokeWidth={2.5} aria-hidden="true" />}
-      {prosjekEu !== null ? tekstPremaEuUdio(prosjekEu, ocjena) : tekstPremaEu(razlikaPosto, ocjena)}
+      {prosjekEu !== null ? tekstPremaEuUdio(prosjekEu, ocjena) : tekstPremaEu(razlikaPosto, ocjena, satEu)}
     </span>
   )
 }

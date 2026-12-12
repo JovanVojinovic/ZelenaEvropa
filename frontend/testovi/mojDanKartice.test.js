@@ -2,7 +2,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha,
+  pocetnaKartica, prikaziKartice, prikazanaKartica, sazetakKadUkljuciti, sazetakStruje, sazetakVazduha, satEuZaPoredjenje,
   prozorRitma, tekstStarosti, trenutniVazduh, izborGrafikaVazduha,
 } from '../src/mojDanKartice.js'
 import { obuhvatNajboljeg } from '../src/formati.js'
@@ -70,17 +70,33 @@ test('izabrana kartica se pamti u pregledaču (ze_v1), uz mjesto, i briše sa �
   assert.equal(lokalno.procitajKarticuMojDan(), null)
 })
 
-test('„Struja sada": kad je podatak stariji, uzima se procjena za tekući sat; tekst kao čip', () => {
+test('„Struja sada": kad je podatak stariji, uzima se procjena za tekući sat; tekst kao čip, uz sat prosjeka EU', () => {
+  // Prosjek EU iz 11. 12. 23–24 h (lokalno), a „sada" je procjena za 12. 12. 01–02 h
   const struja = {
     ima_podatke: true, stariji_podatak: true, intenzitet_sada: 454.5, intenzitet_sada_je_procjena: true, sada: { intenzitet: 400 },
-    prosjek_eu: { intenzitet: 257.6 }, prognoza: [],
+    prosjek_eu: { intenzitet: 257.6, vrijeme: sat(11, 23), isti_sat: false }, prognoza: [],
   }
-  const s = sazetakStruje(struja)
+  const s = sazetakStruje(struja, 'Europe/Podgorica')
   assert.equal(s.vrijednost, 454.5)
   assert.equal(s.ocjena, 'losije')
-  assert.equal(s.tekst, 'procjena · 76,4 % iznad EU · lošije')
+  assert.equal(s.tekst, 'procjena · 76,4 % iznad EU (EU 23–24 h) · lošije')
   assert.ok(s.procjena)
   assert.equal(sazetakStruje({ ima_podatke: false }).tekst, 'nema podatka')
+})
+
+test('sat prosjeka EU uz procenat: samo kad nije isti sat (procjena ili prosjek iz drugog sata)', () => {
+  const zona = 'Europe/Podgorica'
+  const eu = { intenzitet: 250, vrijeme: sat(11, 14), isti_sat: true }
+  // izmjereni sat i prosjek EU iz istog sata: bez sata u tekstu
+  const svjeze = { ima_podatke: true, stariji_podatak: false, sada: { intenzitet: 250 }, prosjek_eu: eu, prognoza: [] }
+  assert.equal(satEuZaPoredjenje(svjeze, zona), null)
+  assert.equal(sazetakStruje(svjeze, zona).tekst, 'jednako prosjeku EU · blizu prosjeka')
+  // prosjek EU još ne postoji za sat vrijednosti: uz procenat piše njegov sat
+  assert.equal(satEuZaPoredjenje({ ...svjeze, prosjek_eu: { ...eu, isti_sat: false } }, zona), '14–15 h')
+  // procjena za tekući sat: uvijek sat prosjeka EU
+  const procjena = { ...svjeze, stariji_podatak: true, intenzitet_sada: 300, intenzitet_sada_je_procjena: true }
+  assert.equal(satEuZaPoredjenje(procjena, zona), '14–15 h')
+  assert.equal(satEuZaPoredjenje({ ...svjeze, prosjek_eu: null }, zona), null)
 })
 
 // Dan 10. 12.: zeleni 15–21 h, ostali sati obični; prošli sati do 14 h

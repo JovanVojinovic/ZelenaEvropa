@@ -1,6 +1,7 @@
 // Testovi pravila za poređenje sa prosjekom EU (pokretanje: npm test, ugrađeni `node --test`, bez biblioteka)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { datumISat, tekstPremaEu } from '../src/formati.js'
 import { PRAG_BLIZU_EU, decimaleZaKolonu, formatirajPp, rasponKlase, tekstPremaEuUdio, formatirajBroj, godinaTxt, klasaZa, ocjenaPremaEu, odDrzava, opisKlase } from '../src/formati.js'
 
 test('prag „blizu prosjeka" je 10 % (isto kao PRAG_BLIZU_EU_POSTO u backendu)', () => {
@@ -81,3 +82,20 @@ test('broj članica sa ispravnim padežom', async () => {
   assert.equal(brojClanica(13), '13 članica')
   assert.equal(brojClanica(27), '27 članica')
 })
+
+test('izmjereni sat sa stvarnim datumom, bez „juče": „10. 12. · 23–24 h"', () => {
+  // 10. 12. 22:00 UTC = 23:00 u Podgorici; i posle ponoći (12. 12.) oznaka ostaje ista
+  // tvrdi razmaci i spajač (da se ne prelama usred datuma ili sata) se za poređenje pretvaraju u obične
+  const obicno = (t) => t.replaceAll('\u00a0', ' ').replaceAll('\u2060', '')
+  assert.equal(obicno(datumISat('2026-12-10T22:00:00Z', 'Europe/Podgorica')), '10. 12. · 23–24 h')
+  assert.equal(obicno(datumISat('2026-12-11T13:00:00Z', 'Europe/Podgorica')), '11. 12. · 14–15 h')
+  // jedino mjesto za prelom je razmak iza „·"
+  assert.equal(datumISat('2026-12-10T22:00:00Z', 'Europe/Podgorica').split(' ').length, 2)
+})
+
+test('poređenje sa EU uz sat prosjeka EU kad nije isti sat', () => {
+  assert.equal(tekstPremaEu(91.1, 'losije', '23–24 h'), '91,1 % iznad EU (EU 23–24 h) · lošije')
+  assert.equal(tekstPremaEu(-12, 'bolje'), '12 % ispod EU · bolje')
+  assert.equal(tekstPremaEu(null, null, '23–24 h'), 'nema prosjeka EU')
+})
+

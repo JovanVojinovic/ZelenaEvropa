@@ -1765,3 +1765,20 @@
   - Kako jedno pravilo iz CSV-a postaje regularni izraz i zašto neka pravila važe samo na početku naslova.
   - Zašto se pravila primjenjuju i na vijesti koje su već u bazi (`ukloni_preskocene` pri svakom osvježavanju).
   - Zašto je ćirilica preskočena svuda (aplikacija je na latinici; makedonske verzije BGEN vijesti postoje i latinicom).
+
+## Moj dan, Struja: stvarni datum mjerenja i sat prosjeka EU uz procenat – urađeno (2026-12-12)
+- Šta radi (samo oznake, računi isti):
+  - Pločica „Obnovljivi izvori" ima red „izmjereno 10. 12. · 23–24 h", a pločica „Posljednji izmjereni sat" piše „10. 12. · 23–24 h" umjesto „juče 23–24 h". Kad je podatak stariji (Crna Gora, Albanija, Sj. Makedonija), odmah se vidi da udio OIE nije iz ovog sata.
+  - Uz procenat poređenja sa EU stoji sat prosjeka EU kad nije isti sat kao vrijednost (uvijek kad je „sada" procjena): „procjena · 91,1 % iznad EU (EU 23–24 h) · lošije", i u kartici-sažetku i u čipu u panelu. Broj „EU: 243" pored čipa više ne ponavlja sat (pun datum je u oblačiću).
+- Glavni fajlovi: `frontend/src/formati.js` (`datumISat`, `tekstPremaEu` sa satom EU), `frontend/src/mojDanKartice.js` (`satEuZaPoredjenje`, `sazetakStruje(struja, zona)`), `frontend/src/komponente/MojDanStruja.jsx`, `OcjenaEu.jsx` (`CipEu` sa `satEu`), `KarticeMojDan.jsx`, testovi `formati.test.js` i `mojDanKartice.test.js`.
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - Datum umjesto „juče": izmjereni sat može biti i prekjuče (ENTSO-E za Crnu Goru zna da kasni ~26 h), a „juče" posle ponoći zbunjuje.
+  - Sat prosjeka EU je samo sat („23–24 h"), bez datuma, da red u kartici-sažetku ostane kratak; pun datum je u oblačiću i u „Kako računamo?".
+  - U datumu i satu su tvrdi razmak i spajač iza crtice, pa se u uskoj pločici red lomi samo iza „·", ne usred „23–24 h".
+- Ograničenja i poznati problemi: pločica „Obnovljivi izvori" i „Posljednji izmjereni sat" sada oba pokazuju isti datum (namjerno, jer je OIE pločica ono što korisnik poredi sa „sada").
+- Provjera: frontend testovi (94, od toga 4 nova/izmijenjena), build; u pregledaču Podgorica 12. 12. u 01 h: kartica „procjena · 91,1 % iznad EU (EU 23–24 h) · lošije", čip isto, OIE „izmjereno 10. 12. · 23–24 h".
+- Za odbranu (2–3 stvari):
+  - Zašto je „sada" procjena a udio OIE izmjeren, i kako oznake to sada razlikuju.
+  - Kad se uz procenat piše sat prosjeka EU (`satEuZaPoredjenje`).
+  - Zašto stvarni datum umjesto „juče".

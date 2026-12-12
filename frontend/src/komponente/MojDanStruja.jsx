@@ -5,9 +5,9 @@
 import { useMemo, useState } from 'react'
 import { Leaf, Zap } from 'lucide-react'
 import {
-  danZa, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, satOznaka,
+  danZa, datumISat, formatirajBroj, intervalSata, intervalSati, kadaJe, kadaSat, nazivDana, ocjenaPremaEu, satOznaka,
 } from '../formati'
-import { intenzitetSada } from '../mojDanKartice'
+import { intenzitetSada, satEuZaPoredjenje } from '../mojDanKartice'
 import { najcistijiPeriod } from '../najcistijiSati'
 import GrafikDana, { LegendaProslosti } from './GrafikDana'
 import Izvori from './Izvori'
@@ -98,6 +98,8 @@ export function PanelStruja({ podaci }) {
   const satPrikaza = struja.stariji_podatak && tekuci ? tekuci.vrijeme : sat.vrijeme
   const kadaPrikaz = struja.stariji_podatak ? `sada, ${satNaziv(satPrikaza, zona)}` : satNaziv(satPrikaza, zona)
   const razlikaEu = eu ? ((sadaVrijednost - eu.intenzitet) / Math.abs(eu.intenzitet)) * 100 : null
+  // Sat prosjeka EU uz procenat kad „sada" i prosjek EU nisu iz istog sata (npr. „sada" je procjena)
+  const satEu = satEuZaPoredjenje(struja, zona)
   const satiDana = struja.prognoza.filter((s) => danZa(s.vrijeme, zona) === dan)
   const zaGrafik = satiDana.map((s) => ({
     vrijeme: s.vrijeme,
@@ -126,11 +128,11 @@ export function PanelStruja({ podaci }) {
             <VelikaBrojka key={`${podaci.drzava.iso3}-${sadaVrijednost}`} vrijednost={sadaVrijednost} jedinica={JEDINICA} />
           </div>
           <div className="md-cip-red">
-            <CipEu razlikaPosto={razlikaEu} ocjena={eu ? ocjenaPremaEu(sadaVrijednost, eu.intenzitet, false) : null} />
-            {/* Prosjek EU iz istog sata kao vrijednost; ako ga za taj sat nema, uz broj piše sat prosjeka */}
+            <CipEu razlikaPosto={razlikaEu} ocjena={eu ? ocjenaPremaEu(sadaVrijednost, eu.intenzitet, false) : null} satEu={satEu} />
+            {/* Prosjek EU; kad nije iz istog sata, njegov sat je već u čipu („(EU 23–24 h)") */}
             {eu && (
-              <span className="sporedno" title={`prosjek EU (${satNaziv(eu.vrijeme, zona)}): ${formatirajBroj(eu.intenzitet, JEDINICA)}`}>
-                EU{eu.isti_sat ? '' : ` (${satNaziv(eu.vrijeme, zona)})`}: {formatirajBroj(eu.intenzitet, '', 0)}
+              <span className="sporedno" title={`prosjek EU (${datumISat(eu.vrijeme, zona)}): ${formatirajBroj(eu.intenzitet, JEDINICA)}`}>
+                EU: {formatirajBroj(eu.intenzitet, '', 0)}
               </span>
             )}
           </div>
@@ -145,6 +147,8 @@ export function PanelStruja({ podaci }) {
           <div className="podkartica">
             <small>Obnovljivi izvori</small>
             <b>{formatirajBroj(sat.udio_oie, '%')}</b>
+            {/* Udio OIE je izmjeren, ne procjena: uvijek stvarni datum i sat (ne „juče", koje posle ponoći nije tačno) */}
+            <small>izmjereno {datumISat(sat.vrijeme, zona)}</small>
             {euOie && (
               <small title={`prosjek EU (${nazivDana(euOie.vrijeme, zona)} ${satNaziv(euOie.vrijeme, zona)}): ${formatirajBroj(euOie.udio_oie, '%')}`}>
                 EU{euOie.isti_sat ? '' : ` (${satNaziv(euOie.vrijeme, zona)})`}: {formatirajBroj(euOie.udio_oie, '%')}
@@ -153,7 +157,7 @@ export function PanelStruja({ podaci }) {
           </div>
           <div className="podkartica">
             <small>Posljednji izmjereni sat</small>
-            <b>{nazivDana(sat.vrijeme, zona)} {intervalSati(sat.vrijeme, new Date(new Date(sat.vrijeme).getTime() + 3600 * 1000).toISOString(), zona)}</b>
+            <b>{datumISat(sat.vrijeme, zona)}</b>
             {struja.stariji_podatak && <small>stariji podatak</small>}
           </div>
         </div>

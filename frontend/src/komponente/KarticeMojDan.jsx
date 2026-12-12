@@ -11,7 +11,7 @@ import { BOJE_AQI } from '../tekstovi'
 // Sadržaj kartica iz podataka; dok se podaci učitavaju (podaci = null), vrijednosti su „…"
 function sazeci(podaci, grad) {
   const zona = podaci?.vremenska_zona
-  const s = podaci ? sazetakStruje(podaci.struja) : null
+  const s = podaci ? sazetakStruje(podaci.struja, zona) : null
   const k = podaci ? sazetakKadUkljuciti(podaci.struja, zona) : null
   const v = podaci ? sazetakVazduha(podaci.vazduh, zona) : null
   return [

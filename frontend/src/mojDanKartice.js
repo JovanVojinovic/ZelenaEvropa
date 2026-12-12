@@ -39,8 +39,19 @@ export function intenzitetSada(struja) {
   return struja.stariji_podatak ? struja.intenzitet_sada : struja.sada?.intenzitet ?? null
 }
 
-// „Struja sada": intenzitet i red „66 % iznad EU · lošije" (ista logika kao čip u kartici Struja)
-export function sazetakStruje(struja) {
+// Sat prosjeka EU uz poređenje („23–24 h"), kad vrijednost i prosjek EU nisu iz istog sata: „sada" je procjena za
+// tekući sat (stariji izmjereni podatak), a prosjek EU je posljednji izmjereni sat. Inače null (isti sat).
+export function satEuZaPoredjenje(struja, zona) {
+  const eu = struja?.prosjek_eu
+  if (!eu?.vrijeme) return null
+  const procjena = Boolean(struja.stariji_podatak && struja.intenzitet_sada_je_procjena)
+  if (!procjena && eu.isti_sat !== false) return null
+  return intervalSati(eu.vrijeme, new Date(Date.parse(eu.vrijeme) + 3600 * 1000).toISOString(), zona)
+}
+
+// „Struja sada": intenzitet i red „66 % iznad EU · lošije" (ista logika kao čip u kartici Struja);
+// uz procjenu i sat prosjeka EU: „procjena · 91,1 % iznad EU (EU 23–24 h) · lošije"
+export function sazetakStruje(struja, zona) {
   if (!struja?.ima_podatke) return { vrijednost: null, tekst: 'nema podatka', ocjena: null }
   const v = intenzitetSada(struja)
   const eu = struja.prosjek_eu
@@ -48,7 +59,8 @@ export function sazetakStruje(struja) {
   const ocjena = eu && v !== null ? ocjenaPremaEu(v, eu.intenzitet, false) : null
   // kad je „sada" procjena za tekući sat (stariji izmjereni podatak), kartica to kaže, da ne zvuči kao mjerenje
   const procjena = Boolean(struja.stariji_podatak && struja.intenzitet_sada_je_procjena)
-  return { vrijednost: v, tekst: `${procjena ? 'procjena · ' : ''}${tekstPremaEu(razlika, ocjena)}`, ocjena, procjena }
+  const tekst = tekstPremaEu(razlika, ocjena, satEuZaPoredjenje(struja, zona))
+  return { vrijednost: v, tekst: `${procjena ? 'procjena · ' : ''}${tekst}`, ocjena, procjena }
 }
 
 // „Kad uključiti": sljedeći najčistiji period od tekućeg sata (isti izračun kao kartica „Najčistija struja").

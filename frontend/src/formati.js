@@ -123,10 +123,13 @@ export function tekstPremaEuUdio(prosjekEu, ocjena) {
   return RIJECI_OCJENE[ocjena] ? `${tekst} · ${RIJECI_OCJENE[ocjena]}` : tekst
 }
 
-export function tekstPremaEu(razlikaPosto, ocjena) {
+// satEu: sat prosjeka EU („23–24 h") kad poređenje nije iz istog sata (npr. „sada" je procjena) – tada piše
+// „91,1 % iznad EU (EU 23–24 h) · lošije"
+export function tekstPremaEu(razlikaPosto, ocjena, satEu = null) {
   if (razlikaPosto === null || razlikaPosto === undefined) return 'nema prosjeka EU'
   const iznos = formatirajProcenat(Math.abs(razlikaPosto)).replace('+', '')
-  const tekst = razlikaPosto === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlikaPosto > 0 ? 'iznad' : 'ispod'} EU`
+  const osnova = razlikaPosto === 0 ? 'jednako prosjeku EU' : `${iznos} ${razlikaPosto > 0 ? 'iznad' : 'ispod'} EU`
+  const tekst = satEu ? `${osnova} (EU ${satEu})` : osnova
   return RIJECI_OCJENE[ocjena] ? `${tekst} · ${RIJECI_OCJENE[ocjena]}` : tekst
 }
 
@@ -184,6 +187,17 @@ export function satUDanu(iso, zona) {
 // "13:00–14:00" za sat koji počinje u `iso`
 export function intervalSata(iso, zona) {
   return `${satMinut(iso, zona)}–${satMinut(new Date(new Date(iso).getTime() + SAT_MS), zona)}`
+}
+
+// Izmjereni sat sa stvarnim datumom, bez „danas/juče": "10. 12. · 23–24 h" (tačno i posle ponoći).
+// Datum i sat se ne prelamaju iznutra (tvrdi razmak, spajač iza crtice): u uskoj pločici red se lomi samo iza „·".
+const TVRDI = '\u00a0'
+const SPOJ = '\u2060'
+export function datumISat(iso, zona) {
+  const d = dijeloviVremena(new Date(iso), zona)
+  const kraj = new Date(new Date(iso).getTime() + SAT_MS).toISOString()
+  const sati = intervalSati(iso, kraj, zona).replace('–', `–${SPOJ}`).replace(' h', `${TVRDI}h`)
+  return `${Number(d.day)}.${TVRDI}${Number(d.month)}.${TVRDI}· ${sati}`
 }
 
 // "danas", "juče", "sjutra" ili "7. 12."
