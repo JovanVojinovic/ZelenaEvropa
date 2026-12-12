@@ -295,7 +295,6 @@
 .aplikacija[data-sirina='siroko'] .podnozje-unutra {
   max-width: var(--sirina);
   padding: 10px var(--bocni);
-  align-items: baseline;
 }
 .aplikacija[data-sirina='siroko'] .podnozje-naziv {
   font-size: 0.88rem;
@@ -2411,19 +2410,17 @@ select {
 .podnozje-unutra {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 20px 24px;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px 32px;
+  gap: 8px 32px;
 }
 .podnozje-naziv {
   font-weight: 700;
   font-size: 1.05rem;
   color: var(--text);
-}
-.podnozje-izvori {
-  max-width: 560px;
 }
 
 /* ---------- Skeleton (učitavanje) ---------- */

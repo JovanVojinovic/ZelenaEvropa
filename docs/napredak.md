@@ -1802,3 +1802,12 @@
 - Glavni fajlovi: `frontend/src/komponente/MojDanStruja.jsx`, `frontend/src/App.css` (`.md-uvod-uticnice`, `.md-objasnjenje`, mreža `.panel-md-uticnica`).
 - Odluke i zašto: na desktopu rečenica stoji na vrhu desne kolone (gdje je ranije bio prazan prostor iznad traka), a lijeva kolona se proteže preko oba reda, pa se panel ne produžava; na telefonu (jedna kolona) rečenica je prva, iznad izbora uređaja. `text-wrap: pretty`, da riječ ne ostane sama u posljednjem redu.
 - Provjera (1366×768, mjereno u pregledaču): „Kad uključiti" panel 456 px prije i posle (stranica 1126 px, skrol isti); „Struja sada" 453 → 473 px (+20 px, jedan red teksta). Posle izmjene: objašnjenje iste veličine kao natpis (0,85rem) i sa tačkom „•" kao znakom nabrajanja; na 320 px se prelama u 2 reda, drugi red poravnat sa tekstom. Telefon 375 i 320 px: bez horizontalnog skrolovanja, rečenica u 2 odnosno 3 reda. Frontend testovi (94), build.
+
+## Podnožje: izvori na klik – urađeno (2026-12-12)
+- Šta radi: u podnožju su samo naziv projekta i dugme „Izvori podataka ⓘ". Klik otvara prozorčić sa svim izvorima, grupisano: godišnji podaci, struja uživo, vazduh, granice država, vijesti. Nijedan izvor nije izbačen.
+- Glavni fajlovi: `frontend/src/komponente/Podnozje.jsx`, `frontend/src/App.css` (podnožje niže i poravnato po sredini).
+- Endpointi: bez promjena.
+- Odluke i zašto: koristi se postojeća komponenta `Izvori.jsx` (isto ponašanje kao „Izvori ⓘ" na mapi i u panelu: Esc, klik van, X, fokus), pa nema novog koda za prozorčić. Prozorčić se otvara iznad dugmeta, jer ispod nema mjesta.
+- Ograničenja i poznati problemi: izvori su nazivi bez linkova (kao i ranije).
+- Provjera: frontend testovi (94), build; u pregledaču 1366×768, mapa 1536×864 i telefon 375 px: prozorčić cio na ekranu, bez horizontalnog skrolovanja.
+- Za odbranu: zašto izvori moraju ostati dostupni (licenca CC BY 4.0 traži navođenje izvora) i zašto je ista komponenta upotrijebljena na više mjesta.
