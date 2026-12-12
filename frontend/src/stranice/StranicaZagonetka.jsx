@@ -6,7 +6,7 @@ import { CalendarDays, Copy, Dices, Flag, HelpCircle, RotateCcw, Trash2 } from '
 import { obrisiMojePodatke, procitajZagonetku } from '../lib/lokalno'
 import { useDrzaveZagonetke, useIgra } from '../useIgra'
 import {
-  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, brojListica, statistika, tekstZaDijeljenje,
+  DNEVNA, NAJVISE_LISTICA, VJEZBA, adresaTraga, brojDanasnje, brojListica, prikaziOdbrojavanje, statistika, tekstZaDijeljenje,
 } from '../zagonetka.js'
 import Pojava from '../komponente/Pojava'
 import PoljePogadjanja from '../komponente/PoljePogadjanja'
@@ -34,7 +34,7 @@ function Podijeli({ zapis }) {
   )
 }
 
-function Kraj({ zapis, vrsta, novaVjezba, zauzeto }) {
+function Kraj({ zapis, vrsta, novaVjezba, zauzeto, odbrojavanje, noviDan }) {
   const s = zapis.stanje
   const r = s.rjesenje
   return (
@@ -60,7 +60,7 @@ function Kraj({ zapis, vrsta, novaVjezba, zauzeto }) {
               </button>
             )}
           </div>
-          {vrsta === DNEVNA && <p className="sporedno"><Odbrojavanje do={s.sljedeca} naKraj={() => window.location.reload()} /></p>}
+          {odbrojavanje && <p className="sporedno"><Odbrojavanje do={s.sljedeca} naKraj={noviDan} /></p>}
         </div>
         <MapaRjesenja iso3={r.iso3} naziv={r.naziv} />
       </div>
@@ -79,7 +79,7 @@ function Kraj({ zapis, vrsta, novaVjezba, zauzeto }) {
 }
 
 function Igra({ vrsta, drzave, naKraj }) {
-  const { zapis, zauzeto, greska, pogadjaj, pomoc, novaVjezba } = useIgra(vrsta)
+  const { zapis, zauzeto, greska, potvrdjeno, pogadjaj, pomoc, novaVjezba, noviDan } = useIgra(vrsta)
   const [posljednji, setPosljednji] = useState(null)
   const s = zapis?.stanje
   const kraj = Boolean(s?.kraj)
@@ -100,16 +100,20 @@ function Igra({ vrsta, drzave, naKraj }) {
     )
   }
   const pogadjane = zapis.pokusaji.map((p) => p.iso3)
+  // Odbrojavanje tek kad server potvrdi današnje stanje; na kraju se stanje traži ponovo (noviDan), bez reload()
+  const odbrojavanje = prikaziOdbrojavanje(vrsta, zapis, potvrdjeno)
   const naPokusaj = async (iso3) => setPosljednji(await pogadjaj(iso3))
 
   return (
     <>
-      {s.kraj && <Kraj zapis={zapis} vrsta={vrsta} novaVjezba={novaVjezba} zauzeto={zauzeto} />}
+      {s.kraj && (
+        <Kraj zapis={zapis} vrsta={vrsta} novaVjezba={novaVjezba} zauzeto={zauzeto} odbrojavanje={odbrojavanje} noviDan={noviDan} />
+      )}
       <section className="kartica igra" aria-label={s.kraj ? 'Tok igre' : 'Igra'}>
         <div className="igra-vrh">
           <Listici broj={s.listici} najvise={s.najvise_listica} />
           {!s.kraj && <Odgovara broj={s.odgovara} ukupno={s.ukupno_drzava} />}
-          {vrsta === DNEVNA && !s.kraj && <Odbrojavanje do={s.sljedeca} naKraj={() => window.location.reload()} />}
+          {odbrojavanje && !s.kraj && <Odbrojavanje do={s.sljedeca} naKraj={noviDan} />}
         </div>
         <ol className="tragovi">
           {s.tragovi.map((t) => <Trag key={t.redni} trag={t} ukupno={s.najvise_listica} igra={s.kraj ? null : vrsta} />)}

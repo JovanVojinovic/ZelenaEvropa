@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {
   adresaTraga, brojDanasnje, formatirajOdbrojavanje, ispravnaIgra, ispravnaIstorija, novaIgra, poslePokusaja,
   posleStanja, predlozi, statistika, strelicaZa, tacanNaziv, tekstZaDijeljenje, upisiUIstoriju, zahtjevIgre,
-  brojListica, grupaTraga, kratkiTrag,
+  brojListica, grupaTraga, kratkiTrag, DNEVNA, VJEZBA, zapisZaPrikaz, prikaziOdbrojavanje, smijeTrazitiNoviDan,
+  istiDanNaServeru,
 } from '../src/zagonetka.js'
 import { adresaMapeIzStare } from '../src/staraAdresa.js'
 
@@ -165,4 +166,64 @@ test('kartica na mapi: grupa ikonice po vrsti traga, broj listića, kratki trag'
   assert.equal(brojListica(0), '0 listića')
   assert.equal(kratkiTrag({ tekst: 'Dugo', kratko: 'Kratko' }), 'Kratko')
   assert.equal(kratkiTrag({ tekst: 'Dugo' }), 'Dugo')
+})
+
+// ---------- Kraj dana: bez petlje ponovnog učitavanja (greška 12. 12. 2026) ----------
+
+test('sačuvana jučerašnja igra posle ponoći: ne prikazuje se, nema odbrojavanja, igra se današnja', () => {
+  // Igra br. 1 (11. 12.) završena; sljedeća zagonetka je bila u ponoć po Podgorici (11. 12. 23:00 UTC)
+  const juce = { ...novaIgra({}), broj: 1, stanje: stanje({ broj: 1, kraj: true, sljedeca: '2026-12-11T23:00:00Z' }) }
+  const sada = new Date('2026-12-12T00:30:00Z') // 01:30 u Podgorici
+  const danas = brojDanasnje(sada)
+  assert.equal(danas, 2)
+
+  // 1) Pri otvaranju se jučerašnja igra ne prikazuje, pa nema ni odbrojavanja sa prošlim vremenom (ranije: reload u krug)
+  const prikazano = zapisZaPrikaz(juce, DNEVNA, danas)
+  assert.equal(prikazano, null)
+  assert.equal(prikaziOdbrojavanje(DNEVNA, prikazano, false), false)
+
+  // 2) Server šalje današnju zagonetku (br. 2) i sljedeću ponoć: odbrojavanje ide unaprijed, nema kraja ni novog zahtjeva
+  const odgovor = stanje({ broj: 2, sljedeca: '2026-12-12T23:00:00Z' })
+  assert.equal(istiDanNaServeru(juce, odgovor), false)
+  const danasnja = posleStanja(novaIgra({}), odgovor)
+  assert.equal(danasnja.broj, 2)
+  assert.equal(prikaziOdbrojavanje(DNEVNA, danasnja, true), true)
+  assert.ok(new Date(danasnja.stanje.sljedeca).getTime() - sada.getTime() > 0)
+})
+
+test('sačuvana današnja igra se prikazuje odmah, ali odbrojavanje tek posle potvrde servera', () => {
+  const z = { ...novaIgra({}), broj: 2, stanje: stanje({ broj: 2, sljedeca: '2026-12-12T23:00:00Z' }) }
+  assert.equal(zapisZaPrikaz(z, DNEVNA, 2), z)
+  assert.equal(prikaziOdbrojavanje(DNEVNA, z, false), false)
+  assert.equal(prikaziOdbrojavanje(DNEVNA, z, true), true)
+  assert.equal(prikaziOdbrojavanje(VJEZBA, z, true), false)
+  assert.equal(zapisZaPrikaz(null, DNEVNA, 2), null)
+})
+
+test('Vježbaj se uvijek nastavlja, bez obzira na dan', () => {
+  const v = { ...novaIgra({ vjezba: '0123456789abcdef' }), stanje: stanje({ broj: null }) }
+  assert.equal(zapisZaPrikaz(v, VJEZBA, 5), v)
+})
+
+test('kraj odbrojavanja: novo stanje se traži najviše jednom za isto vrijeme (nema petlje)', () => {
+  const cilj = '2026-12-11T23:00:00Z'
+  let trazeno = null
+  let zahtjeva = 0
+  // Odbrojavanje javlja kraj više puta (npr. sat pregledača žuri, server vrati isto vrijeme)
+  for (let i = 0; i < 5; i += 1) {
+    if (smijeTrazitiNoviDan(cilj, trazeno)) {
+      trazeno = cilj
+      zahtjeva += 1
+    }
+  }
+  assert.equal(zahtjeva, 1)
+  assert.equal(smijeTrazitiNoviDan('2026-12-12T23:00:00Z', trazeno), true) // sljedeći dan opet smije
+  assert.equal(smijeTrazitiNoviDan(null, null), false)
+})
+
+test('server i dalje šalje istu zagonetku: igra se nastavlja (sat pregledača žuri)', () => {
+  const z = { ...novaIgra({}), broj: 2, stanje: stanje({ broj: 2 }) }
+  assert.equal(istiDanNaServeru(z, { broj: 2 }), true)
+  assert.equal(istiDanNaServeru(z, { broj: 3 }), false)
+  assert.equal(istiDanNaServeru(z, { broj: null }), false)
 })

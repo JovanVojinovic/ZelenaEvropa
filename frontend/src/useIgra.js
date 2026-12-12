@@ -5,21 +5,31 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { posalji, preuzmi } from './api'
 import { procitajIzabranuDrzavu, procitajZagonetku, sacuvajZagonetku } from './lib/lokalno'
 import {
-  DNEVNA, VJEZBA, brojDanasnje, novaIgra, posleStanja, poslePokusaja, upisiUIstoriju, uToku, zahtjevIgre,
+  DNEVNA, VJEZBA, brojDanasnje, istiDanNaServeru, novaIgra, posleStanja, poslePokusaja, smijeTrazitiNoviDan,
+  upisiUIstoriju, uToku, zahtjevIgre, zapisZaPrikaz,
 } from './zagonetka.js'
 
 const PORUKA_GRESKE = 'Zagonetka trenutno nije dostupna. Pokušaj ponovo za koji minut.'
 
 // samoSacuvana: ne traži ništa od servera pri otvaranju (traka na mapi prikazuje sačuvano stanje)
+// Na stranici /zagonetka se dnevna igra iz prošlog dana ne prikazuje (zapisZaPrikaz), a `potvrdjeno` kaže da je
+// stanje stiglo od servera u ovoj posjeti (tek tada se prikazuje odbrojavanje).
 export function useIgra(vrsta, { samoSacuvana = false } = {}) {
-  const [zapis, setZapis] = useState(() => procitajZagonetku()[vrsta])
+  const [zapis, setZapis] = useState(() => {
+    const sacuvana = procitajZagonetku()[vrsta]
+    return samoSacuvana ? sacuvana : zapisZaPrikaz(sacuvana, vrsta, brojDanasnje())
+  })
   const [zauzeto, setZauzeto] = useState(false)
   const [greska, setGreska] = useState(null)
+  const [potvrdjeno, setPotvrdjeno] = useState(false)
   const zapisRef = useRef(zapis)
+  const noviDanTrazenZa = useRef(null)
 
+  // Poziva se samo sa odgovorom servera
   const sacuvaj = useCallback((novi) => {
     zapisRef.current = novi
     setZapis(novi)
+    setPotvrdjeno(true)
     const izmjene = { [vrsta]: novi, aktivna: vrsta }
     if (vrsta === DNEVNA && novi.stanje?.kraj) {
       izmjene.istorija = upisiUIstoriju(procitajZagonetku().istorija, novi.stanje)
@@ -102,7 +112,35 @@ export function useIgra(vrsta, { samoSacuvana = false } = {}) {
     ucitaj({ ...z, pomoci: z.pomoci + 1 })
   }, [ucitaj])
 
-  return { zapis, zauzeto, greska, pogadjaj, pomoc, novaVjezba }
+  // Odbrojavanje do sljedeće dnevne zagonetke je isteklo: današnje stanje se traži od servera (bez ponovnog
+  // učitavanja stranice), najviše jednom za isto vrijeme. Ako server i dalje šalje istu zagonetku (sat pregledača
+  // žuri), igra se nastavlja; inače počinje nova, a prošla ostaje u statistici.
+  const noviDan = useCallback(async () => {
+    const z = zapisRef.current
+    const cilj = z?.stanje?.sljedeca
+    if (vrsta !== DNEVNA || !smijeTrazitiNoviDan(cilj, noviDanTrazenZa.current)) return
+    noviDanTrazenZa.current = cilj
+    setPotvrdjeno(false)
+    setZapis(null)
+    setZauzeto(true)
+    setGreska(null)
+    const nova = novaIgra({ ref: procitajIzabranuDrzavu() })
+    try {
+      const stanje = await posalji('/api/zagonetka/stanje', zahtjevIgre({ ...nova, broj: null }))
+      if (istiDanNaServeru(z, stanje)) {
+        setZapis(z)
+        setPotvrdjeno(true)
+      } else {
+        sacuvaj(posleStanja(nova, stanje))
+      }
+    } catch {
+      setGreska(PORUKA_GRESKE)
+    } finally {
+      setZauzeto(false)
+    }
+  }, [sacuvaj, vrsta])
+
+  return { zapis, zauzeto, greska, potvrdjeno, pogadjaj, pomoc, novaVjezba, noviDan }
 }
 
 // Naše 41 države (iso3, naziv) za polje za pogađanje

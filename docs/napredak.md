@@ -1729,3 +1729,19 @@
   - Zašto kod opšteg portala tema mora biti u naslovu i kako se brišu ranije preuzete vijesti (`ukloni_van_teme` pri svakom osvježavanju).
   - Kako mapa zna visinu legende (ResizeObserver, `--vrh-legende`) i zašto se ponovo uklapa samo dok je korisnik nije pomjerao.
   - Zašto prošli sati nisu u boji najčistijih/najprljavijih (preporuka važi samo za sate koji dolaze).
+
+## Zagonetka: bez ponovnog učitavanja u krug posle ponoći – urađeno (2026-12-12)
+- Šta radi: ko je igrao dnevnu zagonetku prethodnog dana i otvori `/zagonetka` posle ponoći, dobija današnju zagonetku. Ranije se stranica učitavala u krug (i na hostingu) i blokirala prelazak na drugu stranicu.
+- Uzrok: hook `useIgra` je odmah prikazivao jučerašnje stanje iz pregledača, sa jučerašnjim vremenom sljedeće zagonetke (ponoć koja je prošla). `Odbrojavanje` je na prvom prikazu vidjelo da je ostalo ≤ 0 i zvalo `window.location.reload()` prije nego što server pošalje današnje stanje, pa je sve kretalo iz početka.
+- Glavni fajlovi: `frontend/src/zagonetka.js` (`zapisZaPrikaz`, `prikaziOdbrojavanje`, `smijeTrazitiNoviDan`, `istiDanNaServeru`), `frontend/src/useIgra.js` (`potvrdjeno`, `noviDan`), `frontend/src/stranice/StranicaZagonetka.jsx`, `frontend/testovi/zagonetka.test.js`.
+- Endpointi: bez promjena.
+- Odluke i zašto:
+  - Sačuvana dnevna igra čiji je broj manji od današnjeg se na stranici `/zagonetka` ne prikazuje (ni njeno odbrojavanje); stranica čeka današnje stanje od servera. Statistika (istorija) ostaje. Kartica zagonetke na mapi radi kao ranije (nema odbrojavanje).
+  - Odbrojavanje se prikazuje tek kad server potvrdi stanje u ovoj posjeti (`potvrdjeno`), jer samo server zna pravo vrijeme sljedeće zagonetke.
+  - Kad odbrojavanje istekne, nema više `reload()`: današnje stanje se traži od servera (`noviDan`), najviše jednom za isto vrijeme (zaštita ako sat pregledača ne odgovara serveru). Ako server i dalje šalje istu zagonetku (sat pregledača žuri), igra se nastavlja bez gubitka napretka.
+- Ograničenja i poznati problemi: ako sat pregledača žuri, posle isteka odbrojavanje pokazuje 00:00:00 do prave ponoći (bez novog zahtjeva).
+- Provjera: frontend testovi (91, od toga 5 novih: jučerašnja igra posle ponoći, današnja igra, Vježbaj, najviše jedan zahtjev, isti dan na serveru), build; u pregledaču sa sačuvanom igrom br. 1 (11. 12.) 12. 12. posle ponoći: stranica se učita jednom, prikazuje zagonetku br. 2, odbrojavanje do sljedeće ponoći, statistika zadržala br. 1.
+- Za odbranu (2–3 stvari):
+  - Zašto je keširano stanje iz pregledača dovelo do petlje i zašto odbrojavanje čeka potvrdu servera.
+  - Zašto je `reload()` zamijenjen novim zahtjevom ka serveru i kako `smijeTrazitiNoviDan` sprječava ponavljanje.
+  - Šta se desi kad sat korisnikovog računara ne odgovara satu servera.

@@ -206,6 +206,34 @@ export function formatirajOdbrojavanje(ms) {
   return `${dva(Math.floor(s / 3600))}:${dva(Math.floor((s % 3600) / 60))}:${dva(s % 60)}`
 }
 
+// ---------- Sačuvana igra i kraj dana (bez ponovnog učitavanja stranice) ----------
+
+// Sačuvani zapis koji stranica /zagonetka smije odmah prikazati: Vježbaj uvijek, dnevnu samo današnju.
+// Dnevna iz prošlog dana se ne prikazuje (ni njeno odbrojavanje, čije je vrijeme već prošlo): to je prošla
+// igra, statistika (istorija) ostaje; stranica čeka današnje stanje od servera.
+export function zapisZaPrikaz(zapis, vrsta, danas) {
+  if (!zapis) return null
+  if (vrsta === VJEZBA) return zapis
+  return zapis.broj === danas ? zapis : null
+}
+
+// Odbrojavanje se prikazuje samo za dnevnu igru čije je stanje server potvrdio u ovoj posjeti stranici
+// (sačuvano stanje iz pregledača može imati prošlo vrijeme sljedeće zagonetke)
+export function prikaziOdbrojavanje(vrsta, zapis, potvrdjeno) {
+  return vrsta === DNEVNA && potvrdjeno && Boolean(zapis?.stanje?.sljedeca)
+}
+
+// Kad odbrojavanje istekne, današnje stanje se traži od servera najviše jednom za isto vrijeme
+// sljedeće zagonetke (zaštita od petlje kad sat pregledača ne odgovara satu servera)
+export function smijeTrazitiNoviDan(cilj, vecTrazeno) {
+  return Boolean(cilj) && cilj !== vecTrazeno
+}
+
+// Server (zahtjev sa broj: null) i dalje šalje istu zagonetku: sat pregledača žuri, igra se nastavlja
+export function istiDanNaServeru(zapis, odgovor) {
+  return odgovor?.broj != null && odgovor.broj === zapis?.broj
+}
+
 // ---------- Kartica na mapi ----------
 
 // Grupa ikonice za vrstu traga (kartica i donji list na mapi): gdje se trag stvarno provjerava.
