@@ -237,7 +237,7 @@ export default function StranicaMapa() {
                   onClick={() => izaberiDugme(d.kod)}
                 >
                   {d.ikona && <Target size={15} strokeWidth={2} aria-hidden="true" />}
-                  {KRATKI_NAZIVI[d.kod] ?? d.naziv}
+                  {d.kod === PUT_DO_2030 ? d.naziv : (KRATKI_NAZIVI[d.kod] ?? d.naziv)}
                 </button>
               ))}
           </div>
