@@ -196,7 +196,7 @@ export default function StranicaMapa() {
   }, [ucitano, rezimSada, pokazateljSada, podaciSada, rezimPuta, podaciPuta, podaciMape, nazivi])
 
   const dugmadGodisnje = pokazatelji.length
-    ? [...pokazatelji.map((p) => ({ kod: p.kod, naziv: p.naziv })), { kod: PUT_DO_2030, naziv: 'Put do 2030', ikona: true }]
+    ? [...pokazatelji.map((p) => ({ kod: p.kod, naziv: p.naziv })), { kod: PUT_DO_2030, naziv: 'Put do 2030.', ikona: true }]
     : []
   const dugmad = rezimSada ? POKAZATELJI_SADA : dugmadGodisnje
   const izabranoDugme = rezimSada ? pokazateljSada : izabraniPokazatelj
