@@ -415,19 +415,25 @@ def _osvjezi_model_vazduha(sada: datetime) -> str:
     rezultati = openmeteo.preuzmi_vazduh([(g.lat, g.lon) for g in gradovi], prosli_dani=prosli_dani)
 
     with SesijaLokalna() as s:
+        # Nule neispravnog pokretanja modela koje su ranije upisane (openmeteo ih više ne vraća)
+        s.execute(delete(VazduhPoSatu).where(VazduhPoSatu.european_aqi == 0, VazduhPoSatu.pm2_5 == 0,
+                                             VazduhPoSatu.pm10 == 0))
         for g, sati in zip(gradovi, rezultati):
             if not sati:
                 continue
             _zameni_redove(
                 s, VazduhPoSatu,
                 (VazduhPoSatu.iso3 == g.iso3, VazduhPoSatu.grad == g.naziv,
-                 VazduhPoSatu.vrijeme >= sati[0].vrijeme, VazduhPoSatu.vrijeme <= sati[-1].vrijeme),
+                 # samo sati koji su stigli: sat izostavljen kao neispravan ne briše raniju dobru prognozu
+                 VazduhPoSatu.vrijeme.in_([h.vrijeme for h in sati])),
                 [dict(iso3=g.iso3, grad=g.naziv, vrijeme=h.vrijeme, european_aqi=h.european_aqi,
                       pm2_5=h.pm2_5, pm10=h.pm10, glavni_zagadjivac=h.glavni_zagadjivac) for h in sati],
             )
         _obrisi_stare(s, VazduhPoSatu)
         s.commit()
-    return f"model {len(gradovi)} gradova, {prosli_dani} prošlih dana + prognoza"
+    iz_ranijeg = len({h.vrijeme for sati in rezultati for h in sati if h.iz_ranijeg})
+    dodatak = f" ({iz_ranijeg} sati iz ranijeg pokretanja modela, jer je posljednje neispravno)" if iz_ranijeg else ""
+    return f"model {len(gradovi)} gradova, {prosli_dani} prošlih dana + prognoza{dodatak}"
 
 
 # Posljednje vrijeme mjerenja po stanici (WAQI uid) koje je već u bazi, i spisak uparenih stanica: drže se u

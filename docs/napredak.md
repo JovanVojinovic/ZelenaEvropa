@@ -1846,3 +1846,12 @@
 - Ograničenja i poznati problemi: nema.
 - Provjera: frontend testovi (92; uklonjena 2 testa za tekst i strelice), build bez grešaka. Nije gledano u pregledaču.
 - Za odbranu: uklonjeni su dugme, funkcije, stil i testovi, da u kodu ne ostane ništa što se ne koristi.
+
+## Vazduh: neispravno pokretanje modela (sve nule) – urađeno (2026-12-14)
+- Šta se desilo: pokretanje modela CAMS od 14. 12. 2026 (00 UTC) stiglo je u Open-Meteo prazno, pa je API za sve gradove i sve sate vraćao 0 (indeks, PM2.5, PM10). Osvježavanje u 13:20 je te nule upisalo preko dobre prognoze: grafik „Prognoza modela" je bio prazan posle 01 h, a gradovi bez stanice su pokazivali indeks 0, „Dobar".
+- Šta radi: sat u kojem su indeks, PM2.5 i PM10 svi tačno 0 smatra se neispravnim i uzima se iz posljednjeg ispravnog ranijeg pokretanja istog modela (juče, pa do 3 dana unazad). Ako ni toga nema, sat se ne upisuje i ostaje ranije sačuvana prognoza. Ranije upisane nule se brišu iz baze pri osvježavanju.
+- Glavni fajlovi: `backend/app/preuzimanje/openmeteo.py` (`neispravan`, `_dopuni_ranijim`), `backend/app/osvjezavanje.py` (`_osvjezi_model_vazduha`), `backend/testovi/test_openmeteo_neispravno.py`.
+- Endpointi: bez promjena. U poruci osvježavanja (`/api/sada/stanje`) piše koliko je sati iz ranijeg pokretanja.
+- Odluke i zašto: ranije pokretanje istog modela (Open-Meteo Single Runs API, bez ključa), a ne globalni CAMS, jer je globalni grublji i u kotlinama daje znatno niže vrijednosti.
+- Ograničenja i poznati problemi: prognoza iz ranijeg pokretanja je dan starija, pa je malo manje tačna; na stranici to nije posebno označeno. Kad izvor proradi, sledeće osvježavanje samo vraća redovne podatke.
+- Za odbranu: zašto 0 za sve zagađivače istovremeno nije „čist vazduh", i zašto se podaci iz spoljnog izvora provjeravaju prije upisa.

@@ -5,21 +5,28 @@ Dokumentacija: https://open-meteo.com/en/docs/air-quality-api
 - Više gradova u jednom pozivu: koordinate odvojene zarezom; odgovor je tada lista objekata,
   istim redom kao koordinate.
 - Vremena se traže u UTC (`timezone=GMT`).
+- Neispravno pokretanje modela (14. 12. 2026: svi sati i svi zagađivači tačno 0) se ne prihvata: ti sati se
+  uzimaju iz posljednjeg ispravnog ranijeg pokretanja istog modela (Single Runs API, vidi `_dopuni_ranijim`).
 - Besplatan API je samo za nekomercijalnu upotrebu (do 10.000 poziva dnevno); podaci CC BY 4.0
   (navodi se CAMS i Open-Meteo).
 """
 import logging
 import time
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
 
 import requests
 
 from app.servisi.vazduh import glavni_zagadjivac
+from app.vrijeme import sada_utc
 
 log = logging.getLogger(__name__)
 
 API_ADRESA = "https://air-quality-api.open-meteo.com/v1/air-quality"
+# Pojedinačna ranija pokretanja istog modela (CAMS Europe: jednom dnevno u 00 UTC, 4 dana unaprijed)
+API_POKRETANJA = "https://single-runs-api.open-meteo.com/v1/forecast"
+DANA_POKRETANJA = 4
+RANIJIH_POKRETANJA = 3  # koliko dana unazad se traži ispravno pokretanje
 # Podindeksi evropskog indeksa po zagađivaču (ukupni indeks = najveći od njih): koji zagađivač određuje indeks
 PODINDEKSI = {
     "pm2_5": "european_aqi_pm2_5", "pm10": "european_aqi_pm10", "no2": "european_aqi_nitrogen_dioxide",
@@ -41,6 +48,12 @@ class SatVazduha:
     pm2_5: float | None
     pm10: float | None
     glavni_zagadjivac: str | None = None  # pm2_5 / pm10 / no2 / o3 / so2 (najveći podindeks)
+    iz_ranijeg: bool = False  # vrijednost iz ranijeg pokretanja, jer je redovno neispravno
+
+
+def neispravan(s: SatVazduha) -> bool:
+    """Indeks, PM2.5 i PM10 svi tačno 0: to nije čist vazduh nego prazno pokretanje modela."""
+    return s.european_aqi == 0 and s.pm2_5 == 0 and s.pm10 == 0
 
 
 def _vrijeme(tekst: str) -> datetime:
@@ -66,22 +79,20 @@ def parsiraj_odgovor(podaci: dict) -> list[SatVazduha]:
     return sati
 
 
-def _jedan_poziv(koordinate: list[tuple[float, float]], prosli_dani: int, dani_prognoze: int) -> list[list[SatVazduha]]:
+def _jedan_poziv(koordinate: list[tuple[float, float]], adresa: str, dodatni: dict) -> list[list[SatVazduha]]:
     parametri = {
         "latitude": ",".join(f"{lat:.4f}" for lat, _ in koordinate),
         "longitude": ",".join(f"{lon:.4f}" for _, lon in koordinate),
         "hourly": ",".join(PROMJENLJIVE),
-        "past_days": prosli_dani,
-        "forecast_days": dani_prognoze,
         "timezone": "GMT",
-        "domains": "cams_europe",
+        **dodatni,
     }
     greska = ""
     for pokusaj in range(1, BROJ_POKUSAJA + 1):
         if pokusaj > 1:
             time.sleep(3 * (pokusaj - 1))
         try:
-            odgovor = requests.get(API_ADRESA, params=parametri, timeout=60)
+            odgovor = requests.get(adresa, params=parametri, timeout=60)
         except requests.RequestException as e:
             greska = f"mrežna greška: {e}"
             continue
@@ -99,10 +110,40 @@ def _jedan_poziv(koordinate: list[tuple[float, float]], prosli_dani: int, dani_p
     raise GreskaOpenMeteo(f"{greska} (posle {BROJ_POKUSAJA} pokušaja)")
 
 
+def _dopuni_ranijim(koordinate: list[tuple[float, float]], gradovi: list[list[SatVazduha]]) -> list[list[SatVazduha]]:
+    """Neispravne sate zamjenjuje istim satima iz posljednjeg ispravnog ranijeg pokretanja modela.
+
+    Sat za koji ni ranija pokretanja nemaju ispravnu vrijednost se izostavlja (nikad se ne vraća lažna 0).
+    """
+    if not any(neispravan(s) for sati in gradovi for s in sati):
+        return gradovi
+    danas = sada_utc().replace(hour=0, minute=0, second=0, microsecond=0)
+    for dana in range(1, RANIJIH_POKRETANJA + 1):
+        pokretanje = danas - timedelta(days=dana)
+        try:
+            ranije = _jedan_poziv(koordinate, API_POKRETANJA, {
+                "models": "cams_europe", "run": pokretanje.strftime("%Y-%m-%dT%H:%M"), "forecast_days": DANA_POKRETANJA})
+        except (GreskaOpenMeteo, KeyError, ValueError) as e:
+            log.warning("Open-Meteo: ranije pokretanje %s nije preuzeto (%s)", pokretanje.date(), e)
+            continue
+        dopunjeno = []
+        for sati, zamjene in zip(gradovi, ranije):
+            ispravni = {z.vrijeme: replace(z, iz_ranijeg=True) for z in zamjene
+                        if z.european_aqi is not None and not neispravan(z)}
+            dopunjeno.append([ispravni.get(s.vrijeme, s) if neispravan(s) else s for s in sati])
+        gradovi = dopunjeno
+        if not any(neispravan(s) for sati in gradovi for s in sati):
+            break
+    return [[s for s in sati if not neispravan(s)] for sati in gradovi]
+
+
 def preuzmi_vazduh(koordinate: list[tuple[float, float]], prosli_dani: int = 1,
                    dani_prognoze: int = 2) -> list[list[SatVazduha]]:
     """Vazduh po satu za listu (lat, lon): prošli dani + prognoza (danas i sjutra). Rezultat je istim redom."""
     rezultat: list[list[SatVazduha]] = []
     for i in range(0, len(koordinate), NAJVISE_GRADOVA_PO_POZIVU):
-        rezultat.extend(_jedan_poziv(koordinate[i:i + NAJVISE_GRADOVA_PO_POZIVU], prosli_dani, dani_prognoze))
+        grupa = koordinate[i:i + NAJVISE_GRADOVA_PO_POZIVU]
+        gradovi = _jedan_poziv(grupa, API_ADRESA, {
+            "past_days": prosli_dani, "forecast_days": dani_prognoze, "domains": "cams_europe"})
+        rezultat.extend(_dopuni_ranijim(grupa, gradovi))
     return rezultat
